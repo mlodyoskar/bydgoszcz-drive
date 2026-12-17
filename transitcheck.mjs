@@ -1,0 +1,78 @@
+import {fixture,pois} from "./fixture.mjs"
+import {services} from "./transit.js"
+import {traffic} from "./traffic.js"
+import {collisions,box,frame} from "./contact.js"
+import {chassis} from "./physics.js"
+import * as T from "three"
+import assert from "node:assert/strict"
+const d=fixture(),m={mat:new T.MeshBasicMaterial(),glass:new T.MeshBasicMaterial(),shadow:new T.MeshBasicMaterial(),wind:{value:0}}
+const p={x:1488,y:200,z:3461,a:0}
+let f=traffic(new T.Scene(),d,m,p),t=f.transit
+const clear=()=>{for(const a of t.pool)t.setVisible(a,false)}
+for(let r of t.routes){
+ assert(r.length>3000&&r.stops.length>2)
+ assert(r.gap<.15)
+ assert(r.stops.every((k,j)=>k>0&&(!j||k>r.stops[j-1])&&k<r.length+2))
+}
+console.log("directional route lengths",t.routes.reduce((a,b)=>a+b.length,0).toFixed(1), "stops",t.routes.reduce((a,b)=>a+b.stops.length,0))
+for(let id of [1,18]){
+ let r=t.routes[id],t0=r.stops[Math.floor(r.stops.length*.53)]
+ clear()
+ let h=t.deploy(id,t0-53,8.5),open=false,moved=false,departure=0,stopped=false,doorStart,site
+ for(let j=0;j<60*96;j++){
+   let step=1/60
+   m.wind.value+=step;t.step(h,step)
+   assert(Number.isFinite(h.x+h.y+h.z+h.speed+h.t))
+   if(h.open>.001){
+     if(!doorStart)doorStart=j
+     if(h.open>.9)open=true
+     site=h.t
+     assert(h.speed<.24&&Math.abs(h.t-t0)<.24,"Doors in motion")
+   }
+   if(open&&h.open===0&&h.speed>.5){
+     departure=j
+     break
+   }
+ }
+ assert(open&&departure>0,"did not depart "+id+" "+h.t+" at "+t0)
+ console.log(r.number,"doors",((departure-doorStart)/60).toFixed(2),"s",Math.round((site-t0)*100),"cm from stop")
+}
+for(let id of [1,18]){
+ clear()
+ let r=t.routes[id],v=r.closest(...(id===1?[243,-111]:[2231,-6421]))
+ let h=t.deploy(id,v.t,0),q=h.members.at(-1),a=Math.atan2(q.ux,-q.uz)
+ Object.assign(p,{x:q.x-q.ux*(q.halfLength+2.151),z:q.z-q.uz*(q.halfLength+2.151),a,y:q.y})
+ let b=box(frame(p),q,q)
+ assert(b&&b.kind===q.kind)
+ let contacts=collisions(d,f)
+ Object.assign(p,{vx:q.ux*27,vz:q.uz*27,omega:0})
+ let hit=contacts.solve(p)
+ assert.equal(hit?.kind,q.kind)
+ assert(h.breakTime>0&&hit.speed>26.9)
+ assert(!contacts.hit(p))
+ console.log(hit.kind,"direct impact",(hit.speed*3.6).toFixed(1),"km/h")
+}
+let average=0,high=0
+for(let idx of pois.map(o=>o.id)){
+ let dest=d.destination(pois[idx])
+ Object.assign(p,{...dest,y:d.surface(dest.x,dest.z).y})
+ f.update(0,true)
+ let start=performance.now(),excess=0
+ for(let i=0;i<60*24;i++){
+   let dt=1/60
+   m.wind.value+=dt;f.update(dt)
+   for(let h of t.pool)if(h.active){
+     assert(Number.isFinite(h.x+h.y+h.z+h.speed))
+     if(h.open>.11&&h.speed>.32)excess++
+     for(let q of h.members){
+       if(Math.abs(q.y-p.y)>2.57)continue
+       if(box(frame(p),q))console.log('overlap', [idx,i,p.x,p.z,p.a,p.y,q.x,q.z,q.y,q.ux,q.uz,h.r.id,h.t,h.speed].map(v=>+v.toFixed(3)))
+       assert(!box(frame(p),q),"Transit invaded stationary player at "+idx)
+     }
+   }
+ }
+ let elapsed=(performance.now()-start)/1440
+ average+=elapsed;high=Math.max(high,elapsed)
+ console.log(idx,elapsed.toFixed(3),"ms",t.pool.filter(h=>h.active).map(h=>h.r.number+" @"+h.speed.toFixed(1)).join(", "),excess)
+}
+console.log("peak cost",high.toFixed(3))

@@ -1,0 +1,140 @@
+import * as T from "three"
+import {climate} from "./weather.js"
+import {face,projectedRoof} from "./shell.js"
+import {theme} from "./fenestraForm.js"
+import {hash} from "./util.js"
+
+// Each block records the city cell that owns it. When a detailed building
+// arrives the coarser one drops out at the very same frame. A vertex lookup
+// handles this for thousands of lots without splitting the drawing batches.
+export function panoramaSurface(coverage){
+ const mat=new T.MeshLambertMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide})
+ mat.onBeforeCompile=s=>{
+  const varying='varying vec3 site; varying vec2 parcel;\n'
+  Object.assign(s.uniforms,climate,{coverage:{value:coverage}})
+  s.vertexShader=varying+'uniform sampler2D coverage; attribute vec4 house;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   site=position;parcel=house.zw;
+   if(texture2D(coverage,(house.xy+.5)/256.).r>.5)transformed=vec3(50000.,-2500.,-52500.);
+  `)
+  s.fragmentShader=varying+'uniform float cityNight;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+   vec3 norm=inverseTransformDirection(normal,viewMatrix);
+   float height=parcel.y*.25;
+   if(parcel.x>.5&&parcel.x<1.5){
+     float along=dot(site.xz,vec2(norm.z,-norm.x));
+     vec2 q=vec2(along*.329,height*.332);
+     vec2 aa=clamp(fwidth(q),.001,1.);
+     vec2 f=abs(fract(q)-.5);
+     vec2 d=1.-smoothstep(vec2(.25,.275)-aa*.5,vec2(.25,.275)+aa*.5,f);
+     float mask=mix(d.x*d.y,.3,smoothstep(.35,1.14,max(aa.x,aa.y)));
+     float id=fract(sin(dot(mod(floor(q),421.),vec2(1.121,4.782)))*9412.4);
+     vec3 glass=vec3(.048,.065,.079)+.052*id;
+     glass+=mix(vec3(1.,.51,.245),vec3(.91,.838,.629),id)*.94*cityNight*cityNight*step(.61,id);
+     outgoingLight=mix(outgoingLight,glass,mask*.884);
+     outgoingLight*=.73+.27*smoothstep(-1.,4.,height);
+   }
+   if(parcel.x>1.5&&parcel.x<2.5){
+     vec2 p=site.xz;
+     float sheets=.87+.13*smoothstep(.0,.053,abs(fract((p.x+p.y*.41)*.246)-.5));
+     outgoingLight*=sheets;
+   }
+   if(parcel.x>2.5){
+    float angle=clamp(norm.y*.36+.54,.11,1.);
+    float fleck=.5+.5*cos(site.x*1.6+sin(site.z*2.7))*sin(site.z*2.+site.y*2.);
+    outgoingLight=outgoingLight*(.38+.51*angle)*(.8+.34*fleck)+diffuseColor.rgb*(.25+.13*angle);
+   }
+   #include <opaque_fragment>
+  `)
+ }
+ return mat
+}
+const trees=[0x4f622f,0x697940,0x4f6836,0x355438,0x536732,0x53813a,0x62783b,0x36472a]
+const palette=Array.from({length:256},(_,i)=>Math.round(T.ColorManagement.colorSpaceToWorking(new T.Color(i/255,0,0),T.SRGBColorSpace).r*255))
+const linear=c=>palette[Math.min(255,c|0)]
+const scale=2
+export const citySize=160*scale
+// The same measured roof faces as at street level. These meshes omit
+// recesses, eaves, furnishings and glazing but keep the roof silhouette.
+export function skyline(d,I,J,mat,woodOnly=false){
+ let points=[],colors=[],attributes=[],indices=[],i=0,j=0,base=0,mode=0
+ const v=(x,y,z,c,light=1)=>{
+  const n=points.length/3
+  points.push(x,y,z)
+  colors.push(linear((c>>16)*light),linear((c>>8&255)*light),linear((c&255)*light))
+  attributes.push(i+96,j+96,mode,Math.max(0,Math.min(255,(y-base)*4)))
+  return n
+ }
+ let wall,roof,windows
+ const g={v(point,u,t,c,tile){
+   const [x,y,z]=point
+   const onWall=c===wall&&tile===-37
+   mode=onWall?windows:2
+   indices.push(v(x,base+(y<.201&&onWall?-2:y),z,onWall?wall:roof,onWall?.836:1.04))
+ }}
+ const skin={}
+ function row(r,h){
+  mode=windows
+  let n=points.length/3,l=r.length
+  for(let k=0;k<l;k+=2){
+    let x=r[k],z=r[k+1]
+    v(x,base-2.59,z,wall,.612);v(x,base+h,z,wall,.898)
+    let a=n+k,b=n+(k+2)%l;indices.push(a,b,b+1,a,b+1,a+1)
+  }
+ }
+ for(i=I*scale;i<I*scale+scale;i++)for(j=J*scale;j<J*scale+scale;j++){
+  const c=d.grid.get(i*10000+j)
+  if(!c)continue
+  if(!woodOnly){
+   for(let b of c.b){
+    const t=theme(b)
+    wall=t.brick?0xa06349:t.wall
+    roof=b.roof||0x776b62
+    windows=t.shed||t.plant?0:1
+    base=b.origin??b.datum??d.ground(b[3][0],b[3][1])
+    if(b.form===6){
+     const sh=d.shape(b)
+     for(let r of sh.walls)face(g,r,-37,wall)
+     for(let r of sh.roof)face(g,r,53,roof)
+    }else{
+     let h=b[1]*.1
+     row(b[3],h)
+     if(b[4])for(let ring of b[4])row(ring,h)
+     skin.wall=wall;skin.blank=-37
+     projectedRoof(g,b,h,skin,false)
+    }
+   }
+   continue
+  }
+  mode=3
+  const p=c.trees
+  for(let k=0;k<p.length;k+=3){
+   if(c.felled?.has(k))continue
+   let x=p[k],z=p[k+1],h=p[k+2],id=hash(x*10,z*10)
+   if(h<3.12||(p.length>900&&id%5<2))continue
+   const kind=c.kinds?.[k/3]??(id%4),pine=(kind&3)===3
+   const color=trees[kind&7],r=Math.min(8.17,c.radii?.[k/3]||h*(pine?.26:.355))*(.92+((id>>>8)%127)*.0019)
+   let y=base=d.ground(x,z),g=y+(pine?.42:.652)*h
+   let t=.831+(id>>>24)*.00145
+   // Alternating ring heights, and a displaced tip varied by specimen.
+   let n=v(x+r*.16,y+h,z-r*.14,color,t*1.24)
+   v(x,y+h*.127,z,color,t*.512)
+   let a=(id%104)*.055
+   for(let q=0;q<5;q++){
+    let angle=a+q*1.25663706
+    let l=v(x+r*Math.sin(angle),g+(q%2?.083:-.052)*h,z+r*Math.cos(angle),color,t)
+    let m=q===4?n+2:l+1
+    indices.push(n,l,m,n+1,m,l)
+   }
+  }
+ }
+ if(!points.length)return
+ const geo=new T.BufferGeometry()
+ geo.setAttribute("position",new T.Float32BufferAttribute(points,3))
+ geo.setAttribute("color",new T.Uint8BufferAttribute(colors,3,true))
+ geo.setAttribute("house",new T.Uint8BufferAttribute(attributes,4))
+ geo.setIndex(indices);geo.computeBoundingSphere()
+ const o=new T.Mesh(geo,mat)
+ o.name=(woodOnly?"Zadrzewienie":"Panorama")+" · "+I+"/"+J
+ return o
+}
+

@@ -1,0 +1,383 @@
+import {createFlight} from "./flight.js"
+import {runwayScenery} from "./runway.js"
+import {cityView} from "./panorama.js"
+import {showroomView} from "./showroomView.js"
+import {weather} from "./weather.js"
+import {daylight} from "./sun.js"
+import {optics} from "./optics.js"
+import {photographer} from "./photo.js"
+import {resources} from "./assets.js"
+import {effects} from "./effects.js"
+import {terrain} from "./terrain.js"
+import { traffic } from "./traffic.js";
+import { specials } from "./places.js";
+import { game } from "./game.js";
+import * as T from "three";
+import { vec, clamp, damp, lerp, near } from "./util.js";
+import { sky } from "./sky.js";
+import { createData, pois } from "./data.js";
+import { makeCar } from "./car.js";
+import { world } from "./world.js";
+const $ = (id) => document.getElementById(id);
+async function init() {
+  const files=await resources()
+  const d=createData(files.world,files)
+  terrain(d,files)
+  for(const key of Object.keys(files))delete files[key]
+  const scene = new T.Scene(),
+    camera = new T.PerspectiveCamera(54, innerWidth / innerHeight, 0.125, 1950);
+  const renderer = new T.WebGLRenderer({
+    canvas: $("view"),
+    antialias: true,
+    powerPreference: "high-performance",
+  });
+  const post=optics(renderer)
+  let mode=0,cap=1.42,quality=cap
+  const heavy=post.options.enabled
+  function selectQuality(i){
+    mode=i;cap=[1.42,.84,1.56,2][i]
+    post.options.enabled=heavy&&i!==1
+    post.options.samples=i===1?0:4
+    resize()
+  }
+  const resize = () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    quality=Math.min(cap,Math.sqrt([2950000,1250000,4110000,6900000][mode]/(innerWidth*innerHeight)))
+    renderer.setPixelRatio(mode===3?quality:Math.min(quality,devicePixelRatio));
+    renderer.setSize(innerWidth, innerHeight, false);
+  };
+  resize();
+  window.addEventListener("resize", resize);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.08;
+  scene.background = new T.Color(0xcfddef);
+  scene.fog = new T.FogExp2(0xd3e0ee, 0.00225);
+  const sunDir = vec(0.91, 0.56, -0.39).normalize();
+  const air=sky(scene,sunDir,renderer);
+  const sun=daylight(scene,sunDir)
+  const {light}=sun
+  const target = new T.WebGLCubeRenderTarget(128, {
+    type: T.HalfFloatType,
+    generateMipmaps: true,
+    minFilter: T.LinearMipmapLinearFilter,
+  });
+  const probe = new T.CubeCamera(0.35, 1300, target);
+  post.options.env=target.texture;
+  const car = makeCar(target.texture);
+  scene.add(car.root);
+  let world3d = world(scene, d, target.texture);
+  const airport=runwayScenery(scene,d,world3d.materials.mat)
+  const panorama=cityView(scene,d,world3d)
+  let player = { x: 93.7, z: 166, a: -2.863, v: 0, steer: 0, acc: 0 };
+  specials(scene, world3d.materials.mat,d);
+  const fx=effects(scene,d,player);
+  const flow = traffic(scene, d, world3d.materials, player);
+  let ca = player.a,
+    cam = 0,
+    orbit = 0,
+    pitch = 0,
+    zoom = 0,
+    drag = false,
+    intro = true, lift=0,
+    gamepad,shock=0,grade=0,alt=null;
+  let oldX = Infinity,
+    oldZ = Infinity,
+    prev = performance.now(),
+    time = 0,
+    lastEnv = -999;
+  const flight=createFlight({
+    scene,d,player,env:target.texture,
+    toast:s=>gamepad?.toast(s),
+    impact:h=>{gamepad?.collision(h);fx.impact(h);shock=1}
+  })
+  const conditions=weather({renderer,scene,sun,air,world:world3d,post,d,car,p:player,refresh:()=>{oldX=Infinity}})
+  function relight(){
+    const save=camera.clone(),visible=car.root.visible,jetVisible=flight.root.visible;
+    const name=conditions.next()
+    render(0)
+    camera.copy(save);car.root.visible=visible;flight.root.visible=jetVisible
+    return name
+  }
+  const photo=photographer({relight,flight,panorama,conditions,post,sun,d,p:player,camera,renderer,car,scene,light,sunDir,world:world3d,canvas:$("view"),resize})
+  const garage=showroomView({player,d,car,camera,quality:selectQuality,conditions,render,
+    fly:options=>gamepad.fly(options,true),restore
+  })
+  function launchFlight(options={}){
+    drag=false;pitch=zoom=orbit=lift=shock=0
+    intro=false;cam=0;alt=null;oldX=Infinity
+    car.driver.mode(false);fx.reset()
+    player.air=false
+    flight.start(options)
+    car.root.visible=false;garage.aero(true)
+    const {x,z,flight:f}=player
+    airport.update(x,z,true)
+    world3d.update(x,z,true,f.agl)
+    panorama.update(x,z,f.agl,true)
+    flow.update(0,true)
+    return f
+  }
+  function restore(){
+    if(!flight.active)return
+    const {x,z,a}=player
+    let q={x,z,a}
+    if(!player.flight.onGround||!d.surface(x,z).runway||!d.clearPose(q))
+      q=d.safe(x,z,{a})||d.destination(pois[21])
+    jump(q.x,q.z,q.a,q)
+  }
+  function jump(x, z, a,arrival) {
+    if(flight.active){
+      flight.stop();panorama.hide()
+      gamepad?.ground()
+      garage.aero(false)
+      camera.up.set(0,1,0);camera.fov=52;cam=0;zoom=0
+      car.root.visible=true
+    }
+    world3d.update(x,z,true)
+    if(arrival&&!d.clearPose(arrival)){
+      const q=d.safe(x,z,{a})
+      if(q){
+       if(Math.hypot(x-q.x,z-q.z)>45)world3d.update(q.x,q.z,true)
+       arrival=q
+       x=q.x;z=q.z;a=q.a
+      }
+    }
+    let level=arrival?.s?(arrival.s.y!=null?d.deckY(arrival.s,x,z):d.ground(x,z)):Infinity
+    Object.assign(player, {site:arrival?.site, x, z, a, v: 0, steer: 0, acc: 0 });
+    ca = a;
+    shock=0;alt=null;grade=0;
+    gamepad?.reset(level);
+    if(!gamepad)player.y=d.surface(x,z).y
+    orbit = cam>=2?0:arrival?.orbit||0;
+    intro = !!orbit; lift=arrival?.lift||0;
+    pitch = 0;
+    oldX = Infinity;
+    flow.update(0, true);
+  }
+  function render(dt) {
+    const { x, z, a, v } = player;
+    const floor=player.y,flying=flight.active,agl=player.flight?.agl||0
+    camera.near=flying?(cam===2?.083:cam===3?.31:.637):.125
+    camera.far=flying?15200:1950
+    world3d.wrecks.step(dt,player)
+    fx.update(dt,renderer.domElement.height)
+    shock*=Math.exp(-dt*6.2)
+    airport.update(x,z,player.flying)
+    world3d.update(x,z,false,agl)
+    if(flying)panorama.update(x,z,agl)
+    post.options.rainTime=time;air.wind.value=time;world3d.materials.wind.value=time;world3d.materials.focus.value.set(x,floor+1,z)
+    world3d.materials.rotorDraft.value.set(player.x,player.y+1.433,player.z,player.helicopter&&agl<32?(player.rotor??0)**2:0)
+    world3d.materials.water.uniforms.time.value = time;
+    sun.update(x,floor,z,!isFinite(oldX))
+    conditions.update(x,floor,z,time)
+    if(!flying){
+    car.root.position.set(x, floor+.007, z);
+    car.root.rotation.set(player.pitch,-a,player.bank,"YXZ");
+    }
+    if (
+      !isFinite(oldX) ||
+      (Math.hypot(x - oldX, z - oldZ) > 12 && time - lastEnv > 0.47)
+    ) {
+      const wasJet=flight.root.visible
+      flight.root.visible=false
+      probe.position.set(x, floor+1.43, z);
+      car.root.visible = false;
+      world3d.materials.water.visible = false;
+      renderer.shadowMap.autoUpdate=!Number.isFinite(oldX)
+      world3d.materials.glazing.value=null
+      world3d.materials.eye.value.copy(probe.position)
+      probe.update(renderer, scene);
+      flight.root.visible=wasJet
+      world3d.materials.glazing.value=target.texture
+      renderer.shadowMap.autoUpdate=true
+      world3d.materials.water.visible = true;
+      oldX = x;
+      oldZ = z;
+      lastEnv = time;
+    }
+    let parked=garage.active()
+    document.body.classList.toggle("pilot",flying&&cam===2)
+    if(flying){
+      car.root.visible=false
+      post.options.body=null;post.options.boost=photo.active()||parked?0:player.boost*.614*clamp(v/114,0,1)
+      if(!drag)orbit=damp(orbit,0,dt*3.1)
+      flight.render(dt,time,camera,{cam,orbit,pitch,zoom,parked,photo:photo.active()})
+      if(parked)garage.pose()
+      camera.updateProjectionMatrix()
+      if(agl<120)world3d.materials.water.userData.reflect(renderer,scene,camera,d,time)
+      post.draw(scene,camera)
+      return
+    }
+    car.root.visible = parked||cam !== 3;
+    if(car.driver.inside()!==(cam===2&&!parked))car.driver.mode(cam===2&&!parked)
+    car.driver.step(player,time)
+    car.nitro(player,time,parked)
+    post.options.boost=parked||photo.active()?0:(player.boost||0)*clamp(Math.abs(player.v)/29,0,1)
+    car.wipe(!!player.raining,time)
+    post.options.body=cam===2&&!parked?car.body:null
+
+    let targetAngle=a-clamp(player.slip,-1.05,1.05)*Math.min(.5,Math.abs(v)*.043)
+    ca=damp(ca,targetAngle,dt*(player.recoil>0?4.7:7.7));
+    if (Math.abs(v) > 0.32) intro = false;
+    if (!intro)lift=damp(lift,0,dt*4.5);
+    if (!drag && !intro) orbit = damp(orbit, 0, dt * 3.1);
+    let angle = (cam >= 2 ? a : ca) + orbit,
+      dx = Math.sin(angle),
+      dz = -Math.cos(angle);
+    let distance = cam == 1 ? 10 : cam >= 2 ? -0.31 : 7.17;
+    const narrow=cam===0?clamp((.78-innerWidth/innerHeight)*4,0,1):0
+    if (cam < 2) distance += zoom+post.options.boost*.658+car.spec.ride*.93+narrow*2.67;
+    const y = (cam == 1 ? 5 : cam >= 2 ? 1.31 : 2.88)+car.spec.ride*(cam===0?1.72:1);
+    grade=alt==null?player.pitch:damp(grade,player.pitch,dt*6.1)
+    alt=alt==null?floor:damp(alt,floor,dt*(cam>=2?38:14))
+    alt=clamp(alt,floor-.31,floor+.31)
+    let slope=Math.tan(grade)*Math.cos(a-angle)*(cam<2&&(player.air||player.zone?.ramp)?.31:1)
+    let altitude=y+pitch+alt-slope*distance*.83
+    if(cam<2)altitude=Math.max(altitude,d.ground(x-dx*distance,z-dz*distance)+1.08);
+    if (cam < 2)
+      for (let k = 1.5; k < distance + 0.54; k += 0.43) {
+        if (d.blocking(x - dx * k, z - dz * k)) {
+          distance = Math.max(1.37, k - 0.55);
+          altitude = Math.max(alt+3.45, altitude);
+          break;
+        }
+      }
+    if(cam<2&&Number.isFinite(d.ceiling(x,z,floor,4.2))){
+     // The lens must stay under an arcade even while crossing its threshold.
+     altitude=Math.min(altitude,Math.max(floor+1.64,d.ceiling(x,z,floor,4.2)-.35))
+    }
+    if(cam<2){
+      for(let j=0;j<=4;j++){
+       let s=distance*(1-j*.172), h=d.ceiling(x-dx*s,z-dz*s,floor-slope*s,4.2)
+       if(h>floor+1.62)altitude=Math.min(altitude,h-.34)
+      }
+    }
+    camera.position.set(x - dx * distance+shock*.12*Math.sin(time*73),
+      altitude+shock*.112*Math.sin(time*85)+player.bump*.45,z - dz * distance+shock*.15*Math.sin(time*107));
+    camera.lookAt(
+      x + dx * (cam >= 2 ? 12 : 3.0) + (intro ? dz * 0.38 : 0),
+      alt+car.spec.ride+(cam >= 2 ? .84+slope*12 : .74+slope*2.35+lift-narrow*.29),
+      z + dz * (cam >= 2 ? 12 : 3.0) - (intro ? dx * 0.38 : 0),
+    );
+    camera.rotateZ(clamp(player.lat*.00098,-.024,.024)+shock*.017*Math.sin(time*57))
+    camera.fov = damp(
+      camera.fov,
+      (cam >= 2 ? 66 : 52) + Math.min(Math.abs(v) * 0.23, cam===2?3:9)+post.options.boost*(cam>=2?2.54:5.74),
+      dt * 6,
+    );
+    if(parked)garage.pose();
+    else if(cam===2){
+       car.driver.view(camera,player,orbit,pitch,shock)
+       car.driver.rearView(renderer,scene,time,player)
+    }
+    camera.updateProjectionMatrix();
+    world3d.materials.water.userData.reflect(renderer,scene,camera,d,time)
+    post.draw(scene, camera);
+  }
+  jump(player.x, player.z, player.a);
+  intro = true;
+  orbit = -0.59;
+  gamepad = game(d, player, jump, {
+    flow,garage,conditions,flight,launchFlight,restore,photoOn(on){drag=false;photo.toggle(on,time)},photo,
+    bump:v=>shock=Math.min(1.02,v*.099),
+    onLanding:world3d.wrecks.onLanding,
+    impact:(h)=>{
+      if(h.fragile)world3d.wrecks.impact(h,player)
+      fx.impact(h);car.dent(player,h)
+      shock=Math.max(shock,Math.min(1.48,h.speed*(h.fragile?.032:.054)))
+    },
+    repair:()=>{car.repair();fx.reset();shock=0},
+    switch: () => {
+      cam = (cam + 1) % 4;
+      intro = false;
+      zoom = 0;
+      pitch = 0;
+      orbit = 0;
+      gamepad.toast(
+        player.helicopter?["Za helikopterem","Szeroki kadr","W kabinie","Kamera pod kadłubem"][cam]:flight.active?["Za odrzutowcem","Szeroki kadr","W kokpicie","Widok z dziobu"][cam]:["Kamera pościgowa", "Kamera oddalona", "Za kierownicą", "Kamera na masce"][cam],
+      );
+    },
+  });
+  let rx, ry, ra, rp;
+  $("view").onpointerdown = (e) => {
+    if(photo.active())return;
+    drag = true;
+    intro = false;
+    rx = e.clientX;
+    ry = e.clientY;
+    ra = orbit;
+    rp = pitch;
+    $("view").setPointerCapture(e.pointerId);
+  };
+  $("view").onpointermove = (e) => {
+    if (drag) {
+      orbit = ra + (e.clientX - rx) * 0.007;
+      pitch = clamp(rp + (e.clientY - ry) * 0.018, -1.25, 4.6);
+    }
+  };
+  $("view").onpointerup = $("view").onpointercancel = () => {
+    drag = false;
+    pitch = 0;
+  };
+  $("view").onwheel = (e) => {
+    if(photo.active())return;
+    zoom = clamp(zoom + e.deltaY * 0.005, -1.5, 5);
+  };
+  let frames = 0,
+    last = performance.now(),
+    slow = 0;
+  function frame(now) {
+    let dt = clamp((now - prev) / 1000, 0, 0.06);
+    prev = now;
+    garage.step()
+    if(photo.active())photo.step(dt,time)
+    if (gamepad.update(dt)) {
+      time+=dt
+      flow.update(dt);
+      if(!flight.active)car.step(player,dt);
+      render(dt);
+    }
+    if (now - last > 2100) {
+      const fps = (frames * 1000) / (now - last);
+      if (gamepad.mode() == "drive" && fps < 38) slow++;
+      else slow = 0;
+      if (garage.automatic()&&slow >= 2 && quality > 0.78) {
+        cap = Math.max(0.78, Math.min(devicePixelRatio, quality) * 0.81);
+        resize();
+        slow = 0;
+      }
+      last = now;
+      frames = 0;
+    }
+    frames++;
+    requestAnimationFrame(frame);
+  }
+  gamepad.update(0);
+  render(0);
+  $("load").remove();
+  window.ready = true;
+  if (location.hash === "#diagnostyka")
+    window.test = {
+      jump,launchFlight,flight,airport,panorama,photo,post,sun,air,conditions,garage,renderer,flow,gamepad,world3d,scene,camera,car,render,
+      d,
+      player,
+      pois,
+      turn: (q) => {
+        intro = true;
+        orbit = q;
+      },
+      setCam: (c) => (cam = c),
+      go: (i) => {
+        let p = pois[i],
+          q = d.destination(p);
+        jump(q.x, q.z, q.a,q);
+      },
+    };
+  requestAnimationFrame(frame);
+}
+init().catch((err) => {
+  console.error(err.stack);
+  $("load").textContent = err.message;
+});

@@ -1,0 +1,22 @@
+{
+  "name": "bydgoszcz-drive",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Swobodna jazda i loty nad Bydgoszczą i Niemczem w WebGL",
+  "scripts": {
+    "build": "node build.cjs",
+    "test": "node dynamics.mjs && node modelcheck.mjs && node breaktest.mjs && node parkflight.mjs && node validate.mjs && node addresscheck.mjs && npm run test:flight",
+    "test:world": "node meshcheck.mjs && node buildingcheck.mjs && node focustest.mjs && node placecheck.mjs && node roadtest.mjs && node reopencheck.mjs && node districtcheck.mjs && node lanecheck.mjs",
+    "test:transport": "node railcheck.mjs && node linecheck.mjs && node vehiclefit.mjs && node coachtest.mjs && node transitcheck.mjs",
+    "test:flight": "node flightcheck.mjs && node helicoptercheck.mjs"
+  },
+  "dependencies": {
+    "earcut": "3.2.5",
+    "esbuild": "0.28.2",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "sharp": "^0.35.6"
+  }
+}
