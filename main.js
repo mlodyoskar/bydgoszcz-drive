@@ -306,7 +306,7 @@ async function init() {
     let parked=garage.active()
     document.body.classList.toggle("pilot",flying&&cam===2)
     if(walking){
-      post.options.body=null;post.options.boost=0
+      post.options.body=null;post.options.boost=foot.s.suit&&!parked&&!photo.active()?foot.s.boost*clamp((foot.s.speed-43)/47,0,.81):0
       foot.render(dt,time,parked)
       windowView.update(legendTarget(d),!parked&&foot.s.mode==="idle"&&!foot.view.manual&&!photo.active())
       waterContact()
@@ -489,7 +489,8 @@ async function init() {
     requestAnimationFrame(frame);
   }
   const opening=startFromView(d,pois,location.hash)
-  if(opening){
+  if(location.hash==="#sokol")$("suitTrial").click()
+  else if(opening){
     const {point,pose}=opening
     jump(pose.x,pose.z,pose.a,pose)
     gamepad.toast(arrivalMessage(point))

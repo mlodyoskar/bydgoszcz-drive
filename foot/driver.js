@@ -7,6 +7,7 @@ import {offset,boxContact} from "./ground.js"
 import {followCamera} from "./camera.js"
 import {playerTraffic} from "./traffic.js"
 import {createAvatar} from "../people/avatar.js"
+import {createSuit} from "../sokol/index.js"
 import {createJetpack} from "../jetpack/index.js"
 import {createCanopy} from "../skydive/index.js"
 import {models} from "../models.js"
@@ -24,7 +25,7 @@ export function onFoot({scene,env,d,camera,player:p,car,flight,flow,garage,fx,ge
  const motion=locomotion(d,undefined,event),s=motion.s
  const view=followCamera(camera,motion.world),stick=footStick($("walkStick"))
  const collisions=playerTraffic({flow,player:p,motion,online})
- let avatar,canopy,jetpack,stowed=null,departure=0,braking=false
+ let avatar,canopy,jetpack,suit,stowed=null,departure=0,braking=false
  let pending=false,nearby=false,approach=null
  const game=()=>getGame()
  const toast=str=>game()?.toast(str)
@@ -37,7 +38,10 @@ export function onFoot({scene,env,d,camera,player:p,car,flight,flow,garage,fx,ge
  }
  function event(key,value){
   game()?.personSound?.(key,value,s)
-  if(key==="exit"&&s.launchQueued){s.launchQueued=false;jet();return}
+  if(key==="exit"&&s.launchQueued){
+   const armored=s.launchQueued==="suit"
+   s.launchQueued=false;jet(armored);return
+  }
   if(key==="enter"){pending=true;s.attached=true;return}
   if(key==="hit"){
    approach=null
@@ -95,7 +99,7 @@ export function onFoot({scene,env,d,camera,player:p,car,flight,flow,garage,fx,ge
   p.door=p.side=0
   car.driver.driver?.occupied?.(true)
   car.doors?.set?.(0,-1)
-  rig.visible=false;avatar?.hide();canopy?.hide();jetpack?.hide();dropPin.hidden=true
+  rig.visible=false;avatar?.hide();canopy?.hide();jetpack?.hide();suit?.hide();dropPin.hidden=true
   document.body.classList.remove("onFoot")
   flight.root.visible=!!q?.flying
   if(q?.flying&&!board)flight.stop()
@@ -212,25 +216,26 @@ export function onFoot({scene,env,d,camera,player:p,car,flight,flow,garage,fx,ge
   }
   return {yaw:Math.atan2(dx,-dz),up:clamp(gap/.36,.39,1),down:0,turn:0,sprint:false}
  }
- function walkAt(x,z,a,y){
+ function walkAt(x,z,a,y,height=0){
   detach()
   if(p.flying){flight.stop();game().ground();garage.aero(false)}
   stowed=null
   const q=motion.world.level(x,z,y)
-  motion.start({x,y:q.river?q.river.y:q.floor,z,a})
+  motion.start({x,y:height>0?q.top+height:q.river?q.river.y:q.floor,z,a})
   attach()
  }
- function jet(){
+ function jet(armored=false){
   if(!p.onFoot)return false
   if(s.mode==="exit"){
-   s.launchQueued=!s.launchQueued
-   toast(s.launchQueued?"Jetpack po wyjściu · J anuluje":"Wyjście pieszo")
+   const target=armored?"suit":"jetpack"
+   s.launchQueued=s.launchQueued===target?false:target
+   toast(s.launchQueued?(armored?"Sokół po wyjściu · Z anuluje":"Jetpack po wyjściu · J anuluje"):"Wyjście pieszo")
    return true
   }
   if(transition(s.mode)||s.mode==="ragdoll"||s.mode==="recover")return false
   approach=null
   const escaping=stowed?.flying&&!stowed.flight.onGround&&departure<=13&&flight.root.visible
-  const ok=motion.jet(escaping?stowed:null)
+  const ok=motion.jet(escaping?stowed:null,!!armored)
   if(!ok){toast("Za mało miejsca nad głową");return false}
   sync()
   return true
@@ -288,14 +293,23 @@ export function onFoot({scene,env,d,camera,player:p,car,flight,flow,garage,fx,ge
  }
  function render(dt,time,paused){
   vehicle(dt,time)
-  avatar.update(s,dt)
-  if(s.mode==="jetpack"){
-   canopy.hide()
-   jetpack??=createJetpack(rig,{remote:false,env})
-   jetpack.update(s,dt,avatar.anchors)
+  if(s.mode==="jetpack"&&s.suit){
+   if(s.age<.14)avatar.update(s,dt)
+   else avatar.hide()
+   canopy.hide();jetpack?.hide()
+   suit??=createSuit(rig,{remote:false,env})
+   suit.update(s,dt)
   }else{
-   jetpack?.hide()
-   canopy.update(s,dt,avatar.anchors)
+   suit?.hide()
+   avatar.update(s,dt)
+   if(s.mode==="jetpack"){
+    canopy.hide()
+    jetpack??=createJetpack(rig,{remote:false,env})
+    jetpack.update(s,dt,avatar.anchors)
+   }else{
+    jetpack?.hide()
+    canopy.update(s,dt,avatar.anchors)
+   }
   }
   if(paused)garage.pose()
   else{
@@ -314,7 +328,7 @@ export function onFoot({scene,env,d,camera,player:p,car,flight,flow,garage,fx,ge
   if(braking&&Math.abs(p.v)<1.17&&(p.flying||!p.air)){braking=false;out()}
  }
  return {s,rig,motion,view,stick,update,after,render,sync,walkAt,toggle,action,jet,hit,detach,restore,checkBrakes,
-  get approaching(){return !!approach},get available(){return nearby},get braking(){return braking},get avatar(){return avatar},get canopy(){return canopy},get jetpack(){return jetpack},
+  get approaching(){return !!approach},get available(){return nearby},get braking(){return braking},get avatar(){return avatar},get canopy(){return canopy},get jetpack(){return s.suit?suit:jetpack},get suit(){return suit},
   get distance(){return p.parked?Math.hypot(p.parked.x-s.x,p.parked.z-s.z):Infinity},
   get label(){return p.parked?.helicopter?"Brda Heli":p.parked?.flying?"Brda Aero":models[p.vehicle||0].name}}
 }

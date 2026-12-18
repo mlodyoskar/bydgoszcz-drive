@@ -1,6 +1,7 @@
 import {Group,Vector3,Quaternion,Euler} from "three"
 import {bonnet} from "../foot/traffic.js"
 import {createAvatar} from "../people/avatar.js"
+import {createSuit} from "../sokol/index.js"
 import {createJetpack} from "../jetpack/index.js"
 import {createCanopy} from "../skydive/index.js"
 import {assemble} from "../car.js"
@@ -36,9 +37,18 @@ function mount(parent,env,d,id){
  parent.add(mesh)
  if(id===7){
   const avatar=createAvatar(mesh,{d,remote:true})
-  let canopy,jetpack
+  let canopy,jetpack,suit
   function pose(p,dt){
    const elapsed=p.paused?0:dt
+   if(p.mode==="jetpack"&&p.suit){
+    if(p.age<.14)avatar.update(p,elapsed)
+    else avatar.hide()
+    canopy?.hide();jetpack?.hide()
+    suit??=createSuit(mesh,{remote:true,env})
+    suit.update(p,elapsed)
+    return
+   }
+   suit?.hide()
    avatar.update(p,elapsed)
    if(p.mode==="jetpack"){
     canopy?.hide()
@@ -50,8 +60,8 @@ function mount(parent,env,d,id){
    if(p.mode==="freefall"||p.mode==="chute")canopy??=createCanopy(mesh,{remote:true})
    canopy?.update(p,elapsed,avatar.anchors)
   }
-  return {id,mesh,pose,anchors:avatar.anchors,get nozzles(){return jetpack?.nozzles},repair(){avatar.hide();canopy?.hide();jetpack?.hide()},impact(){},
-    dispose(){avatar.dispose();canopy?.dispose();jetpack?.dispose();mesh.removeFromParent()}}
+  return {id,mesh,pose,anchors:avatar.anchors,get nozzles(){return suit?.root.visible?suit.nozzles:jetpack?.nozzles},repair(){avatar.hide();canopy?.hide();jetpack?.hide();suit?.hide()},impact(){},
+    dispose(){avatar.dispose();canopy?.dispose();jetpack?.dispose();suit?.dispose();mesh.removeFromParent()}}
  }
  let car,heli,jet
  if(id===4)jet=makeJet(mesh,env,d,true)

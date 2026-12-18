@@ -49,7 +49,8 @@ export function xbox(options){
   if(tap(Y)){press("KeyF");return}
   if(tap(RS))press("KeyC")
   if(p.onFoot){
-   if(tap(B))press("KeyJ")
+   if(tap(LS))press("KeyZ")
+   else if(tap(B))press("KeyJ")
    else if(tap(A)&&p.person.mode!=="jetpack")press("Space")
    return
   }

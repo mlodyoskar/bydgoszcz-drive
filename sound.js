@@ -151,17 +151,18 @@ export function engine() {
    // a higher intake note than the full-size aircraft.
    if(pack){
     const power=clamp(s.thrust||0,0,1),extra=s.boost||0
-    const spool=1.1+1.013*power+.31*extra+.006*Math.sin(18*t)
+    const windup=s.suit?clamp(s.speed/87.5,0,1):0
+    const spool=(s.suit?.846:1.1)+1.013*power+.31*extra+.006*Math.sin(18*t)+windup*.207
     for(const [n,hz] of shafts)set(n.frequency,hz*spool,.141)
-    set(lowJet.frequency,183+236*power,.073)
-    set(blast.frequency,369+676*power+319*extra,.078)
+    set(lowJet.frequency,(s.suit?108:183)+236*power,.073)
+    set(blast.frequency,369+676*power+319*extra+windup*421,.078)
     set(intake.frequency,791+948*power,.098)
     set(airy.frequency,3780-1380*power)
     set(turbines.gain,.14+.235*power+extra*.064,.077)
    }else set(turbines.gain,0,.10)
    set(volume.gain,active&&enabled?.68:0,.03)
    set(rain.gain,(p.raining||0)*.087,.17)
-   set(wind.gain,Math.min(.67,.006+speed*.003+Math.abs(p.vy)*.011),.095)
+   set(wind.gain,Math.min(.67,.006+speed*(s.suit?.0054:.003)+Math.abs(p.vy)*.011),.095)
    set(splash.gain,s.wet?.029+.007*s.speed:0,.14)
    return
   }

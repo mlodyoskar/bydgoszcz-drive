@@ -161,13 +161,25 @@ export function footWorld(d){
   let x=clamp(s.x+dx,-8998,14198),z=clamp(s.z+dz,-9898,8898)
   const high=s.mode==="ragdoll"?.69:s.mode==="swim"?1.74:1.77
   const pack=s.mode==="jetpack"
+  // In level flight the helmet and heels can be over a metre apart
+  // horizontally. Sweep both ends in the same short steps as the torso.
+  const length=pack&&s.suit?.618*Math.max(0,Math.sin(s.pitch)):0
+  const foreX=length>.14?length*Math.sin(s.a):0
+  const foreZ=length>.14?-length*Math.cos(s.a):0
   const rim=s.wet||pack||s.mode==="freefall"||s.mode==="chute"
   let step=-Infinity
   if(s.y<d.ground(x,z)+155){
    for(let i=0;i<4;i++){
     const q=contact(x,s.y,z,pack?.398:human,high)
     step=Math.max(step,q.step)
-    const h=q.best||(rim&&lowDeck(s,x,z))
+    let h=q.best||(rim&&lowDeck(s,x,z))
+    if(length>.14){
+     const y=s.y+.42
+     const front=contact(x+foreX,y,z+foreZ,.33,.978).best
+     const rear=contact(x-foreX,y,z-foreZ,.306,.978).best
+     if(front&&(!h||front.depth>h.depth))h=front
+     if(rear&&(!h||rear.depth>h.depth))h=rear
+    }
     if(!h)break
     x+=h.nx*(h.depth+.0007);z+=h.nz*(h.depth+.0007)
     const toward=s.vx*h.nx+s.vz*h.nz

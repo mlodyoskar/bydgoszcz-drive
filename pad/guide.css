@@ -17,7 +17,7 @@
 [data-face=B],[data-pad-label=B]{--face:#ff9288}
 [data-face=X]{--face:#80c8ff}
 [data-face=Y],[data-pad-label=Y]{--face:#ffe378}
-#padTips :is([data-face=A],[data-face=B],[data-face=X],[data-face=Y]),.usingPad :is(#actionKey,#jetToggle kbd,#launchKX kbd,#landKX kbd):not([data-pad-label="↓"]){
+#padTips :is([data-face=A],[data-face=B],[data-face=X],[data-face=Y]),.usingPad :is(#actionKey,#jetToggle kbd,#suitToggle kbd,#launchKX kbd,#landKX kbd):not([data-pad-label="↓"]){
  color:#0d1922;background:var(--face);border-radius:50%;border:0;font-weight:800;min-width:22px;text-align:center;height:22px;padding:0;line-height:22px}
 .usingPad #actionKey[data-pad-label="↓"]::before{font-size:15px}
 #padHelp{border-top:1px solid var(--line);padding:12px 0}

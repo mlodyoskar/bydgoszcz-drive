@@ -2,10 +2,11 @@ const $=id=>document.getElementById(id)
 const tips={
  car:[["RT","Gaz"],["LT","Hamulec"],["A","Drift"],["X","Nitro"],["↑","Online"],["Menu","Garaż"]],
  kx:[["RT","Gaz"],["X","Nitro"],["B","Wystartuj"],["LB/RB","Ramię"],["Menu","Garaż"]],
- walk:[["LS","Ruch"],["X","Bieg"],["A","Skok"],["B","Jetpack"],["Menu","Pauza"]],
+ walk:[["LS","Ruch"],["X","Bieg"],["A","Skok"],["B","Jetpack"],["LS↓","Sokół"]],
  swim:[["LS","Płyń"],["X","Szybciej"],["A","Na brzeg"],["B","Jetpack"]],
  freefall:[["A","Spadochron"],["X","Nurkuj"],["LT","Hamuj"],["B","Jetpack"]],
  chute:[["LS","Steruj"],["LT","Hamuj"],["A","Zwiń"],["B","Jetpack"]],
+ suit:[["LS","Lot"],["RT","W górę"],["LT","W dół"],["X","Turbo"],["LS↓","Zdejmij"],["Y","Spadochron"]],
  jetpack:[["RT","W górę"],["LT","W dół"],["X","Turbo"],["B","Wyłącz"],["Y","Spadochron"]],
  heli:[["RT","W górę"],["LT","W dół"],["LB/RB","Obrót"],["A","Zawis"],["LS↓","Ląduj"]],
  jet:[["RT","Ciąg"],["LS","Stery"],["X","Turbo"],["B","Podwozie"],["A","Poziomuj"]],
@@ -13,6 +14,7 @@ const tips={
  wings:[["RT","Ciąg"],["LS","Stery"],["X","Turbo"],["B","Wyląduj"]]
 }
 function context(p){
+ if(p.onFoot&&p.person?.mode==="jetpack"&&p.person.suit)return "suit"
  if(p.onFoot)return tips[p.person?.mode]?p.person.mode:"walk"
  if(p.winged)return "wings"
  if(p.helicopter)return "heli"
@@ -24,7 +26,7 @@ export function padGuide(p,state){
  const triggers=[...help.querySelectorAll(".padGas s")],dots=[...help.querySelectorAll(".padLever i")]
  const colors="ABXY".split("").map(k=>help.querySelector('[data-face="'+k+'"]'))
  let previous="",last=-1
- for(const [selector,key] of [["#mini kbd","View"],["#jetToggle kbd","B"],["#actionKey","Y"],["#aeroGarage kbd","Menu"],["#openCars span","☰"],["#launchKX kbd","B"],["#landKX kbd","B"],["#damage kbd","↓"]]){
+ for(const [selector,key] of [["#mini kbd","View"],["#jetToggle kbd","B"],["#suitToggle kbd","LS↓"],["#actionKey","Y"],["#aeroGarage kbd","Menu"],["#openCars span","☰"],["#launchKX kbd","B"],["#landKX kbd","B"],["#damage kbd","↓"]]){
   const el=document.querySelector(selector)
   if(el)el.dataset.padLabel=key
  }

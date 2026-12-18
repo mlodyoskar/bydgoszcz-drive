@@ -64,15 +64,16 @@ export function followCamera(camera,world){
   const drop=s.target
   const glance=drop&&sky?clamp(Math.atan2(s.y-drop.groundY,Math.max(1,Math.hypot(s.x-drop.x,s.z-drop.z)))-.245,.48,1.093):.48
   const dive=falling?s.dive||0:0
-  const cruising=pack?clamp(s.speed/33,0,1):0
+  const suit=pack&&s.suit
+  const cruising=pack?clamp(s.speed/(suit?83:33),0,1):0
   const nearGround=pack?clamp((7.5-s.agl)/4.3,0,1)*clamp((14-s.speed)/9,0,1):0
-  const glanceJet=.256+.178*nearGround+clamp(-s.vy*.024,-.122,.336)+.044*cruising
+  const glanceJet=suit?.298+.146*nearGround+clamp(-s.vy*.012,-.207,.357)+.046*cruising:.256+.178*nearGround+clamp(-s.vy*.024,-.122,.336)+.044*cruising
   const pitch=clamp(tilt+(pack?glanceJet:falling?lerp(glance,.958,dive):canopy?.281:swim?.129:low?.396:door?.23:.212),-.6,1.27)
-  const base=pack?4.12+1.24*cruising+1.18*nearGround:canopy?11.33:falling?6.22-2.27*dive:door?s.seat>=1?5.68:4.7:swim?3.48:low?5.26:3.74
+  const base=suit?3.69+1.31*cruising+.91*nearGround:pack?4.12+1.24*cruising+1.18*nearGround:canopy?11.33:falling?6.22-2.27*dive:door?s.seat>=1?5.68:4.7:swim?3.48:low?5.26:3.74
   const narrow=clamp((.9-camera.aspect)*2.5,0,1)
   const length=(base+(s.mode==="run"?.392:0))*(wide?1.46:close?.743:1)*(1+narrow*(canopy?.55:door?.28:.12))+zoom
-  const offset=pack?1.06-.355*nearGround:swim?1.61:wade?1.19+.23*s.depth:low?.79:canopy?2.99:falling?1.19:door?s.seat>=1?1.45:1.08:close?1.435:1.168
-  const side=(door?.53:pack?.22:sky?.265*dive:low||swim?0:close?.48:.386)*(1-narrow*.87)
+  const offset=suit?1.374-.27*nearGround:pack?1.06-.355*nearGround:swim?1.61:wade?1.19+.23*s.depth:low?.79:canopy?2.99:falling?1.19:door?s.seat>=1?1.45:1.08:close?1.435:1.168
+  const side=(door?.53:suit?.39+.35*(s.bank||0):pack?.22:sky?.265*dive:low||swim?0:close?.48:.386)*(1-narrow*.87)
   const blend=(v,to,rate)=>v==null?to:damp(v,to,rate*dt)
   focus=blend(focus,lerp(offset,2.77,touchdown*touchdown),sky?3.73:8.7)
   const grounded=s.grounded&&!low
@@ -139,7 +140,7 @@ export function followCamera(camera,world){
   camera.lookAt(s.x+sx*range+dx*(.18+rise*.84),y+rise*.08,s.z+sz*range+dz*(.18+rise*.84))
   if(sky)camera.rotateZ(-s.bank*.16)
   if(shake)camera.rotateZ(shake*.017*Math.sin(clock*57))
-  const fov=pack?55+10*cruising+4*s.boost:falling?64+5*dive:canopy?54:swim?55:close?50:wide?57:53+(s.mode==="run"?4:0)
+  const fov=suit?54+12*cruising+5*s.boost:pack?55+10*cruising+4*s.boost:falling?64+5*dive:canopy?54:swim?55:close?50:wide?57:53+(s.mode==="run"?4:0)
   camera.fov=last==null?fov:damp(camera.fov,fov,dt*5.42)
   camera.updateProjectionMatrix()
   last=s.mode
