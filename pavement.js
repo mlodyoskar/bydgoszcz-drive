@@ -1,10 +1,10 @@
 import {pavingShadow} from "./quarry.js"
 import {vergeScan,vergeFunctions,vergeFinish,vergeWater,dirtTracks} from "./verges.js"
-import {roadScans,streetTexture,roadFinish,pavingRelief,wetRoad,wheelPaths,pavingCode} from "./roadScans.js"
+import {roadScans,streetTexture,roadFields,roadFinish,pavingRelief,wetRoad,wheelPaths,pavingCode} from "./roadScans.js"
 import {kerbMaterials} from "./kossakaStreet.js"
 import {parkSurfacing} from "./gorzPaving.js"
 import {paintLanes} from "./taxiways.js"
-import {cityPaving} from "./municipal.js"
+import {marketFrame,marketPaving,cityPaving} from "./municipal.js"
 import {climate,commonWeather} from "./weather.js"
 import * as T from "three"
 import { art } from './assets.js'
@@ -76,42 +76,48 @@ export function materials(d){
  vec2 l=mat2(.79,.613,-.613,.79)*p;
  float patchNoise=noise2(l*.21),splotch=noise2(l*.83);
  float tiny=noise2(p*3.1);
- float fleck=noise2(p*16.);
- float wear=clamp(.79+.18*patchNoise+.105*splotch+.083*tiny,.77,1.14);
- vec3 aggregate=tileAt((l*.193+.009*vec2(splotch,tiny)),vec2(0,1));
- vec3 grass=tileAt(.286*l+.021*vec2(splotch,patchNoise),vec2(0,0));
- vec3 gravelAlbedo=tileAt(.25*p+.009*vec2(tiny,splotch),vec2(1,0));
- vec3 pavingSlabs=tileAt(.296*p,vec2(2,1));
- vec3 setts=tileAt(.269*p,vec2(1,1));
- vec3 concrete=tileAt(.165*p+.013*vec2(splotch,patchNoise),vec2(2,0));
- vec3 tarmac=mix(aggregate*(.47+.28*splotch),aggregate*aggregate.b*4.,.23);
- vec3 castStone=mix(pavingSlabs,concrete*.72,.25)*vec3(.80,.86,.92);
- vec3 granite=setts*vec3(.77,.74,.72);
- vec3 stripe=vec3(.64,.65,.63)*(.74+fleck*.31)*(1.-.56*smoothstep(.73,.91,patchNoise*.33+tiny*.33+fleck*.34));
- ${roadFinish}
- ${vergeFinish}
- vec3 turf=mix(grass,vec3(dot(grass,vec3(.26,.64,.1))),.24);
- turf*=vec3(1.04,.91,.87)*(.68+patchNoise*.47+tint.x*.12);
- vec3 base=mix(mix(concrete*.62,gravelAlbedo*vec3(.98,.91,.77),tint.g),
- turf,clamp((tint.r-.48)*2.34+.48+(tiny-.5)*.49,0.,1.))*(.4+1.11*tint.b);
- float shelter=0.;
- if(p.x>-2730. && p.x< -330. && p.y>470. && p.y<2640.){
-   vec2 local=texture2D(districtLand,(p-vec2(-2730.,470.))/vec2(2400.,2170.)).rg;
-   float nature=local.r-.494;
-   float v=clamp(2.44*abs(nature),0.,1.);
-   shelter=local.g;
-   float lawn=smoothstep(.35,.68,local.r+.129*(tiny-.5)+.095*(splotch-.5));
-   vec3 slab=mix(concrete*.667,castStone*.92,.17+.36*splotch);
-   vec3 sward=turf*mix(vec3(1.11,1.,.876),vec3(.785,.862,.707),local.r);
-   base=mix(base,mix(slab,sward,lawn),v*.939);
+ ${roadFields}
+ ${marketFrame}
+ if(squareEdge.x<=35.05&&squareEdge.y<=21.33){
+   ${marketPaving}
+ }else{
+   float fleck=noise2(p*16.);
+   float wear=clamp(.79+.18*patchNoise+.105*splotch+.083*tiny,.77,1.14);
+   vec3 aggregate=tileAt((l*.193+.009*vec2(splotch,tiny)),vec2(0,1));
+   vec3 grass=tileAt(.286*l+.021*vec2(splotch,patchNoise),vec2(0,0));
+   vec3 gravelAlbedo=tileAt(.25*p+.009*vec2(tiny,splotch),vec2(1,0));
+   vec3 pavingSlabs=tileAt(.296*p,vec2(2,1));
+   vec3 setts=tileAt(.269*p,vec2(1,1));
+   vec3 concrete=tileAt(.165*p+.013*vec2(splotch,patchNoise),vec2(2,0));
+   vec3 tarmac=mix(aggregate*(.47+.28*splotch),aggregate*aggregate.b*4.,.23);
+   vec3 castStone=mix(pavingSlabs,concrete*.72,.25)*vec3(.80,.86,.92);
+   vec3 granite=setts*vec3(.77,.74,.72);
+   vec3 stripe=vec3(.64,.65,.63)*(.74+fleck*.31)*(1.-.56*smoothstep(.73,.91,patchNoise*.33+tiny*.33+fleck*.34));
+   ${roadFinish}
+   ${vergeFinish}
+   vec3 turf=mix(grass,vec3(dot(grass,vec3(.26,.64,.1))),.24);
+   turf*=vec3(1.04,.91,.87)*(.68+patchNoise*.47+tint.x*.12);
+   vec3 base=mix(mix(concrete*.62,gravelAlbedo*vec3(.98,.91,.77),tint.g),
+   turf,clamp((tint.r-.48)*2.34+.48+(tiny-.5)*.49,0.,1.))*(.4+1.11*tint.b);
+   float shelter=0.;
+   if(p.x>-2730. && p.x< -330. && p.y>470. && p.y<2640.){
+     vec2 local=texture2D(districtLand,(p-vec2(-2730.,470.))/vec2(2400.,2170.)).rg;
+     float nature=local.r-.494;
+     float v=clamp(2.44*abs(nature),0.,1.);
+     shelter=local.g;
+     float lawn=smoothstep(.35,.68,local.r+.129*(tiny-.5)+.095*(splotch-.5));
+     vec3 slab=mix(concrete*.667,castStone*.92,.17+.36*splotch);
+     vec3 sward=turf*mix(vec3(1.11,1.,.876),vec3(.785,.862,.707),local.r);
+     base=mix(base,mix(slab,sward,lawn),v*.939);
+   }
+   vec3 albedo=soil*base+rgb.r*tarmac+rgb.g*castStone+rgb.b*granite
+   +gravel*gravelAlbedo+bike*tarmac*vec3(1.9,.53,.42)+white*stripe;
+   diffuseColor.rgb=albedo*wear/max(.5,total);
+   ${cityPaving}
+   ${kerbMaterials}
+   ${parkSurfacing}
+   diffuseColor.rgb*=1.-shelter*.49;
  }
- vec3 albedo=soil*base+rgb.r*tarmac+rgb.g*castStone+rgb.b*granite
- +gravel*gravelAlbedo+bike*tarmac*vec3(1.9,.53,.42)+white*stripe;
- diffuseColor.rgb=albedo*wear/max(.5,total);
- ${cityPaving}
- ${kerbMaterials}
- ${parkSurfacing}
- diffuseColor.rgb*=1.-shelter*.49;
  float relief=dot(diffuseColor.rgb,vec3(.29,.55,.16));
  `).replace('#include <color_fragment>','').replace('#include <normal_fragment_maps>',`
  #include <normal_fragment_maps>

@@ -148,7 +148,7 @@ export function materials(env,d) {
        outgoingLight=diffuseColor.rgb*(.034+on*3.1)+vec3(.01);
      }
      ${deckLight}
-     bool isDeck=(idx==-67.||idx==-66.||idx==-65.||idx==-64.||idx==-63.||idx==-62.||idx==-60.||idx==-61.||idx==48.||idx==49.||idx==50.||idx==13.||idx==17.);
+     bool isDeck=(idx>=-67.&&idx<=-60.)||(idx>=48.&&idx<=50.)||idx==13.||idx==17.;
      float roadWater=0.;
      if(isDeck&&wetness>.0){
        vec3 face=inverseTransformDirection(normal,viewMatrix);

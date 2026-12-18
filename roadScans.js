@@ -42,8 +42,7 @@ export function pavingCode(s){
  const i=(24+Math.round(Math.atan2(s.uz,s.ux)*24/Math.PI))%24
  return "rgb(0,255,"+(40+7*i)+")"
 }
-export const roadFinish=`
- vec3 blockPavers=vec3(.153,.149,.143);
+export const roadFields=`
  float reach=length(vViewPosition);
  float clarity=1.-smoothstep(24.,123.,reach);
  float reliefDetail=1.-smoothstep(6.5,43.,reach);
@@ -53,6 +52,9 @@ export const roadFinish=`
  float hollow=0.;
  float cutSurface=0.;
  vec2 px=dFdx(p),py=dFdy(p);
+`
+export const roadFinish=`
+ vec3 blockPavers=vec3(.153,.149,.143);
  vec2 ray=(p-cameraPosition.xz)/max(.125,max(abs(worldPos.y-cameraPosition.y),reach*.264));
  float reliefRange=1.-smoothstep(6.,19.,reach);
  if(reach<123.){
@@ -231,7 +233,7 @@ export const bridgeStone=`
     diffuseColor.rgb*=mix(vec3(.035,.031,.029),bedColour*(1.+chips.x*1.52),bed);
     deckSlope=vec3(chips.y,0.,chips.z);
     deckFinish=.786;deckSheen=.4;deckPond=.841;
- }else if(idx==49.||idx==48.||idx==50.||idx==-63.||idx==-64.||idx==-65.||idx==-66.){
+ }else if((idx>=48.&&idx<=50.)||(idx<=-63.&&idx>=-66.)){
    bool plaza=idx==-63.,setts=idx==-64.,kerb=idx==-65.,gutter=idx==-66.;
    vec3 background=plaza?vec3(.351,.345,.33):setts?vec3(.248,.231,.215):kerb?vec3(.392,.384,.372):gutter?vec3(.255,.239,.213):
        textureGrad(map,at,clamp(dx,vec2(-.025),vec2(.025)),clamp(dy,vec2(-.025),vec2(.025))).rgb;

@@ -118,7 +118,7 @@ export const deckLight=`
 // 44 mm texel. A 21 mm offset removes diagonal shadow acne on the deck.
 // Leave vehicles, façades, railings and the distant cascade untouched.
 export function pavingShadow(batched){
- const deck=batched?"(tile==-66.||tile==-65.||tile==-64.||tile==-63.||tile==48.||tile==49.||tile==50.)&&":""
+ const deck=batched?"((tile>=-66.&&tile<=-63.)||(tile>=48.&&tile<=50.))&&":""
  return `
  #include <shadowmap_vertex>
  #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
