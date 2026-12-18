@@ -1,6 +1,5 @@
 import { tuft, sprays } from './wood.js'
-import { darken } from './fenestraForm.js'
-import { rng, TAU } from './util.js'
+import { rng } from './util.js'
 // Feathered contact where the slab meets its wall. Both quads use the
 // existing blob batch. Street shadows follow the slope, balcony slabs don't.
 export function soffit(f, shade, a, e, y, d) {
@@ -59,7 +58,7 @@ export function privacy(f, a, e, y, d, seed) {
 }
 
 // Bottom tray, steel hooks over the horizontal rail and trailing ivy.
-export function geraniums(f, plants, x, y, d, seed, tint) {
+export function flowerBox(f, plants, x, y, d, seed, tint) {
   const b = y + 0.884,
     v = d + 0.21,
     metal = f.s.iron
@@ -92,9 +91,22 @@ export function geraniums(f, plants, x, y, d, seed, tint) {
   if (!plants) return
   const rand = rng(seed * 763 + 25)
   const angle = Math.atan2(f.uz, f.ux)
+  // The flowering sprays occupy their existing atlas cells. Group
+  // blooms by household, with occasional white heads among red flowers.
+  const species = seed % 7 === 0 ? 4 : 5
   for (let i = -1; i <= 1; i++) {
     const [X, , Z] = f.p(x + i * 0.247, b, v - 0.069)
-    sprays(plants, X, f.g.base + b + 0.169, Z, 0.438, 0.25 + rand() * 0.094, 4, 0xf5f2d6, seed + i)
+    sprays(
+      plants,
+      X,
+      f.g.base + b + 0.143,
+      Z,
+      0.392 + rand() * 0.082,
+      0.291 + rand() * 0.101,
+      i === 1 && seed % 5 === 1 ? 4 : species,
+      tint,
+      seed + i,
+    )
     const [a, , z] = f.p(x + i * 0.225, b, v + 0.039)
     tuft(
       plants,
@@ -109,19 +121,5 @@ export function geraniums(f, plants, x, y, d, seed, tint) {
       0.029,
       0.354,
     )
-  }
-  for (let i = 0; i < 13; i++) {
-    const u = x - 0.34 + i * 0.056 + rand() * 0.047
-    const h = b + 0.269 + rand() * 0.139
-    const w = v + 0.034 + rand() * 0.066
-    const r = 0.018 + rand() * 0.019
-    const angle = rand() * TAU
-    const point = (j) => {
-      const t = angle + (TAU * j) / 5
-      return f.p(u + r * Math.sin(t), h + r * Math.cos(t), w + 0.013 * Math.cos(t))
-    }
-    const a = f.p(u, h, w - 0.017)
-    const inner = darken(tint, 0.68 + rand() * 0.21)
-    for (let k = 0; k < 5; k++) f.g.tri(a, point(k), point(k + 1), 19, k % 2 ? tint : inner)
   }
 }

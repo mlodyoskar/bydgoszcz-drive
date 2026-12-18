@@ -1,4 +1,4 @@
-import { soffit, privacy, geraniums } from './gorzFlatsRelief.js'
+import { soffit, privacy, flowerBox } from './gorzFlatsRelief.js'
 import { estateAwning } from './gorzFlatsEstate.js'
 import { balconyLife } from './fenestraDomestic.js'
 import { bush } from './wood.js'
@@ -6,7 +6,7 @@ import { cedarCorner } from './gorzFlatsCorner.js'
 import { darken } from './fenestraForm.js'
 import { clamp } from './util.js'
 const covers = [0x8c433c, 0x535f41, 0xb7b2a1, 0x7d695b, 0x415944, 0x856c44, 0x928879, 0x755249, 0x4c5858]
-const flowers = [0xc75c54, 0xc3b36a, 0xe9ddd5, 0xb53652, 0xab312b]
+const flowers = [0xfff2d6, 0xffddda, 0xfff9f6, 0xd7d3fe, 0xffd5bf]
 function clear(f, l, r, y, Y, d, col, side = false) {
   const panes = f.g.panes
   if (!panes) {
@@ -33,7 +33,7 @@ function furniture(f, plants, l, r, y, d, seed) {
     const count = r - l > 2.92 && seed % 3 === 0 ? 2 : 1
     for (let i = 0; i < count; i++) {
       const u = (seed % 2 ? l + 0.58 : r - 0.58) + (seed % 2 ? i : -i) * 0.81
-      geraniums(f, plants, u, y, d, seed + i, flowers[seed % flowers.length])
+      flowerBox(f, plants, u, y, d, seed + i, flowers[seed % flowers.length])
     }
   } else if (seed % 7 === 0 && d > 1.15 && r - l > 1.37 && plants) {
     const u = r - 0.42,
