@@ -34,8 +34,8 @@ const sleeve={sides:18,fit(v,c,s,j,t){
 const neck={sides:26,fit(v,c,s){
  const nape=Math.max(0,-c),shade=ridge(v.y-622,53)
  const root=ramp(v.y,667,569)
- v.x*=1.078+.16*root
- v.z+=(6+8*root)*nape
+ v.x*=1.126+.121*root
+ v.z+=(9+7*root)*nape
  v.tone*=.86+shade*.112-.178*root-.108*nape-.074*ridge(Math.abs(s)-.63,.19)
 }}
 const collar={sides:32,fit(v,c,s,k,t){
@@ -45,21 +45,29 @@ const collar={sides:32,fit(v,c,s,k,t){
  v.z-=2.2*c
  v.tone*=.9+.098*rim-.143*ridge(k-2.7,.47)
 }}
-const crop={sides:64,fit(v,c,s,k,t){
+const portrait={sides:50,fit(v,c,s){
+ // The collar and skull move independently. Give the jaw enough
+ // breadth at its hinge to meet the neck when the head turns.
+ const jaw=ridge(v.y+68,30)
+ v.x*=1+.044*jaw*(1-.63*Math.max(c,0))
+ v.z+=.95*s*ridge(v.y+47,32)*Math.max(0,c)
+}}
+const crop={sides:72,fit(v,c,s,k,t){
  const back=Math.max(0,-c)
- const flow=17*t+.42*k+.34*Math.sin(7*t-k*.78)
- const tuft=.72*Math.sin(flow)+.282*Math.cos(2.07*flow)
- const lift=(k>0&&k<7?1.46:0)*tuft+back*[.9,8.7,3.8,0,0,0,0,0][k]
- const fade=(1-ramp(v.y,-31,39))*(1-ramp(c,-.2,.43))
+ const flow=13*t+.63*k+.38*Math.sin(6*t-k*.78)
+ const tuft=.74*Math.sin(flow)+.30*Math.cos(2*flow-.3)
+ const lift=(k>0&&k<7?2.45:0)*tuft+back*[.1,4.1,3.6,.9,0,0,0,0][k]
+ const fade=(1-ramp(v.y,-22,46))*(1-ramp(c,-.2,.43))
  v.x+=s*lift
  v.z-=c*(lift+back*[.6,1.1,3.5,2.1,1.4,.2,0,0][k])
- v.y+=back*[4,6,6,3,0,1,1,0][k]+(k<2?tuft*1.42:0)
- v.tone*=1+tuft*.118+.31*fade
+ v.y+=back*[9,10,7,3,0,1,1,0][k]+(k<2?tuft*2.7:0)
+ v.tone*=1+tuft*.073+.18*fade
  v.fade+=fade*(k<2?.059:.014)
 }}
 
 export const playerStyle={
- section(bone,dye,layer,tile,n){
+ hair:crop,
+ section(bone,dye,layer,tile){
   if(layer)return null
   if(!bone){
    if(dye===0)return neck
@@ -67,7 +75,7 @@ export const playerStyle={
    if(dye===2&&tile===10)return collar
   }
   if((bone===2||bone===3)&&dye===2)return sleeve
-  if(bone===1&&dye===1&&tile===11&&n>24)return crop
+  if(bone===1&&dye===0&&tile<0)return portrait
   return null
  },
  finish(loft,oval){

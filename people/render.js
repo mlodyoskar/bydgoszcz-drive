@@ -224,7 +224,7 @@ const common=`
    }
    if(part.x==1. && part.y==1. && part.z==0.){
      vec4 cut=samplePart(58);
-     float shape=cut.x*cut.w*smoothstep(.018,.111,p.y);
+     float shape=cut.x*cut.w*smoothstep(.018,.111,p.y)*smoothstep(.003,.213,1.-surface.y);
      p.y+=shape*(.009+.092*cut.z*p.x);
      p.xz*=1.+.081*shape;
      p.x+=.0075*cut.z*shape;
@@ -355,7 +355,7 @@ function material(mat,atlas,firstRow,patterns){
     .replace("#include <opaque_fragment>",patternLight)
   }
  }
- mat.customProgramCacheKey=()=>patterns?"crowd-dressed-5":"crowd-rig-5"
+ mat.customProgramCacheKey=()=>patterns?"crowd-dressed-6":"crowd-rig-6"
  return mat
 }
 let patterns
