@@ -125,10 +125,25 @@ const combine=`
    return acc/max(area,.06);
  }
  float luma(vec3 x){return dot(x,vec3(.2126,.7152,.0722));}
+ // Restore contrast in mid-frequency texture detail. Suppress the
+ // correction at silhouettes, specular highlights and high-contrast type.
+ vec3 localDetail(vec3 c){
+   vec3 e=texture2D(image,uv0+vec2(inverseSize.x,0.)).rgb;
+   vec3 w=texture2D(image,uv0-vec2(inverseSize.x,0.)).rgb;
+   vec3 n=texture2D(image,uv0+vec2(0.,inverseSize.y)).rgb;
+   vec3 s=texture2D(image,uv0-vec2(0.,inverseSize.y)).rgb;
+   vec3 hi=max(c,max(max(e,w),max(n,s)));
+   vec3 lo=min(c,min(min(e,w),min(n,s)));
+   float contrast=luma(hi-lo)/(.05+luma(hi));
+   float amount=.51*(1.-smoothstep(.39,.92,contrast));
+   vec3 residual=c-.25*(e+w+n+s);
+   return c+amount*clamp(residual,-.126*c,.126*c);
+ }
  void main(){
    vec4 layer=texture2D(image,uv0);
    vec3 color=layer.rgb;
    float z=linearDepth(uv0);
+   if(z<133.&&boost<.4)color=mix(color,localDetail(color),grade*(1.-smoothstep(42.,130.,z)));
    if(wet>.01&&z<162.&&layer.a<.927)color=film(color,uv0,z,1.-layer.a);
    vec3 occ=resolve(uv0,z);
    float luminance=luma(color);
@@ -160,7 +175,7 @@ const combine=`
    gl_FragColor.rgb=x+grade*vec3(.0026,.0036,.0051)*(1.-x)*(1.-x);
    #include <colorspace_fragment>
    float noise=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
-   gl_FragColor.rgb+=grade*(noise-.5)*.009;
+   gl_FragColor.rgb+=grade*(noise-.5)*.005;
  }
 `
 export function optics(r){

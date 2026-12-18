@@ -1,3 +1,4 @@
+import {sunContact} from "./sunContact.js"
 import * as T from "three"
 import {vec,clamp} from "./util.js"
 // The two nested orthographic views describe one sun. Both shadow
@@ -12,6 +13,7 @@ function installCascades(){
   'shadowWorldNormal * directionalLightShadows[ i ].shadowNormalBias',
   'shadowWorldNormal * (-sign((directionalShadowMatrix[ i ] * vec4(shadowWorldNormal, 0.)).z)) * directionalLightShadows[ i ].shadowNormalBias'
  )
+ T.ShaderChunk.shadowmap_pars_fragment+="\n"+sunContact
  const start=s.indexOf("directLight.color *=",s.indexOf("directionalLightShadow = directionalLightShadows"))
  const end=s.indexOf(";",start)+1
  if(start<0)throw Error('Nieobsługiwany wariant cieni')
@@ -24,7 +26,7 @@ function installCascades(){
       float cityShadowFade=smoothstep(.745,.994,max(max(cityEdge.x,cityEdge.y),cityEdge.z));
       float a=1., b=1.;
       if(cityShadowFade<1.){
-        a=getShadow(directionalShadowMap[0],directionalLightShadows[0].shadowMapSize,1.,directionalLightShadows[0].shadowBias,directionalLightShadows[0].shadowRadius,vDirectionalShadowCoord[0]);
+        a=closeSun(directionalShadowMap[0],directionalLightShadows[0].shadowMapSize,directionalLightShadows[0].shadowBias,vDirectionalShadowCoord[0]);
       }
       if(cityShadowFade>.0){
         vec3 outer=vDirectionalShadowCoord[1].xyz/vDirectionalShadowCoord[1].w;
