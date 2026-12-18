@@ -75,7 +75,7 @@ async function init() {
   const air=sky(scene,sunDir,renderer);
   const sun=daylight(scene,sunDir)
   const {light}=sun
-  const target = new T.WebGLCubeRenderTarget(128, {
+  const target = new T.WebGLCubeRenderTarget(256, {
     type: T.HalfFloatType,
     generateMipmaps: true,
     minFilter: T.LinearMipmapLinearFilter,

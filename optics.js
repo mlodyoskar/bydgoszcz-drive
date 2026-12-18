@@ -1,3 +1,4 @@
+import {scatter,aerialLight} from "./airlight.js"
 import {windWet} from "./windshield.js"
 import {wetRoad} from "./reflections.js"
 import * as T from "three"
@@ -10,7 +11,7 @@ const fullscreen=`
 `
 const occlusion=`
  varying vec2 uv0;
- uniform sampler2D depth;
+ uniform sampler2D depth,illumination;
  uniform vec2 inverseSize;
  uniform vec2 lens;
  uniform vec2 clipDepth;
@@ -25,8 +26,13 @@ const occlusion=`
    vec3 x=pos(uv+delta)-p, y=p-pos(uv-delta);
    return abs(x.z)<abs(y.z)?x:y;
  }
- float sampleHorizon(vec3 p,vec3 n,vec2 uv,vec2 stepUV,float noise,float radius,float bias){
+ // Every sample represents a small angular slice of the hemisphere.
+ // Along each slice keep the nearest visible horizon and the radiance
+ // of its surface. A sunlit wall reflects more sky light back onto the
+ // street than a dark occluder. Work in linear light before exposure.
+ vec3 sampleHorizon(vec3 p,vec3 n,vec2 uv,vec2 stepUV,float noise,float radius,float bias){
    float horizon=0.;
+   vec2 source=uv;
    for(int i=0;i<5;i++){
      float t=(float(i)+noise+.51)/5.33;
      vec2 q=uv+stepUV*(t*t*.87+t*.13);
@@ -34,35 +40,42 @@ const occlusion=`
      float dist2=dot(D,D);
      float fall=max(0.,1.-dist2/(radius*radius));
      float elevation=(dot(n,D)-bias)*inversesqrt(max(dist2,0.000004));
-     horizon=max(horizon,(elevation-.051)*fall);
+     float rise=(elevation-.042)*fall;
+     if(rise>horizon){
+       source=q;
+       horizon=rise;
+     }
    }
-   return horizon;
+   vec3 flux=max(vec3(.0),texture2D(illumination,source).rgb);
+   vec3 reflected=flux/(flux+vec3(.34));
+   // Limit screen-edge leakage from bright windows and small lamps.
+   return horizon*(1.12-.49*reflected);
  }
  void main(){
    vec2 uv=(floor(uv0/inverseSize)+.5)*inverseSize;
    vec3 p=pos(uv);
    float z=-p.z;
-   if(z>184.||z<.22){gl_FragColor=vec4(0.,z,0.,1.);return;}
+   if(z>184.||z<.22){gl_FragColor=vec4(0.,0.,0.,z);return;}
    vec3 n=normalize(cross(axis(uv,vec2(inverseSize.x,0.),p),axis(uv,vec2(0.,inverseSize.y),p)));
    float hash=fract(52.982*.999*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
    float angle=hash*1.04719755;
    vec2 v=vec2(cos(angle),sin(angle));
-   float ao=0.;
-   float bias=min(.119,.012+z*.00089);
+   vec3 ao=vec3(0.);
+   float bias=min(.119,.008+z*.00085);
    float radius=min(5.1,1.57+z*.033);
    float size=min(.156,radius/(2.*z*lens.y));
    vec2 pixels=size*vec2(lens.y/lens.x,1.);
    for(int j=0;j<3;j++){
      float jitter=fract(hash*1.672+float(j)*.381966);
      vec2 dir=v*pixels;
-     float x=sampleHorizon(p,n,uv,dir,jitter,radius,bias);
-     float y=sampleHorizon(p,n,uv,-dir,1.-jitter,radius,bias);
+     vec3 x=sampleHorizon(p,n,uv,dir,jitter,radius,bias);
+     vec3 y=sampleHorizon(p,n,uv,-dir,1.-jitter,radius,bias);
      ao+=x+y;
      v=mat2(.5,.8660254,-.8660254,.5)*v;
    }
    // Contact and corner shadows decay toward the aerial perspective.
    ao*=.1666667*(1.-smoothstep(68.,182.,z));
-   gl_FragColor=vec4(min(ao,.792),z,0.,1.);
+   gl_FragColor=vec4(min(ao,.84),z);
  }
 `
 const glow=`
@@ -93,32 +106,48 @@ const combine=`
  uniform vec3 eyePos;
  ${wetRoad}
  ${windWet}
- float resolve(vec2 uv,float z){
-   if(z>184.||occlusionStrength<.0001)return 0.;
+ ${aerialLight}
+ vec3 resolve(vec2 uv,float z){
+   if(z>184.||occlusionStrength<.0001)return vec3(0.);
    vec2 s=vec2(textureSize(coarse,0));
    vec2 p=uv*s-.5;
    vec2 center=floor(p+.5);
    vec2 d=p-center;
-   float acc=0.,area=0.;
+   vec3 acc=vec3(0.);float area=0.;
    for(int j=-1;j<=1;j++){
     for(int i=-1;i<=1;i++){
      vec2 a=vec2(float(i),float(j));
      vec2 q=(center+a+.5)/s;
-     vec2 value=texture2D(coarse,q).xy;
-     float r=(z-value.y)/(.047+.016*z);
+     vec4 value=texture2D(coarse,q);
+     float r=(z-value.a)/(.047+.016*z);
      float w=exp2(-.87*dot(a-d,a-d)-1.41*r*r);
-     area+=w;acc+=value.x*w;
+     area+=w;acc+=value.rgb*w;
     }
    }
    return acc/max(area,.06);
  }
  float luma(vec3 x){return dot(x,vec3(.2126,.7152,.0722));}
+ // Restore contrast in mid-frequency texture detail. Suppress the
+ // correction at silhouettes, specular highlights and high-contrast type.
+ vec3 localDetail(vec3 c){
+   vec3 e=texture2D(image,uv0+vec2(inverseSize.x,0.)).rgb;
+   vec3 w=texture2D(image,uv0-vec2(inverseSize.x,0.)).rgb;
+   vec3 n=texture2D(image,uv0+vec2(0.,inverseSize.y)).rgb;
+   vec3 s=texture2D(image,uv0-vec2(0.,inverseSize.y)).rgb;
+   vec3 hi=max(c,max(max(e,w),max(n,s)));
+   vec3 lo=min(c,min(min(e,w),min(n,s)));
+   float contrast=luma(hi-lo)/(.05+luma(hi));
+   float amount=.51*(1.-smoothstep(.39,.92,contrast));
+   vec3 residual=c-.25*(e+w+n+s);
+   return c+amount*clamp(residual,-.126*c,.126*c);
+ }
  void main(){
    vec4 layer=texture2D(image,uv0);
    vec3 color=layer.rgb;
    float z=linearDepth(uv0);
+   if(z<133.&&boost<.4)color=mix(color,localDetail(color),grade*(1.-smoothstep(42.,130.,z)));
    if(wet>.01&&z<162.&&layer.a<.927)color=film(color,uv0,z,1.-layer.a);
-   float occ=resolve(uv0,z);
+   vec3 occ=resolve(uv0,z);
    float luminance=luma(color);
    vec3 ambient=exp(-2.482*vec3(1.,.944,.81)*occ*occlusionStrength);
    color*=mix(ambient,vec3(1.),.38*smoothstep(.35,1.52,luminance));
@@ -136,6 +165,7 @@ const combine=`
      smear+=texture2D(image,uv0-4.*stride).rgb;
      color=mix(color,smear*.25,boost*.48*smoothstep(.31,1.54,radial));
    }
+   color=haze(color,z);
    if(drivingRain>.01)color=throughGlass(color,uv0,z);
    // Soft lens falloff and a measured split between cool shade and warm sun.
    color*=1.-grade*(.047*radial+.025*radial*radial);
@@ -148,12 +178,12 @@ const combine=`
    gl_FragColor.rgb=x+grade*vec3(.0026,.0036,.0051)*(1.-x)*(1.-x);
    #include <colorspace_fragment>
    float noise=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
-   gl_FragColor.rgb+=grade*(noise-.5)*.009;
+   gl_FragColor.rgb+=grade*(noise-.5)*.005;
  }
 `
 export function optics(r){
  const can=r.extensions.has("EXT_color_buffer_float")&&r.capabilities.isWebGL2!==false
- const options={boost:0,body:null,wet:0,env:null,rainTime:0,enabled:can,ao:.872,glow:.075,grade:1,samples:4}
+ const options={boost:0,body:null,wet:0,env:null,rainTime:0,enabled:can,ao:.978,glow:.075,grade:1,samples:4}
  if(!can)return {options,draw:(scene,camera)=>r.render(scene,camera)}
  let unit=new T.BufferGeometry()
  unit.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3))
@@ -164,14 +194,18 @@ export function optics(r){
   return new T.WebGLRenderTarget(w,h,{samples,depthTexture:z?new T.DepthTexture(w,h,T.UnsignedIntType):null,depthBuffer:z,type:T.HalfFloatType,format:T.RGBAFormat,generateMipmaps:false})
  }
  const color=layer(1,1,options.samples,true)
+ const air=layer()
+ air.texture.magFilter=air.texture.minFilter=T.NearestFilter
  const shade=layer(),down=[layer(),layer(),layer()]
  shade.texture.magFilter=shade.texture.minFilter=T.NearestFilter
  const texture=o=>({value:o.texture})
  const depth={value:color.depthTexture},image=texture(color)
  const pass=(shader,uniforms,toneMapped=false)=>new T.ShaderMaterial({vertexShader:fullscreen,fragmentShader:shader,depthTest:false,depthWrite:false,uniforms,toneMapped})
- const ao=pass(occlusion,{depth,lens,inverseSize,clipDepth})
+ const ao=pass(occlusion,{depth,lens,inverseSize,clipDepth,illumination:image})
  const blur=pass(glow,{image:{value:null},size:{value:new T.Vector2()},extract:{value:0}})
- const final=pass(combine,{boost:{value:0},lens,drivingRain:{value:0},bodyFrame:{value:new T.Matrix3()},viewAxes:{value:new T.Matrix3()},wet:{value:0},timeRain:{value:0},fallbackSky:{value:null},eyePos:{value:new T.Vector3()},depth,image,coarse:texture(shade),bloom1:texture(down[0]),bloom2:texture(down[1]),bloom3:texture(down[2]),inverseSize,clipDepth,occlusionStrength:{value:1},glowStrength:{value:.07},grade:{value:1}},true)
+ const viewAxes={value:new T.Matrix3()},eyePos={value:new T.Vector3()}
+ const mist=pass(scatter,{depth,lens,clipDepth,viewAxes,eyePos,worldToSun:{value:new T.Matrix4()},occluders:{value:null}})
+ const final=pass(combine,{particulate:{value:0},sunTint:{value:new T.Color()},lightDirection:{value:new T.Vector3()},airField:texture(air),boost:{value:0},lens,drivingRain:{value:0},bodyFrame:{value:new T.Matrix3()},viewAxes,wet:{value:0},timeRain:{value:0},fallbackSky:{value:null},eyePos,depth,image,coarse:texture(shade),bloom1:texture(down[0]),bloom2:texture(down[1]),bloom3:texture(down[2]),inverseSize,clipDepth,occlusionStrength:{value:1},glowStrength:{value:.07},grade:{value:1}},true)
  function drawFull(target,mat){
    quad.material=mat;r.setRenderTarget(target);r.render(quad,cam)
  }
@@ -182,6 +216,7 @@ export function optics(r){
    if(samples!==color.samples){color.samples=samples;color.dispose()}
    if(w!==color.width||h!==color.height){
      color.setSize(w,h)
+     air.setSize(Math.ceil(w/4),Math.ceil(h/4))
      shade.setSize(Math.ceil(w/2),Math.ceil(h/2))
      for(let [i,t] of down.entries())t.setSize(Math.max(1,w>>(2+i)),Math.max(1,h>>(2+i)))
      inverseSize.value.set(1/w,1/h)
@@ -204,6 +239,16 @@ export function optics(r){
    }
    final.uniforms.eyePos.value.copy(camera.position)
    final.uniforms.viewAxes.value.setFromMatrix4(camera.matrixWorld)
+   const sun=options.sun,clouds=sun?.far.shadow
+   const density=clouds?.map&&camera.position.y<300?options.particulate*(1.-T.MathUtils.smoothstep(camera.position.y,129,300)):0
+   final.uniforms.particulate.value=density||0
+   if(density){
+     final.uniforms.sunTint.value.copy(sun.light.color).multiplyScalar(sun.light.intensity*.29)
+     final.uniforms.lightDirection.value.copy(sun.sunDir)
+     mist.uniforms.worldToSun.value.copy(clouds.matrix)
+     mist.uniforms.occluders.value=clouds.map.texture
+     drawFull(air,mist)
+   }
    final.uniforms.drivingRain.value=options.body&&options.wet>.962?1:0
    if(options.body)final.uniforms.bodyFrame.value.setFromMatrix4(options.body.matrixWorld).transpose().multiply(final.uniforms.viewAxes.value)
    final.uniforms.wet.value=options.wet
@@ -218,7 +263,7 @@ export function optics(r){
    // With autoReset disabled Three already accumulated all passes.
    // In the default mode only the final fullscreen triangle survives.
    if(r.info.autoReset){
-    const passes=(options.ao>0?1:0)+(options.glow>0?down.length:0)
+    const passes=(density?1:0)+(options.ao>0?1:0)+(options.glow>0?down.length:0)
     r.info.render.calls+=calls+passes
     r.info.render.triangles+=triangles+passes
    }

@@ -1,3 +1,4 @@
+import {skylight} from "./diffuseSky.js"
 import {rainfall} from "./rainfall.js"
 import * as T from "three"
 import {vec,clamp,lerp,rng} from "./util.js"
@@ -26,7 +27,7 @@ export const commonWeather=`
 `
 const modes=[
  // Direction in world space, direct and ambient colour, haze and cloud cover.
- {name:"Dzień",dir:[.91,.56,-.39],sun:0xffe0bf,power:3.98,sky:0xc8dfff,earth:0xd5b697,light:1.51,haze:0xd3e0ee,fog:.00225,exposure:1.08,clouds:.015},
+ {name:"Dzień",dir:[.91,.56,-.39],sun:0xffe5c7,power:4.29,sky:0xcddfff,earth:0xdabd9e,light:1.49,haze:0xc9d7e5,fog:.00217,exposure:1.036,clouds:.015},
  {name:"Złota godzina",dir:[-.961,.206,-.234],sun:0xffbb78,power:4.71,sky:0xb8ceff,earth:0xe9a46e,light:1.47,haze:0xe3c7b1,fog:.00202,exposure:1.123,clouds:-.023,dusk:.22,night:.077},
  {name:"Zmierzch",dir:[-.812,.074,-.57],sun:0xff9371,power:.62,sky:0x779fed,earth:0x8c7798,light:.987,haze:0x9b97ba,fog:.00257,exposure:1.14,clouds:.002,dusk:.956,night:.996},
  {name:"Deszcz",dir:[.65,.83,.33],sun:0xe0ecff,power:.264,sky:0xc9d9ed,earth:0xb5aaa1,light:2.22,haze:0xc7d2df,fog:.00433,exposure:1.001,clouds:.23,storm:1,night:.379,wet:1},
@@ -60,6 +61,8 @@ function streetlights(px,pz,groups){
 }
 export function weather({renderer,scene,sun,air,world,post,d,car,p,refresh}){
  const {sky,sunDir,light}=sun
+ post.options.sun=sun
+ const irradiance=skylight(scene,renderer,air.panorama.texture)
  let active=0,oldX=Infinity,oldZ=Infinity,version=-1
  const river=world.materials.water.uniforms
  river.sun.value=sunDir;river.haze.value=scene.fog.color
@@ -96,6 +99,7 @@ export function weather({renderer,scene,sun,air,world,post,d,car,p,refresh}){
    climate.cityNight.value=o.night||0;climate.wetness.value=o.wet||0
    d.wet=climate.wetness.value;p.wet=d.wet;p.raining=o.storm||0
    post.options.wet=d.wet
+   post.options.particulate=[.00033,.00094,.00035,.00106,.00108][id]
    for(let bulb of headlights)bulb.intensity=(o.night||0)*258
    river.bright.value=clamp(o.power/3.98,.0,1.12)
    version=-1
@@ -103,6 +107,7 @@ export function weather({renderer,scene,sun,air,world,post,d,car,p,refresh}){
      air.bake(o.clouds,o.storm||0,o.dusk||0)
      refresh()
    }
+   irradiance.apply(id,o,sky,sunDir)
    return o.name
  }
  function update(x,y,z,t){
