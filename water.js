@@ -51,6 +51,9 @@ export function river(env){
   })
   return level
  }
+ // The aerial colour is complete at 99 m and the planar blend is zero
+ // outside a ±0.83 m water band. Beyond 100 m no fragment uses the mirror.
+ const mirrorLimit=100
  const foam=wakes(uniforms),lens=refraction(uniforms),patch=wavePatch(mat)
  let viewer
  function hideMirror(){
@@ -64,7 +67,7 @@ export function river(env){
    if(viewer){
      air.update(d,viewer.x,viewer.z,viewer.y)
      // A jump can skip the entire transition in a single frame.
-     if(uniforms.level.value>-500&&viewer.y-uniforms.level.value>=102)hideMirror()
+     if(uniforms.level.value>-500&&viewer.y-uniforms.level.value>=mirrorLimit)hideMirror()
    }
    lens.watch(foam(scene,d,t,p,viewer))
  }
@@ -82,7 +85,7 @@ export function river(env){
   }
   // By this height the shader has fully transitioned to the distant
   // surface. A residual planar image must never survive a climb/descent.
-  if(y<-500||camera.position.y<y+.12||camera.position.y-y>=102)return hideMirror()
+  if(y<-500||camera.position.y<y+.12||camera.position.y-y>=mirrorLimit)return hideMirror()
   atlas.update(d,x,z)
   lens.update(r,camera,d)
   camera.updateMatrixWorld()

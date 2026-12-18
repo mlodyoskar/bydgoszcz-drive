@@ -410,6 +410,7 @@ export function game(d, p, jump, view) {
       foot.update(dt,keys,pad)
       if(!p.onFoot)return true
       sound.update(0,p,mode)
+      if(foot.s.suit)map.prepareMini()
       if(clock-lastUpdate>.06){
        lastUpdate=clock;map.update();walking.update()
       }

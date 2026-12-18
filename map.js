@@ -81,7 +81,15 @@ function txt(c, s, x, y, color, font, stroke = "#15212c") {
   c.fillStyle = color;
   c.fillText(s, x, y);
 }
-function mapBase(d, c, w, h, x, z, a, mini) {
+// The atlas and immediate teleports finish the whole map at once.
+function mapBase(...args) {
+  const layers=mapLayers(...args)
+  let step
+  do step=layers.next();while(!step.done)
+  return step.value
+}
+function* mapLayers(d, c, w, h, x, z, a, mini) {
+  let batch=0
   const l = x - w / (2 * a),
     t = z - h / (2 * a),
     r = x + w / (2 * a),
@@ -106,6 +114,7 @@ function mapBase(d, c, w, h, x, z, a, mini) {
       for (let s of q.r) roads.add(s.r);
     },
   );
+  yield
   for (let group of [[4, 5], [2, 3, 7], [1]]) {
     c.fillStyle =
       group[0] == 1 ? "#195270" : group[0] == 2 ? "#203f39" : "#24303e";
@@ -122,20 +131,25 @@ function mapBase(d, c, w, h, x, z, a, mini) {
           start = stop;
         }
         c.fill("evenodd");
+        if(++batch%32===0)yield
       }
   }
   displayAirfield(c,l,t,r,b,a)
+  yield
   c.fillStyle = "#344351";
   c.beginPath();
   for (let item of buildings)
     if (included(item.bounds)) {
       path(item[3], c);
       c.closePath();
+      if(++batch%160===0)yield
     }
   c.fill();
+  yield
   let levels = Array.from({ length: 10 }, () => new Path2D()),
     labels = new Map();
   for (let item of roads) {
+    if(++batch%100===0)yield
     let [sid, cl, width, flags, , speed, p] = item;
     if (cl == 8 || cl == 9 || (cl >= 5 && a < 0.135) || (cl >= 4 && a < 0.044))
       continue;
@@ -193,6 +207,7 @@ function mapBase(d, c, w, h, x, z, a, mini) {
                   ? "#718698"
                   : "#4a6073";
       c.stroke(levels[k]);
+      yield
     }
   }
   c.restore();
@@ -257,6 +272,7 @@ function mapBase(d, c, w, h, x, z, a, mini) {
     );
     c.restore();
     slots.push([q.x, q.z])
+    if(++batch%12===0)yield
     if(!mini){
       // A chain of short oriented intervals reserves only the strip
       // actually occupied by a street name, even on a diagonal road.
@@ -290,7 +306,7 @@ export function cartography(d, car, ui) {
   try {
     visited = new Set(JSON.parse(localStorage.getItem("bdPlaces1") || "[]"));
   } catch {}
-  const miniScale=()=>mini.clientWidth/(car.onFoot?car.person.agl>17?770:159:car.helicopter?(car.flight.onGround?522:car.flight.agl<42?881:1786):car.flying?(car.flight.onGround?1660:3940):530)
+  const miniScale=()=>mini.clientWidth/(car.onFoot?car.person.agl>17||car.person.suit&&car.v>45?770:159:car.helicopter?(car.flight.onGround?522:car.flight.agl<42?881:1786):car.flying?(car.flight.onGround?1660:3940):530)
   function paint(c, view, small, w, h,occupied=[]) {
     let { x, z, a } = view;
     const u = (X) => (X - x) * a + w * 0.5,
@@ -421,33 +437,52 @@ export function cartography(d, car, ui) {
     c.fill();
     c.restore();
   }
+  // At 999 km/h the old cache edge arrives in less than a second. Build
+  // its successor behind the live map, and keep drawing the player, route
+  // and POIs on top of the current sheet until the new one is complete.
+  let back=null,pending=null
+  function prepareMini(){
+    if(!pending||pending.ready)return
+    const start=performance.now()
+    do{
+      if(pending.layers.next().done){pending.ready=true;break}
+    }while(performance.now()-start<.85)
+  }
   function miniDraw() {
     if (!mini.clientWidth || !mini.clientHeight) return;
-    let [w, h, k] = size(mini),
-      a = miniScale();
-    const c = mini.getContext("2d");
-    if (
-      a!==cachedScale||
-      Math.abs(cachedX-car.x)>(car.flying||car.onFoot?mini.clientWidth*.311/a:150)||
-      Math.abs(cachedZ-car.z)>(car.flying||car.onFoot?mini.clientHeight*.364/a:150)||
-      cache.width != Math.round(w * k * 1.7)
-    ) {
-      cachedScale=a;cachedX = car.x;
-      cachedZ = car.z;
-      cache.width = Math.round(w * k * 1.7);
-      cache.height = Math.round(h * k * 2);
-      let ctx = cache.getContext("2d");
-      ctx.scale(k, k);
-      mapBase(
-        d,
-        ctx,
-        cache.width / k,
-        cache.height / k,
-        cachedX,
-        cachedZ,
-        a,
-        true,
-      );
+    const [w,h,k]=size(mini),a=miniScale()
+    const c=mini.getContext("2d")
+    const W=Math.round(w*k*1.7),H=Math.round(h*k*2)
+    const spanX=car.flying||car.onFoot?w*.311/a:150
+    const spanZ=car.flying||car.onFoot?h*.364/a:150
+    const coverage=(x,z)=>Math.max(Math.abs(x-car.x)/spanX,Math.abs(z-car.z)/spanZ)
+    const offset=coverage(cachedX,cachedZ)
+    const resize=a!==cachedScale||cache.width!==W||cache.height!==H
+    const fast=car.onFoot&&car.person.suit&&car.v>50
+    if(!fast||resize||pending&&coverage(pending.x,pending.z)>.94)pending=null
+    if(!resize&&fast&&!pending&&offset>.33&&offset<.87){
+      const x=car.x+clamp(car.vx*.41,-spanX*.6,spanX*.6)
+      const z=car.z+clamp(car.vz*.41,-spanZ*.6,spanZ*.6)
+      back??=document.createElement("canvas")
+      back.width=W;back.height=H
+      const ctx=back.getContext("2d")
+      ctx.scale(k,k)
+      pending={x,z,layers:mapLayers(d,ctx,W/k,H/k,x,z,a,true),ready:false}
+    }
+    if(!resize&&pending&&offset>.8&&coverage(pending.x,pending.z)<offset-.11&&(pending.ready||offset>1)){
+      while(!pending.ready)prepareMini()
+      const prev=cache
+      cache=back;back=prev
+      cachedX=pending.x;cachedZ=pending.z
+      pending=null
+    }else if(resize||offset>1){
+      // A teleport, zoom, abrupt reversal or resize can outrun prediction.
+      pending=null
+      cachedScale=a;cachedX=car.x;cachedZ=car.z
+      cache.width=W;cache.height=H
+      const ctx=cache.getContext("2d")
+      ctx.scale(k,k)
+      mapBase(d,ctx,W/k,H/k,cachedX,cachedZ,a,true)
     }
     c.setTransform(k, 0, 0, k, 0, 0);
     c.drawImage(
@@ -894,5 +929,5 @@ export function cartography(d, car, ui) {
     const rect=big.getBoundingClientRect()
     pickAt(rect,rect.width*.5,rect.height*.5)
   }
-  return { open, close, update, cancel, redraw:bigDraw,routeTo,panPad,pickCenter,get selected(){return selected} };
+  return { open, close, update, prepareMini, cancel, redraw:bigDraw,routeTo,panPad,pickCenter,get selected(){return selected} };
 }

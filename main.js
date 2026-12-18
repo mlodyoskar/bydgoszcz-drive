@@ -502,9 +502,9 @@ async function init() {
   }
   cityTour(gamepad,conditions,foot.view)
   gamepad.update(0);
-  const detachPreview=world3d.wrecks.prime()
-  render(0);
-  detachPreview()
+  const detachPreview=world3d.wrecks.prime(),detachRunway=airport.prepare()
+  try{render(0)}finally{detachRunway();detachPreview()}
+  prev=performance.now()
   $("load").remove();
   window.ready = true;
   if (location.hash === "#diagnostyka")

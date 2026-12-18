@@ -229,7 +229,7 @@ assert.ok(!spray.visible&&ju.wakeScale.value===0)
 // Above the mirror fade-out, a previous close-up cannot leak into a
 // frame and the high view must not start another render pass.
 const camera=new T.PerspectiveCamera()
-camera.position.set(92,brda.y+116,170)
+camera.position.set(92,brda.y+100.5,170)
 u.level.value=brda.y
 mat.userData.reflect(null,scene,camera,d,10)
 assert.equal(u.level.value,-900)

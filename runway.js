@@ -99,8 +99,8 @@ function tarmac(){
  }
  return mat
 }
-function pavement(d){
- const m=tarmac(),obj=new T.Group()
+function pavement(d,m){
+ const obj=new T.Group()
  const {length}=runway
  const cells=10,w=30,n=126
  for(let j=0;j<cells;j++){
@@ -152,10 +152,20 @@ function lights(data){
 export function runwayScenery(scene,d,mat){
  const root=new T.Group()
  let built=false
+ const asphalt=tarmac()
+ // A turn south over the Brda brings the runway into view at full speed.
+ // Draw a zero-area sample in the loading frame to prepare the textures
+ // and the exact shadow and lighting variants before the player takes off.
+ function prepare(){
+  const mesh=new T.Mesh(new T.PlaneGeometry(0,0),asphalt)
+  mesh.frustumCulled=false;mesh.receiveShadow=true
+  scene.add(mesh)
+  return ()=>{scene.remove(mesh);mesh.geometry.dispose()}
+ }
  root.name="Lotnisko · Bydgoszcz";scene.add(root)
  function build(){
   built=true
-  root.add(pavement(d))
+  root.add(pavement(d,asphalt))
   let g=new Batch(),light=[]
   const local=(u,v)=>runway.position(u,v)
   const point=(x,z,c,y=.103,str=1,show=false)=>{
@@ -229,6 +239,6 @@ export function runwayScenery(scene,d,mat){
   root.visible=flying?Math.hypot(x+1500,z-3150)<6850:x>-4530&&x<1330&&z>477&&z<5200
   if(root.visible&&!built)build()
  }
- return {root,update}
+ return {root,update,prepare}
 }
 

@@ -116,11 +116,16 @@ export function weather({renderer,scene,sun,air,world,post,d,car,p,refresh}){
    // dusk still scatter more light than a clear afternoon.
    const glide=p.onFoot?Math.min(1,Math.max(0,((p.person?.agl||0)-16)/94)):0
    scene.fog.density=o.fog*(p.flying?.083:(o.storm?.85:.608)*(1-glide)+.102*glide)
-   bulbs.visible=!p.flying&&!!o.night
+   // Leaving a car keeps both beams on the car. A pedestrian or pilot
+   // arriving without a vehicle never carries two spotlights through town.
+   const vehicle=p.onFoot?p.parked:p
+   bulbs.visible=!!(o.night&&vehicle&&!vehicle.flying)
    rain.update(!!o.storm&&!Number.isFinite(d.ceiling(x,z,y)),p,t)
-   bulbs.position.set(x,y,z)
-   for(const lamp of headlights)lamp.position.y=car.spec.id===3?2.447:car.spec.id===1?1.012:car.spec.id===2?.604:.71
-   bulbs.rotation.set(p.pitch,-p.a,p.bank,"YXZ")
+   if(bulbs.visible){
+    bulbs.position.set(vehicle.x,vehicle.y,vehicle.z)
+    for(const lamp of headlights)lamp.position.y=car.spec.id===3?2.447:car.spec.id===1?1.012:car.spec.id===2?.604:.71
+    bulbs.rotation.set(vehicle.pitch||0,-vehicle.a,vehicle.bank||0,"YXZ")
+   }
    illuminate(x,z)
  }
  function illuminate(x,z){
