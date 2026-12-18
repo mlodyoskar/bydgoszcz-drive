@@ -1,3 +1,4 @@
+import {rangeProbe} from "./coatProbe.js"
 import {cityTour} from "./labTour.js"
 import {automaticResolution,renderScale} from "./resolution.js"
 import {reversingView} from "./chase.js"
@@ -82,6 +83,7 @@ async function init() {
     minFilter: T.LinearMipmapLinearFilter,
   });
   const probe = new T.CubeCamera(0.35, 1300, target);
+  const localProbe=rangeProbe(target.texture)
   post.options.env=target.texture;
   const car = makeCar(target.texture);
   scene.add(car.root);
@@ -284,8 +286,11 @@ async function init() {
       try{
         if(autoWorld)scene.updateMatrixWorld()
         scene.matrixWorldAutoUpdate=false
+        localProbe.cityOrigin.value.copy(probe.position)
+        localProbe.capturing.value=1
         probe.update(renderer,scene)
       }finally{
+        localProbe.capturing.value=0
         scene.matrixWorldAutoUpdate=autoWorld
         renderer.shadowMap.autoUpdate=autoShadows
         crowd.view.root.visible=showCrowd

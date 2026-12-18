@@ -67,4 +67,3 @@ export const aerialLight=`
        mix(sunTint*min(.0,shafts),upscatter,sky));
  }
 `
-

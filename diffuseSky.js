@@ -76,4 +76,3 @@ export function skylight(scene,renderer,texture){
  }
  return {probe,apply}
 }
-
