@@ -89,7 +89,8 @@ export function actuators(bones){
  const ports=["bell","glove-1","glove1","sole-1","sole1"].map((key,i)=>({
   bone:bones[key],tip:vec(),axis:vec(),outlet:i?-.083:-.258
  }))
- function extend(power,glide,bank,time){
+ let spin=0
+ function extend(power,glide,bank,dt){
   const open=ease(power*2.15),lift=ease((power-.044)*1.91)
   const lock=ease((power-.328)*1.91),dock=.001+.999*lift
   const {booster,bell,inducer}=bones
@@ -98,7 +99,8 @@ export function actuators(bones){
   booster.scale.set(.376+.624*lift,.385+.615*lift,.272+.728*lift)
   bell.position.y=.097-.157*lock
   bell.scale.set(.769+.231*lock,1,.769+.231*lock)
-  inducer.rotation.y=time*(.4+63*power)
+  spin=(spin+Math.max(0,Math.min(.1,dt))*(.4+63*power))%tau
+  inducer.rotation.y=spin
   for(const h of [-1,1]){
    const jet=bones["jet"+h],door=bones["hood"+h],glove=bones["glove"+h],sole=bones["sole"+h]
    jet.position.x=h*(.148+.061*open)

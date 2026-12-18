@@ -78,7 +78,7 @@ export function createSuit(scene,{remote=false,env=null}={}){
   visor.position.copy(hinge).sub(joint.copy(hinge).applyQuaternion(visor.quaternion))
   cover.position.set(0,-.038*plate,-.069*plate)
   cover.rotation.x=-.19*plate
-  motors.extend(power,gliding,bank,time)
+  motors.extend(power,gliding,bank,dt)
   for(const n of nozzles){
    const h=n.side,osc=Math.sin(time*2.29+h*1.6)*(1-gliding)
    const arm=bones["arm"+h]

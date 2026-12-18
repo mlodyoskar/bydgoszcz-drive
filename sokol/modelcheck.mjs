@@ -49,7 +49,7 @@ for(const [suit,limit] of [[local,27000],[remote,6300]]){
    const t=frame/60,v=Math.min(1,t,Math.max(0,3.5-t))
    Object.assign(s,{age:5+t,overdrive:v,pitch:1.562,speed:87.5*(1+v),bank:Math.sin(4*t),a:t*.82})
    suit.update(s,1/60)
-   assert.equal(flame.visible,v>.12)
+   assert.equal(flame.visible,v>.17)
    for(const port of ports){
     assert(port.tip.length()<1.47)
     assert(Math.abs(port.axis.length()-1)<1e-6)

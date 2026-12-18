@@ -16,9 +16,9 @@ const vertexShader=`
  void main(){
    int i=int(position.z+.01);
    float j=position.z;
-   float fuel=smoothstep(.12+.026*j,.847,power);
+   float fuel=smoothstep(.17+.023*j,.847,power);
    float t=time*2.35+j*3.721;
-   float L=i==0?2.16:(i<3?.956:1.168);
+   float L=i==0?2.04:(i<3?.956:1.168);
    float R=i==0?.127:(i<3?.039:.048);
    L*=(.15+.85*fuel)*(.982+.023*sin(t*24.)+.042*sin(t*13.7));
    R*=.43+.57*fuel;
@@ -48,8 +48,8 @@ const vertexShader=`
      vec3 offset=(sin(phi)*right+cos(phi)*around)*R*span;
      float dist=a*L*(.37+.97*spark);
      eye+=N*dist+offset;
-     float scale=i==0?1.:.683;
-     eye+=N*position.x*(.021+.042*seed)*scale+right*(.003+.003*seed)*position.y*scale;
+     float scale=i==0?1.18:.82;
+     eye+=N*position.x*(.018+.056*seed)*scale+right*(.003+.004*seed)*position.y*scale;
      fire.z=smoothstep(.04,.22,a)*(1.-smoothstep(.41,1.,a));
    }
    gl_Position=projectionMatrix*vec4(eye,1.);
@@ -85,19 +85,20 @@ const fragmentShader=`
      float radial=r/max(.26,width*(1.-u*.69));
      float fade=1.-smoothstep(.19,1.,u-.197*eddy);
      float veil=exp(-1.28*radial*radial);
-     float core=(1.-smoothstep(.26,.712,radial))*(1.-smoothstep(.28,.99,u-.366*eddy));
-     float diamond=max(0.,-pulse)*exp(-7.*radial*radial);
-     vec3 copper=mix(vec3(2.18,.109,.012),vec3(3.21,.734,.073),veil);
-     vec3 blue=mix(vec3(.157,1.31,3.8),vec3(3.,5.,6.),min(1.,core*.764+diamond));
-     color=mix(copper,blue,smoothstep(.018,.58,core));
-     a=fade*(.88*veil+.566*core+.091*exp(-.65*r*r));
+     float core=(1.-smoothstep(.23,.645,radial))*(1.-smoothstep(.32,.89,u-.271*eddy));
+     float diamond=pow(max(0.,-pulse),3.)*exp(-8.*radial*radial);
+     float hot=clamp(.19*core+diamond*(1.-u)+exp(-16.*u),0.,1.);
+     vec3 copper=mix(vec3(1.64,.065,.008),vec3(3.57,.412,.027),veil);
+     vec3 blue=mix(vec3(.066,.853,2.472),vec3(1.96,3.64,4.78),hot);
+     color=mix(copper,blue,smoothstep(.093,.624,core));
+     a=fade*(.99*veil+.196*core+.137*exp(-.53*r*r));
    }else if(kind<1.5){
      float r=length(uvJet);
-     color=mix(vec3(2.91,.51,.069),vec3(3.,6.,7.),1.-smoothstep(.319,.469,r));
-     a=exp(-4.3*r*r)*.508+(1.-smoothstep(.288,.46,r))*.736;
+     color=mix(vec3(3.1,.321,.017),vec3(1.47,3.009,4.61),1.-smoothstep(.236,.457,r));
+     a=exp(-4.3*r*r)*.417+(1.-smoothstep(.273,.46,r))*.598;
    }else{
-     color=vec3(4.,.624,.078);
-     a=1.-smoothstep(.29,1.,length(uvJet));
+     color=mix(vec3(4.2,1.43,.133),vec3(2.83,.123,.009),uvJet.x*.5+.5);
+     a=(1.-smoothstep(.29,1.,length(uvJet)))*(1.-smoothstep(-.4,.95,uvJet.x)*.71);
    }
    gl_FragColor=vec4(color,clamp(a,0.,1.)*fire.y*fire.z);
    #include <tonemapping_fragment>
@@ -139,7 +140,7 @@ export function flames(root,ports,remote){
  function update(time,power,age){
   uniforms.time.value=time%180
   uniforms.power.value=power
-  plume.visible=power>.12&&age>.126
+  plume.visible=power>.17&&age>.126
  }
  function reset(){plume.visible=false}
  function dispose(){mat.dispose();geometry.dispose()}
