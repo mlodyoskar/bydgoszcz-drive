@@ -1,3 +1,4 @@
+import {pavingShadow} from "./quarry.js"
 import {vergeScan,vergeFunctions,vergeFinish,vergeWater,dirtTracks} from "./verges.js"
 import {roadScans,streetTexture,roadFinish,pavingRelief,wetRoad,wheelPaths,pavingCode} from "./roadScans.js"
 import {kerbMaterials} from "./kossakaStreet.js"
@@ -43,7 +44,7 @@ export function materials(d){
  Object.assign(shader.uniforms,climate,roadScans(),vergeScan())
  shader.uniforms.paving={value:samples};
  shader.uniforms.districtLand={value:local}
- shader.vertexShader='varying vec3 worldPos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nworldPos=position;')
+ shader.vertexShader='varying vec3 worldPos;\n'+shader.vertexShader.replace('#include <shadowmap_vertex>',pavingShadow(false)).replace('#include <begin_vertex>','#include <begin_vertex>\nworldPos=position;')
  shader.fragmentShader=commonWeather+streetTexture+vergeFunctions+`
  varying vec3 worldPos;
  uniform sampler2D paving;

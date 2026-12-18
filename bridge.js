@@ -103,7 +103,7 @@ export function bridge(g,s,detail,world,f){
     if(!open){
      let v=side*r
      g.quad(P(a,-.08,v),P(e,-.08,v),P(e,.115,v),P(a,.115,v),53,0xddd4c8,(e-a)*.52,.118)
-     panel(a,e,Math.min(v,v+.25*side),Math.max(v,v+.25*side),.116,53,0xf7ebd8,1.55)
+     panel(a,e,Math.min(v,v+.25*side),Math.max(v,v+.25*side),.116,old?-65:53,0xf7ebd8,old?1.:1.55)
      if(old){
       // Iron gutter grate flush against the pale granite kerb.
       panel(a,e,Math.min(v,v-.241*side),Math.max(v,v-.241*side),.011,19,0x4c423c)

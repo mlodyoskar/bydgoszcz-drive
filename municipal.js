@@ -2,12 +2,12 @@
 // metres so that they continue across the masks of neighbouring cells.
 export const cityPaving=`
  if(p.x>-80.&&p.x<93.&&p.y>270.&&p.y<400.){
-    vec2 sq=mat2(.956218,-.292653,.292653,.956218)*(p-vec2(18.3,338.));
+    const mat2 frame=mat2(.956218,-.292653,.292653,.956218);
+    vec2 sq=frame*(p-vec2(18.3,338.));
     vec2 ax=abs(sq);
     bool inner=(sq.y>-37.87&&sq.y<40.32&&sq.x<55.83&&sq.x>-37.);
     float ring=length(sq-vec2(-72.08,-3.9));
     if(inner){
-      vec2 uv=vec2(sq.x/1.211,sq.y/.591);
       if(ax.x>35.05||ax.y>21.33){
         // The narrow cobbled pedestrian streets have a flat, lighter strip.
         if(ax.x>35.61&&ax.x<43.29||ax.y>21.91&&ax.y<26.92||length(sq-vec2(20.,-33.))<9.){
@@ -15,13 +15,15 @@ export const cityPaving=`
         }else diffuseColor.rgb=castStone*wear*1.126;
       }else{
         float d=max(ax.x-33.512,ax.y-19.876);
-        uv.x+=mod(floor(uv.y),2.)*.5;
-        vec2 J=min(fract(uv),1.-fract(uv))*vec2(1.211,.591);
-        float px=max(0.0015,max(fwidth(sq.x),fwidth(sq.y))*.382);
-        float value=mix(.869,1.083,hash2(floor(uv)+74.));
-        float lines=smoothstep(.005-px,.007+px,min(J.x,J.y));
-        vec3 slab=(.49*concrete+.327*vec3(.503,.469,.443)+.037*aggregate)*(.77+fleck*.064+splotch*.065+patchNoise*.19);
-        slab*=mix(1.,value*(.684+.316*lines),1.-smoothstep(.067,.37,px));
+        // Discard the underlying road label's normals as well as its
+        // diffuse response. A bright reflection belongs to a single flag.
+        float width=max(.0015,.49*max(length(px),length(py)));
+        vec2 face;
+        vec3 slab=cutFlags(sq,vec2(1.211,.591),frame*px,frame*py,patchNoise,face,microRough,hollow);
+        slab*=.868+.205*patchNoise+.072*splotch;
+        cutSurface=1.;
+        pavingSlope=face*frame;
+        polish=0.;
         // Charcoal border, old town hall foundations in dark rose granite.
         float border=abs(d);
         vec2 town=abs(sq.yx-vec2(-.364,5.716));
@@ -30,9 +32,16 @@ export const cityPaving=`
         float blockLine=max(abs(town.x-6.998)-.469,town.y-5.55);
         float courtyard=max(abs(town.x-13.45)-1.715,town.y-2.329);
         float footings=min(min(abs(outline)-.505,min(spine,blockLine)),abs(courtyard)-.409);
-        float pink=1.-smoothstep(-px,px,footings);
+        float pink=1.-smoothstep(-width,width,footings);
         vec3 color=mix(slab,slab*vec3(.59,.433,.428),pink*.786);
-        color=mix(color,slab*.342,1.-smoothstep(.651-px,.656+px,border));
+        color=mix(color,slab*.342,1.-smoothstep(.651-width,.656+width,border));
+        // A narrow saw cut defines the inlaid outline, even where it
+        // crosses a large slab. Keep the red stone's bedding below it.
+        float inlay=min(abs(footings),abs(border-.653));
+        float score=(1.-smoothstep(.0027-width,.004+width,inlay))*min(1.,.004/width);
+        color*=1.-score*.417;
+        hollow=max(hollow,score*.783);
+        microRough=clamp(microRough-.064*pink+.118*score,.416,.931);
         if((ax.y>20.75||ax.x>34.61)&&min(ax.x,ax.y)<17.93)color*=.788;
         diffuseColor.rgb=color;
       }

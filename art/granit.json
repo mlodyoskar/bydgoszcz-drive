@@ -1,0 +1,15 @@
+{
+  "asset": "granite_tile_03",
+  "source": "https://polyhaven.com/a/granite_tile_03",
+  "author": "Charlotte Baglioni",
+  "license": "CC0-1.0",
+  "width": 1.8,
+  "pixels": 2048,
+  "sha256": {
+    "diff": "afb8a91d3f8d9a091698285025b50dfa46e4dd27c4f55645ed458dbf68ac302c",
+    "nor_gl": "dcc19d681cbf97a1cd4c16eeef0e6a82198d89183860abadb94049ade1216c94",
+    "rough": "a96689e55c4e08b8a610cd8181134e9f357cc1ac5db62c72d501545a25ef7622",
+    "ao": "33f97dad5ef91b0b8584fb3eda7772265b4417d8b0a78c2e72b3e684873619c0",
+    "disp": "ea38503d9ee64af1ed4ef561afe650a521bd73fa8070b558a97d6fcce078d1bc"
+  }
+}
