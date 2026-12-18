@@ -89,6 +89,9 @@ export function actuators(bones){
  const ports=["bell","glove-1","glove1","sole-1","sole1"].map((key,i)=>({
   bone:bones[key],tip:vec(),axis:vec(),outlet:i?-.083:-.258
  }))
+ const pods=["inner-1","inner1","outer-1","outer1"].map(key=>({
+  bone:bones[key],tip:vec(),axis:vec(),outlet:-.19
+ }))
  let spin=0
  function extend(power,glide,bank,dt){
   const open=ease(power*2.15),lift=ease((power-.044)*1.91)
@@ -114,12 +117,12 @@ export function actuators(bones){
    sole.scale.setScalar(1.234*dock)
   }
  }
- function resolve(inv){
-  for(const n of ports){
+ function resolve(inv,units=ports){
+  for(const n of units){
    local.multiplyMatrices(inv,n.bone.matrixWorld)
    n.tip.set(0,n.outlet,0).applyMatrix4(local)
    n.axis.set(0,-1,0).transformDirection(local)
   }
  }
- return {extend,resolve,ports}
+ return {extend,resolve,ports,pods}
 }
