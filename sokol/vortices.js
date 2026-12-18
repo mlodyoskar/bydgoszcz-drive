@@ -54,7 +54,11 @@ export function vortices(root,remote){
  let clock=0,last=-1,live=0
  function reset(){ribbon.visible=false;clock=0;last=-1;live=0}
  function update(bones,inv,s,dt,span){
-  const heat=Math.max(0,Math.min(1,((s.speed||0)-40)*.03))*span*(s.boost||0)
+  const speed=s.speed||0,power=Math.min(1,s.overdrive||0)
+  const heat=Math.max(0,Math.min(1,(speed-40)*.03))*span*Math.max(s.boost||0,power)*(1+.29*power)
+  // At 630 km/h even an ordinary 15 Hz snapshot spans more than eleven
+  // metres. Reset the wake on warps, not on normal multiplayer updates.
+  const gap=Math.max(11,Math.min(.125,dt)*speed*1.72)
   if(dt>0){
    clock+=dt
    if(heat>.02)live=.335
@@ -65,7 +69,7 @@ export function vortices(root,remote){
   for(const [row,h] of history.entries()){
    const {side,points,times,heat:power}=h
    point.set(.379*side,-.267,.106).applyMatrix4(bones["wing"+side].matrixWorld)
-   if(last<0||point.distanceToSquared(points[0])>121){
+   if(last<0||point.distanceToSquared(points[0])>gap*gap){
     times.fill(clock);power.fill(0)
     for(const p of points)p.copy(point)
    }else if(tick){

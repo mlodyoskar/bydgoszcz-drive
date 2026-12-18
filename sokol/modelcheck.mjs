@@ -10,11 +10,15 @@ for(const [kind,obj] of [["local",hull(local).geometry],["remote",hull(remote).g
  obj.addEventListener("dispose",()=>disposed.push(kind))
 assert.notEqual(hull(local).geometry,hull(remote).geometry)
 assert.equal(hull(twin).geometry,hull(remote).geometry)
-for(const [suit,limit] of [[local,42000],[remote,9400]]){
+for(const [suit,limit] of [[local,27000],[remote,6300]]){
  const mesh=hull(suit),g=mesh.geometry
  assert(g.index.count<limit*3)
  assert(!suit.root.visible)
- assert(mesh.skeleton.bones.length>=20)
+ assert(mesh.skeleton.bones.length>=34)
+ const flame=suit.root.children.find(x=>x.material?.uniforms?.power)
+ assert.equal(suit.ports.length,5)
+ assert(flame&&!flame.visible)
+ assert(flame.geometry.index.count<1000)
  for(const a of Object.values(g.attributes)){
   assert.equal(a.count,g.attributes.position.count)
   for(const n of a.array)assert(Number.isFinite(n))
@@ -38,7 +42,40 @@ for(const [suit,limit] of [[local,42000],[remote,9400]]){
    }
    for(const b of mesh.skeleton.bones)assert(b.matrixWorld.elements.every(Number.isFinite))
  }
+ assert(!flame.visible)
+ const {ports}=suit
+ const compact=ports[0].tip.clone()
+ for(let frame=0;frame<210;frame++){
+   const t=frame/60,v=Math.min(1,t,Math.max(0,3.5-t))
+   Object.assign(s,{age:5+t,overdrive:v,pitch:1.562,speed:87.5*(1+v),bank:Math.sin(4*t),a:t*.82})
+   suit.update(s,1/60)
+   assert.equal(flame.visible,v>.12)
+   for(const port of ports){
+    assert(port.tip.length()<1.47)
+    assert(Math.abs(port.axis.length()-1)<1e-6)
+    if(v>.99)assert(port.axis.z>.81)
+   }
+   if(v>.99)assert(ports[0].tip.distanceTo(compact)>.16)
+ }
+ delete s.overdrive
+ suit.update(s,1/60)
+ assert(!flame.visible)
+ Object.assign(s,{bank:0,a:0,speed:175,overdrive:1})
+ suit.update(s,1/60)
+ assert(ports[0].tip.y>.39)
+ assert(ports[1].tip.x<-.42&&ports[2].tip.x>.42)
+ assert(ports[3].tip.z>1&&ports[4].tip.z>1)
+ assert(ports[1].tip.distanceTo(ports[2].tip)>.95)
+ const wake=suit.root.children.find(m=>m.geometry?.attributes.along)
+ for(let i=0;i<6;i++){s.z-=175/15;suit.update(s,1/15)}
+ assert(wake.visible)
+ const line=wake.geometry.attributes.position
+ assert(line.getZ(6)-line.getZ(0)>30)
+ s.z-=127;suit.update(s,1/15)
+ assert(Math.abs(line.getZ(6)-line.getZ(0))<.01)
  s.mode="freefall";suit.update(s,1/60)
+ assert(!flame.visible&&!wake.visible)
+ delete s.overdrive
  assert(!suit.root.visible)
  s.mode="jetpack";s.suit=false;suit.update(s,1/60)
  assert(!suit.root.visible)
@@ -54,4 +91,4 @@ local.dispose();local.dispose()
 assert.deepEqual(disposed,["remote","local"])
 assert.equal(scene.children.length,0)
 env.dispose()
-console.log("Sokół geometry, bank, plume direction, horizontal attitude and shared lifetime passed")
+console.log("Sokół geometry, flight, turbine deployment, seven plumes, wake and shared lifetime passed")

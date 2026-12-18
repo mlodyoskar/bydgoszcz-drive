@@ -1,4 +1,5 @@
 import * as T from "three"
+import {addRig} from "./vector.js"
 import {livery} from "./livery.js"
 import {RoundedBoxGeometry} from "three/examples/jsm/geometries/RoundedBoxGeometry.js"
 
@@ -21,7 +22,8 @@ export const rig=[
   ["foil"+h,"chest",h*.19,1.387,.237],
   ["wing"+h,"foil"+h,h*.4,1.3,.237],
   ["jet"+h,"chest",h*.148,1.227,.222]
- ])
+ ]),
+ ...addRig
 ]
 export const finish={
  dark:[0x16212a,.48,.23],joint:[0x222e37,.79,.07],graphite:[0x354551,.314,.54],
