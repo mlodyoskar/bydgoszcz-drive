@@ -6,7 +6,7 @@ import {clamp,rng} from "./util.js"
 // shutter interval. Depth testing hides the streaks behind buildings.
 const vertex=`
  attribute vec4 spray;
- uniform float travelled,exposure,gain;
+ uniform float travelled,exposure,gain,plasma;
  uniform vec3 axis,right,vertical;
  uniform vec2 pixel;
  varying vec2 uvTrail;
@@ -33,10 +33,12 @@ const vertex=`
 const fragment=`
  varying vec2 uvTrail;
  varying float brightness;
+ uniform float plasma;
  void main(){
    float t=uvTrail.x;
    float fade=(1.-abs(uvTrail.y))*smoothstep(.0,.14,t)*(1.-smoothstep(.16,1.,t));
-   gl_FragColor=vec4(.74,.884,1.,fade*brightness);
+   vec3 tint=mix(vec3(.74,.884,1.),mix(vec3(.26,.86,1.),vec3(.85,.53,1.),t),plasma);
+   gl_FragColor=vec4(tint,fade*brightness);
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
  }`
@@ -51,7 +53,7 @@ function create(scene){
  }
  g.setAttribute("spray",new T.InstancedBufferAttribute(seed,4))
  g.instanceCount=n
- const u={axis:{value:new T.Vector3()},right:{value:new T.Vector3()},vertical:{value:new T.Vector3()},
+ const u={plasma:{value:0},axis:{value:new T.Vector3()},right:{value:new T.Vector3()},vertical:{value:new T.Vector3()},
   pixel:{value:new T.Vector2()},travelled:{value:0},exposure:{value:0},gain:{value:0}}
  const shader=new T.ShaderMaterial({uniforms:u,vertexShader:vertex,fragmentShader:fragment,
    side:T.DoubleSide,transparent:true,blending:T.AdditiveBlending,depthWrite:false})
@@ -78,7 +80,8 @@ export function airstream(scene,renderer){
    u.pixel.value.set(2/width,2/height)
    u.travelled.value=(u.travelled.value+length*dt)%48
    u.exposure.value=.012*length
-   u.gain.value=(rain?.319:.186)*speed
+   u.plasma.value=s.hyper||0
+   u.gain.value=(rain?.319:.186)*speed*(1+.64*u.plasma.value)
    mesh.visible=true
    return mesh
  }

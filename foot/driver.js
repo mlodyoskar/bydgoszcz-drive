@@ -7,6 +7,7 @@ import {offset,boxContact} from "./ground.js"
 import {followCamera} from "./camera.js"
 import {playerTraffic} from "./traffic.js"
 import {createAvatar} from "../people/avatar.js"
+import {selectedBurn,cancelBurn,suitTurn} from "../sokol-keys.js"
 import {createSuit} from "../sokol/index.js"
 import {createJetpack} from "../jetpack/index.js"
 import {createCanopy} from "../skydive/index.js"
@@ -250,16 +251,23 @@ export function onFoot({scene,env,d,camera,player:p,car,flight,flow,garage,fx,ge
   const pack=s.mode==="jetpack",falling=s.mode==="freefall"
   const sprint=keys.has("ShiftLeft")||keys.has("ShiftRight")||keys.has("Nitro")||!!pad?.fast||!!(pad&&!pack&&pad.rt>.39)
   const padForward=-(pad?.y||0),padTurn=pad?.x||0
-  // N, the right bumper and the touch accelerator each command forward
-  // thrust on their own. Pulling back cancels it, including on a stick.
-  const hot=pack&&s.suit&&!down&&Math.min(stick.forward,padForward)>-.14&&(
-    keys.has("KeyN")||keys.has("DoubleShiftLeft")||keys.has("DoubleShiftRight")||
+  const armored=pack&&s.suit
+  const stop=down||stick.forward<-.28||padForward<-.28
+  if(!armored||stop)cancelBurn(keys)
+  const locked=armored?selectedBurn(keys):0
+  // A stage selected by tapping Shift survives keyup. N, the bumper and
+  // touch controls are momentary accelerators, independent of the latch.
+  const hyper=armored&&!stop&&(locked===3||keys.has("SuitHyper")||!!(pad?.overdrive&&pad.fast))
+  const hot=armored&&!stop&&(hyper||locked===2||keys.has("KeyN")||
     keys.has("SuitBurn")||keys.has("Nitro")||!!pad?.overdrive)
+  s.lockedThrust=locked
   const before=s.door
   const drive=hot||s.mode==="chute"&&sprint?1:up
-  const controls=view.controls(s,dt,{up:Math.max(drive,stick.forward,padForward),down:Math.max(down,-stick.forward,-padForward,falling||s.mode==="chute"?pad?.lt||0:0),
-   turn:clamp(right-left+stick.turn+padTurn,-1,1),ascend:keys.has("Space")||pad?.a||pad?.rt||0,descend:keys.has("KeyX")||pad?.lt||0,
-   overdrive:hot,boost:hot||sprint||stick.sprint,dive:s.mode==="freefall"&&sprint,sprint:sprint||stick.sprint,analog:!!(stick.forward||stick.turn||padForward||padTurn)})
+  const analogTurn=stick.turn+padTurn
+  const steering=armored?suitTurn(keys,left,right,analogTurn):clamp(right-left+analogTurn,-1,1)
+  const controls=view.controls(s,dt,{up:hot?1:Math.max(drive,stick.forward,padForward),down:hot?0:Math.max(down,-stick.forward,-padForward,falling||s.mode==="chute"?pad?.lt||0:0),
+   turn:steering,ascend:keys.has("Space")||pad?.a||pad?.rt||0,descend:keys.has("KeyX")||pad?.lt||0,
+   hyper,overdrive:hot,boost:hot||sprint||stick.sprint,dive:s.mode==="freefall"&&sprint,sprint:sprint||stick.sprint,analog:!!(stick.forward||stick.turn||padForward||padTurn)})
   if(approach&&(!waiting(s)||up||down||left||right||stick.forward||stick.turn||padForward||padTurn))approach=null
   motion.step(dt,approach&&approachDoor(dt)||controls)
   if(before>.06&&s.door<=.06)game().personSound("latch",1,s)

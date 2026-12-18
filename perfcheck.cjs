@@ -4,7 +4,7 @@ const path=require("node:path")
 const fs=require("node:fs/promises")
 const assert=require("node:assert/strict")
 const profiles={
- suit:{width:1920,height:1080,n:240,cases:["catch","cruise","afterburner","nitroII","bankRain"]},
+ suit:{width:1920,height:1080,n:240,cases:["catch","cruise","afterburner","nitroII","nitroIII","bankRain"]},
  foot:{width:1920,height:1080,n:202,cases:["walk","sprint","shallows","swimming","rainSwim","parachute","fold","dive","jetpack","hover","tumble"]},
  full:{width:1920,height:1080,n:126,cases:["kossaka","market","runway","bridge","low","high","dusk","rain"]},
  small:{width:1152,height:720,n:216,cases:["gersona","runway","bridge","low","high","dusk","rain","market","kossaka"]},
@@ -86,7 +86,7 @@ async function check(browser){
     key(true,"KeyF");key(false,"KeyF")
     key(true,"ShiftLeft")
    }
-   const suit=["catch","cruise","afterburner","nitroII","bankRain"].includes(name)
+   const suit=["catch","cruise","afterburner","nitroII","nitroIII","bankRain"].includes(name)
    if(suit){
     test.conditions.select(name==="bankRain"?3:0)
     test.gamepad.exercise("suit")
@@ -101,8 +101,11 @@ async function check(browser){
    const driving=["gersona","runway","kossaka","rain","bridge"].includes(name)
    if(name==="jetpack"){key(true,"Space");key(true,"ShiftLeft")}
    if(suit&&name!=="catch")key(true,"KeyW")
-   if(name==="afterburner"||name==="bankRain")key(true,"ShiftLeft")
-   if(name==="nitroII"||name==="bankRain")key(true,"KeyN")
+   if(name==="afterburner")key(true,"ShiftLeft")
+   if(name==="nitroII")key(true,"KeyN")
+   if(name==="nitroIII"||name==="bankRain"){
+    for(let j=0;j<3;j++){key(true,"ShiftLeft");key(false,"ShiftLeft")}
+   }
    let peak=0
    if(driving||walking)key(true,"KeyW")
    if(["runway","sprint","swimming","rainSwim"].includes(name))key(true,"ShiftLeft")
@@ -147,9 +150,9 @@ async function check(browser){
   assert.deepEqual(errors,[])
   const q=scenes[name]
   if(name==="catch")assert(["suit","freefall","chute"].every(k=>q.modes.includes(k)))
-  if(name==="cruise"||name==="bankRain"||name==="afterburner"||name==="nitroII"){
+  if(name==="cruise"||name==="bankRain"||name==="afterburner"||name==="nitroII"||name==="nitroIII"){
    assert.deepEqual(q.modes,["suit"])
-   const cap=name==="cruise"?153:name==="afterburner"?315:630
+   const cap=name==="cruise"?153:name==="afterburner"?315:name==="nitroII"?630:999
    assert(q.peakKmh>cap-3&&q.peakKmh<=cap+.01,"Sokół did not reach its target speed")
    assert(q.metres>135)
   }

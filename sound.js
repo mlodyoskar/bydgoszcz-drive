@@ -6,7 +6,7 @@ import {clamp,rng} from "./util.js"
 export function engine() {
  let surroundings,listener,feet,hydraulics,joints,pump,moving,lastArm=0,lastFold=0
  let blades,turbines,lowJet,blast,airy,intake,diveAir,shafts=[]
- let burner=null,lit=false
+ let burner=null,lit=false,podsLit=false
  let ctx,volume,drive,jet,turbine,whistle,wind,rain,splash,squeak,rough,cutoff,buzz,buf,enabled=false,active=false
  const tones=[], tires=[], rand=rng(7744)
  function gain(level,to){
@@ -138,6 +138,9 @@ export function engine() {
    const heat=s?.suit?s.overdrive||0:0
    if(heat>.31&&!lit){lit=true;person("burn",1,s)}
    else if(lit&&heat<.09){lit=false;if(s?.suit)person("purge",1,s)}
+   const pods=s?.suit?s.hyper||0:0
+   if(pods>.4&&!podsLit){podsLit=true;person("jets",1,s)}
+   else if(pods<.08)podsLit=false
    if(!heat&&!burner)return
    if(!burner){
     // A lower-pitched central turbine and two slightly different streams
@@ -159,12 +162,12 @@ export function engine() {
    const power=heat*(.669+.331*velocity)
    set(bus.gain,power*(.54+.022*Math.sin(t*38.9)),.046)
    if(!heat)return
-   set(core.frequency,110+212*heat+77*velocity,.058)
-   set(voices[0].frequency,45+27*heat+23*velocity,.071)
-   set(voices[1].frequency,93+55*heat+44*velocity,.112)
+   set(core.frequency,110+212*heat+77*velocity+263*pods,.058)
+   set(voices[0].frequency,45+27*heat+23*velocity+22*pods,.071)
+   set(voices[1].frequency,93+55*heat+44*velocity+37*pods,.112)
    for(let i=0;i<2;i++){
     const slip=(i?1:-1)*s.bank
-    set(vents[i].frequency,801+1348*velocity+201*slip+121*Math.sin(t*(i?8.7:6.4)),.062)
+    set(vents[i].frequency,801+1348*velocity+865*pods+201*slip+121*Math.sin(t*(i?8.7:6.4)),.062)
    }
  }
  function update(rpm,p,mode){
@@ -187,7 +190,7 @@ export function engine() {
    if(pack){
     const power=clamp(s.thrust||0,0,1),extra=s.boost||0
     const windup=s.suit?clamp(s.speed/87.5,0,1):0
-    const spool=(s.suit?.846:1.1)+1.013*power+.31*extra+.006*Math.sin(18*t)+windup*.207+(s.overdrive||0)*.588
+    const spool=(s.suit?.846:1.1)+1.013*power+.31*extra+.006*Math.sin(18*t)+windup*.207+(s.overdrive||0)*.588+(s.hyper||0)*.451
     for(const [n,hz] of shafts)set(n.frequency,hz*spool,.141)
     set(lowJet.frequency,(s.suit?108:183)+236*power,.073)
     set(blast.frequency,369+676*power+319*extra+windup*421,.078)
@@ -329,7 +332,11 @@ export function engine() {
    source.stop(t+delay+seconds+.01)
    source.onended=()=>{g.disconnect();f.disconnect();source.disconnect()}
   }
-  if(key==="burn"){
+  if(key==="jets"){
+   tap(806,.29,.215,.0,1.9);tap(1370,.26,.24,.046,2.1)
+   tap(275,.69,.873,.098,.78);tap(147,.64,1.05,.17,.62)
+   tap(2710,.117,.98,.18,1.1)
+  }else if(key==="burn"){
    // Lock the cowls, light the chamber, then let the intake tone climb.
    tap(2180,.141,.129,.001,2.1);tap(510,.243,.188,.021)
    tap(141,.87,.94,.062,.61);tap(731,.329,.62,.089,1.19)

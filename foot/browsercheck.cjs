@@ -162,6 +162,24 @@ async function verify(){
     return s?.suit&&s.overdrive>.98&&s.speed>174.6
   })
   await other.keyboard.up("n")
+  await key("g",other);await click("suitTrial",other)
+  await other.waitForFunction(()=>test.foot.s.suit&&test.foot.s.age>.55)
+  for(let i=0;i<3;i++){await key("Shift",other);await other.waitForTimeout(66)}
+  await p.waitForFunction(()=>{
+    const r=test.online.cars.slots.get(2)
+    return r?.p?.hyper>.65&&r.model?.mesh.getObjectByName("Sokół · teleskopowe gondole")?.visible
+  })
+  await p.waitForFunction(()=>{
+    const s=test.online.net.peers.get(2).track.last
+    return s?.suit&&s.hyper>.98&&s.speed>277.3
+  })
+  await key("s",other)
+  await p.waitForFunction(()=>{
+    const r=test.online.net.peers.get(2).track.last
+    return r?.suit&&r.speed<1.6&&!r.hyper
+  })
+  await key("g",other);await click("suitTrial",other)
+  await other.waitForFunction(()=>test.foot.s.suit&&test.foot.s.age>.55)
   await key("j",other)
   await p.waitForFunction(()=>{
     const remote=test.online.cars.slots.get(2)
@@ -169,7 +187,7 @@ async function verify(){
   })
   await key("z",other);await p.waitForFunction(()=>test.online.net.peers.get(2).track.last.suit)
   await key("f",other);await relay("chute",1)
-  console.log("Passed remote rescue suit visibility, 315/630 km/h, five exhausts, switching and parachute recovery.")
+  console.log("Passed remote rescue suit visibility, 315/630/999 km/h, telescoping turbines, braking, switching and parachute recovery.")
   await other.close()
   await p.waitForFunction(()=>test.online.net.peers.size===1)
   assert.deepEqual(network,[]);assert.deepEqual(errors,[])

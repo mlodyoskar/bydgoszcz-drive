@@ -36,7 +36,7 @@ export function startJet(s,flight,suit=false){
  const launch=s.wet||s.grounded||((s.agl??Infinity)<1.36&&(s.vy||0)>-2.1)
  s.mode='jetpack'
  s.bank=clamp(s.bank||0,-.62,.62)
- s.pitch=s.boost=s.overdrive=0
+ s.pitch=s.boost=s.overdrive=s.hyper=s.lockedThrust=0
  s.thrust=launch?.72:.51
  s.open=level(s.open)
  s.vx=s.vx||0;s.vz=s.vz||0;s.vy=s.vy||0
@@ -91,7 +91,10 @@ export function flyJet(s,input={},dt,agl=s.agl){
   const dx=targetX-s.vx,dz=targetZ-s.vz
   const error=Math.hypot(dx,dz)
   const braking=!drive||forward*drive<0
-  const force=(braking?24:14)+s.boost*10+load*Math.abs(turn)*20+(1-landing)*16
+  // A change from the high-speed suit to a pack opens the air brakes.
+  // Normal pack flight below 35 m/s is unaffected by this drag.
+  const drag=Math.max(0,speed-35)*2.14
+  const force=(braking?24:14)+s.boost*10+load*Math.abs(turn)*20+(1-landing)*16+drag
   const gain=Math.min(1-Math.exp(-(braking?5.3:3.85)*h),force*h/Math.max(.00001,error))
   s.vx+=dx*gain;s.vz+=dz*gain
   const trim=clamp((cruise-forward)*.018,-.255,.227)

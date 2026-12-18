@@ -6,26 +6,25 @@ const names={idle:"Pieszo",walk:"Marsz",run:"Bieg",jump:"Skok",land:"Lądowanie"
 const decimal=v=>v.toFixed(1).replace(".",",")
 export function footHud(p,d,foot){
  const btn=$("vehicleAction"),action=$("actionLabel"),key=$("actionKey"),guide=$("walkKeys")
- const meter=$("suitThrust"),throttle=$("suitNitro"),[core,burst]=meter.querySelectorAll("i")
- let lastJet=-1,lastBurn=-1
+ const meter=$("suitThrust"),throttle=$("suitNitro"),hyper=$("suitHyper"),brake=$("suitBrake"),panel=$("footPanel")
+ const bars=meter.querySelectorAll("i"),levels=[-1,-1,-1]
+ function bar(n,amount){
+  const value=Math.round(100*(amount||0))
+  if(levels[n]===value)return
+  bars[n].style.transform="scaleX("+value/100+")"
+  levels[n]=value
+ }
  function gauge(s,armored){
-  if(!armored){
-   if(!meter.hidden){
-    meter.hidden=true
-    lastJet=lastBurn=-1
-    throttle.setAttribute("aria-pressed","false")
-    $("footPanel").classList.remove("fullThrust")
-   }
-   return
-  }
-  meter.hidden=false
-  const p=Math.round(100*s.boost),q=Math.round(100*s.overdrive)
-  if(p!==lastJet){core.style.transform="scaleX("+p/100+")";lastJet=p}
-  if(q!==lastBurn){
-   burst.style.transform="scaleX("+q/100+")";lastBurn=q
-   $("footPanel").classList.toggle("fullThrust",q>17)
-   throttle.setAttribute("aria-pressed",String(q>17))
-  }
+  if(!armored&&meter.hidden)return
+  meter.hidden=!armored
+  brake.hidden=!armored||!s.lockedThrust
+  bar(0,armored&&s.boost);bar(1,armored&&s.overdrive);bar(2,armored&&s.hyper)
+  const three=levels[2]>17||armored&&s.lockedThrust===3
+  const two=!three&&(levels[1]>17||armored&&s.lockedThrust===2)
+  panel.classList.toggle("fullThrust",two)
+  panel.classList.toggle("maxThrust",three)
+  throttle.setAttribute("aria-pressed",String(two))
+  hyper.setAttribute("aria-pressed",String(three))
  }
  const suitButton=$("suitToggle"),suitText=suitButton.querySelector("span")
  const packButton=$("jetToggle"),drop=$("packDown"),packText=packButton.querySelector("span")
@@ -77,7 +76,7 @@ export function footHud(p,d,foot){
   const dist=foot.distance
   const label=sky?Math.round(s.agl)+" m":Math.round((river?s.swimDistance:s.walkDistance))+" m"
   const levelFlight=s.pitch>1.18
-  const phase=armored?(s.age<.52?"Sokół · Start":s.overdrive>.17?"Sokół · Nitro ×2":s.boost>.45?"Sokół · Dopalacz":levelFlight?"Sokół · Lot":s.speed<.24&&Math.abs(s.vy)<.28?"Sokół · Zawis":"Sokół"):pack?(s.boost>.45?"Jetpack · Turbo":s.speed<.24&&Math.abs(s.vy)<.28?"Jetpack · Zawis":null):fall&&s.open>.01?"Zwijanie":s.mode==="chute"&&s.open<1?(s.rotorWait>0?"Pod wirnikiem":"Rozwijanie"):null
+  const phase=armored?(s.age<.52?"Sokół · Start":s.hyper>.17?"Sokół · Nitro ×3":s.overdrive>.17?"Sokół · Nitro ×2":s.boost>.45?"Sokół · Dopalacz":levelFlight?"Sokół · Lot":s.speed<.24&&Math.abs(s.vy)<.28?"Sokół · Zawis":"Sokół"):pack?(s.boost>.45?"Jetpack · Turbo":s.speed<.24&&Math.abs(s.vy)<.28?"Jetpack · Zawis":null):fall&&s.open>.01?"Zwijanie":s.mode==="chute"&&s.open<1?(s.rotorWait>0?"Pod wirnikiem":"Rozwijanie"):null
   write("footState",phase||(fall&&s.dive>.25?"Nurkowanie":names[s.mode]||"Pieszo"))
   write("footRead",pack?Math.round(Math.hypot(s.speed,s.vy)*3.6)+" km/h":sky?"↓ "+decimal(Math.max(0,-s.vy))+" m/s":decimal(s.speed*3.6)+" km/h")
   write("footTrip",wade?"Głębokość "+decimal(s.depth)+" m":sky?label+" nad terenem":label+(river?" wpław":" pieszo"))

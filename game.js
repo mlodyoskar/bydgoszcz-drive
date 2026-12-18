@@ -1,3 +1,4 @@
+import {shiftTap,cancelBurn} from "./sokol-keys.js"
 import {padMessage} from "./pad/guide.js"
 import {xbox} from "./pad/controller.js"
 import {runway} from "./strip.js"
@@ -161,7 +162,6 @@ export function game(d, p, jump, view) {
       return p.onFoot
     }
   });
-  let lastBurn=-Infinity
   const down = (e) => {
     let code = e.code;
     if(mode==="online")return
@@ -230,12 +230,12 @@ export function game(d, p, jump, view) {
     if (mode != "drive") return;
     if(code==="KeyF"){e.preventDefault();foot.toggle();walking.update();return}
     if(p.onFoot){
-      if((code==="ShiftLeft"||code==="ShiftRight")&&foot.s.suit){
-        const now=performance.now()
-        if(now-lastBurn<355&&now-lastBurn>22){
-          keys.add("Double"+code)
-          lastBurn=-Infinity
-        }else lastBurn=now
+      if(foot.s.suit){
+        if(code==="ShiftLeft"||code==="ShiftRight"){
+          e.preventDefault()
+          shiftTap(keys,e.timeStamp??performance.now())
+        }
+        if(code==="KeyS"||code==="ArrowDown")cancelBurn(keys)
       }
       if(code==="Space"){if(foot.s.mode==="jetpack")keys.add("Space");else foot.action();return}
       if(code==="KeyR"){foot.restore();return}
@@ -281,7 +281,7 @@ export function game(d, p, jump, view) {
   window.addEventListener("keydown", down);
   window.addEventListener("keyup", e=>{
     keys.delete(e.code)
-    if(e.code==="ShiftLeft"||e.code==="ShiftRight")keys.delete("Double"+e.code)
+    if((e.code==="KeyW"||e.code==="ArrowUp")&&!keys.has("KeyW")&&!keys.has("ArrowUp"))cancelBurn(keys)
   });
   window.addEventListener("blur", () => {
     keys.clear();foot.stick.clear();foot.view.clear();
@@ -324,7 +324,7 @@ export function game(d, p, jump, view) {
       const x=86.4,z=193.4,a=1.387
       jump(x,z,a)
       foot.walkAt(x,z,a,d.surface(x,z).y,92)
-      if(foot.jet(true))toast("Sokół · W lot · N podwójne nitro · F spadochron")
+      if(foot.jet(true))toast("Sokół · 2× lub 3× Shift · S hamuje")
       walking.update()
     }else if(k==="jetpack"){
       const launched=walk({name:"Stary Rynek",x:20,z:333,a:3.26})
@@ -386,9 +386,9 @@ export function game(d, p, jump, view) {
     set("drive")
     toast("Jazda próbna · "+label)
   }
-  for (let el of document.querySelectorAll("#touch button, #suitNitro")) {
+  for (let el of document.querySelectorAll("#touch button, #suitNitro, #suitHyper")) {
     el.onpointerdown = (e) => {
-      if(el.id==="suitNitro")e.preventDefault()
+      if(el.id==="suitNitro"||el.id==="suitHyper")e.preventDefault()
       el.setPointerCapture(e.pointerId);
       if(p.onFoot&&el.dataset.code==="Space"&&foot.s.mode!=="jetpack"){if(foot.s.mode==="chute")keys.add("TouchBrake");else foot.action()}
       else if(el.dataset.code)keys.add(el.dataset.code);

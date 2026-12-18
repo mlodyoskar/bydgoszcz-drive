@@ -74,6 +74,10 @@ async function check(){
   await p.waitForFunction(()=>test.foot.s.speed>174.75&&test.foot.s.overdrive>.99)
   assert(await p.evaluate(()=>test.foot.suit.root.getObjectByName("Dopalacze drugiego stopnia")?.visible))
   assert.deepEqual(await p.evaluate(()=>bursts.map(x=>[x.type,x.duration])),[["dual-rumble",162]])
+  await pad({2:1,5:1},[],235)
+  await p.waitForFunction(()=>test.foot.s.speed>277.32&&test.foot.s.hyper>.99)
+  assert(await p.evaluate(()=>test.foot.suit.root.getObjectByName("Sokół · teleskopowe gondole")?.visible))
+  assert.deepEqual(await p.evaluate(()=>bursts.map(x=>[x.type,x.duration])),[["dual-rumble",162],["dual-rumble",203]])
   await pad({2:1},[0,-1])
   await p.waitForFunction(()=>test.foot.s.speed<89&&test.foot.s.overdrive<.004)
   await pad();await tap(1)
@@ -84,7 +88,7 @@ async function check(){
   await p.keyboard.press("g");await mode("pause")
   assert.equal(await p.evaluate(()=>!!test.gamepad.controller.current),false)
   assert.deepEqual(failures,[])
-  console.log("Passed analog car, garage, map, walking, jump, jetpack, chute, level suit flight, RB afterburner, disconnect, reconnect and keyboard takeover.")
+  console.log("Passed analog car, garage, map, walking, jump, jetpack, chute, level suit flight, RB afterburner, RB+X stage III, disconnect, reconnect and keyboard takeover.")
  }finally{await browser.close()}
 }
 check().catch(e=>{console.error(e);process.exitCode=1})

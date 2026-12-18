@@ -14,7 +14,7 @@ function horizontal(s,x,z,r){
  else{s.vx+=(x-s.vx)*r/length;s.vz+=(z-s.vz)*r/length}
 }
 export const initialState=()=>({
- x:0,y:0,z:0,a:0,vx:0,vy:0,vz:0,bank:0,pitch:0,thrust:0,boost:0,overdrive:0,speed:0,
+ x:0,y:0,z:0,a:0,vx:0,vy:0,vz:0,bank:0,pitch:0,thrust:0,boost:0,overdrive:0,hyper:0,speed:0,
  mode:"idle",age:0,suit:false,grounded:true,wet:false,overWater:false,impact:0,waterY:0,depth:0,
  progress:0,side:-1,seat:.48,dive:0,open:0,flare:0,agl:0,shield:0,
  walkDistance:0,swimDistance:0,step:0
@@ -24,7 +24,7 @@ export function locomotion(d,s=initialState(),event=()=>{}){
  let transition,buffer=0,grace=0,stationary=0,rebound=0,phase=0
  function mode(m){
   if(m===s.mode)return
-  if(s.mode==="jetpack"){s.suit=false;s.jetLift=null;s.thrust=s.boost=s.overdrive=s.pitch=s.bank=s.open=0}
+  if(s.mode==="jetpack"){s.suit=false;s.jetLift=null;s.lockedThrust=0;s.thrust=s.boost=s.overdrive=s.hyper=s.pitch=s.bank=s.open=0}
   s.mode=m;s.age=0;s.progress=0
  }
  function reset(start){
@@ -65,7 +65,7 @@ export function locomotion(d,s=initialState(),event=()=>{}){
   // The two propulsion systems can exchange places in flight. Preserve
   // momentum and the rotor interlock during a handover.
   if(s.mode==="jetpack"&&suit!==undefined&&!!s.suit!==!!suit){
-   s.suit=!!suit;s.age=0;s.overdrive=0
+   s.suit=!!suit;s.age=0;s.overdrive=s.hyper=s.lockedThrust=0
    if(!s.suit)s.pitch=clamp(s.pitch,-.46,.46)
    if(s.suit&&s.jetLift!=null)s.jetLift+=2.07
    event("ignite",s.thrust)

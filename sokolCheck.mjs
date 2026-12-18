@@ -1,6 +1,8 @@
 import assert from "node:assert/strict"
 import {startJet,flyJet,jetCeiling} from "./jetpack/control.js"
-import {suitCruise,suitBoost,suitOverdrive} from "./sokol-flight.js"
+import {shiftTap,selectedBurn,cancelBurn,suitTurn} from "./sokol-keys.js"
+import {steering} from "./foot/steering.js"
+import {suitCruise,suitBoost,suitOverdrive,suitHyper} from "./sokol-flight.js"
 import {encodePose,readPose,poseOK,stamp,WIDTH} from "./net/wire.js"
 
 function begin(suit=true,y=0,vy=0){
@@ -14,7 +16,7 @@ function run(hz){
    flyJet(s,input,dt,Math.max(0,y))
    assert(s.x===x&&s.y===y&&s.z===z&&s.age===age)
    s.x+=dt*s.vx;s.z+=dt*s.vz;s.y+=dt*s.vy;s.age+=dt;s.agl=Math.max(0,s.y)
-   for(const k of ["x","y","z","a","pitch","bank","thrust","boost","overdrive","speed"])assert(Number.isFinite(s[k]))
+   for(const k of ["x","y","z","a","pitch","bank","thrust","boost","overdrive","hyper","speed"])assert(Number.isFinite(s[k]))
   }
   return s
  }
@@ -27,7 +29,7 @@ function run(hz){
   assert(Math.abs(q.pitch-s.pitch)<.0002)
   assert(Math.abs(q.speed-s.speed)<.018)
   assert(Math.abs(q.boost-s.boost)<.005)
-  assert(Math.abs(q.overdrive-s.overdrive)<.004)
+  assert(Math.abs(q.overdrive-s.overdrive)<.004);assert(Math.abs(q.hyper-s.hyper)<.004)
  }
  for(const boost of [0,1]){
   const keys={up:1,boost}
@@ -60,6 +62,32 @@ function run(hz){
  assert(brake.speed<11&&brake.overdrive===0)
  const normal=go(begin(false,100),4,{up:1,boost:1,overdrive:1})
  speed(normal,35);assert(normal.overdrive===0)
+ const full={up:1,overdrive:1,hyper:1}
+ const hyper=go(begin(true,104),5,full)
+ assert.equal(suitHyper*3.6,999)
+ speed(hyper,suitHyper);cycle(hyper)
+ assert(hyper.hyper>.999&&hyper.overdrive>.999&&-hyper.z>895)
+ go(hyper,3,stage2);speed(hyper,suitOverdrive)
+ assert.equal(hyper.hyper,0)
+ const pack=go(begin(false,100),4,full)
+ speed(pack,17);assert.equal(pack.hyper,0)
+ for(const thrust of [stage2,full]){
+   const turn=go(begin(true,95),5,thrust),view=steering()
+   let heading=0
+   const response=k=>{
+    go(turn,1/hz,{...thrust,turn:k})
+    heading=view.follow(heading,turn,1/hz,true)
+    return [turn.a,Math.atan2(turn.vx,-turn.vz),heading]
+   }
+   for(let i=1;i<hz;i++)response(1)
+   const prev=response(1)
+   assert(prev[0]>1.78&&prev[1]>1.76)
+   let now=response(-1)
+   assert(now[0]<prev[0]&&now[1]<prev[1],"reversal must start in one simulation frame")
+   for(let i=0;i<Math.ceil(.11*hz);i++)now=response(-1)
+   assert(now[2]<prev[2],"camera must respond during the reversal")
+   assert(turn.speed>(thrust.hyper?274:172))
+ }
  const r=go(begin(true,90),2.1,{up:1,turn:1,boost:1})
  const l=go(begin(true,90),2.1,{up:1,turn:-1,boost:1})
  assert(r.bank>0&&l.bank<0&&Math.abs(r.a+l.a)<.00001)
@@ -75,5 +103,23 @@ function run(hz){
  const short=go(begin(true,11,-83),.54)
  assert(short.y<0&&short.vy< -28,"no instantaneous rescue from a late dive")
 }
+const keys=new Set()
+const press=(ms,code="ShiftLeft")=>{
+ shiftTap(keys,ms);keys.add(code)
+ shiftTap(keys,ms+4);keys.delete(code)
+ return selectedBurn(keys)
+}
+assert.equal(press(10),0);assert.equal(press(156),2)
+assert.equal(press(311,"ShiftRight"),3)
+assert.equal(press(435),0);assert.equal(press(1234),0)
+assert.equal(press(1398),2);keys.clear()
+assert.equal(press(1432),0)
+assert.equal(press(1560),2);cancelBurn(keys);assert.equal(selectedBurn(keys),0)
+keys.add("KeyD");keys.add("KeyA")
+assert.equal(suitTurn(keys,1,1,1),-1)
+keys.delete("KeyD");keys.add("ArrowRight")
+assert.equal(suitTurn(keys,1,1,-1),1)
+assert.equal(suitTurn(keys,0,1,-1),1)
+assert.equal(suitTurn(keys,0,0,-.653),-.653)
 for(const hz of [24,30,40,50,60,90,120,165])run(hz)
-console.log("Sokół · 8 simulation rates, horizontal trim, turns, descent, braking, ceiling, late burn, 630 km/h boost, staged braking and 80-byte poses")
+console.log("Sokół · 8 simulation rates, horizontal trim, turns, descent, braking, ceiling, late burn, Shift x2/x3, 630/999 km/h, reversal response, staged braking and 80-byte poses")

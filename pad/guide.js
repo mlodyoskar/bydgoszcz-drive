@@ -26,7 +26,7 @@ export function padGuide(p,state){
  const triggers=[...help.querySelectorAll(".padGas s")],dots=[...help.querySelectorAll(".padLever i")]
  const colors="ABXY".split("").map(k=>help.querySelector('[data-face="'+k+'"]'))
  let previous="",last=-1
- for(const [selector,key] of [["#mini kbd","View"],["#jetToggle kbd","B"],["#suitToggle kbd","LS↓"],["#suitNitro kbd","RB"],["#actionKey","Y"],["#aeroGarage kbd","Menu"],["#openCars span","☰"],["#launchKX kbd","B"],["#landKX kbd","B"],["#damage kbd","↓"]]){
+ for(const [selector,key] of [["#mini kbd","View"],["#jetToggle kbd","B"],["#suitToggle kbd","LS↓"],["#suitNitro kbd","RB"],["#suitHyper kbd","RB + X"],["#actionKey","Y"],["#aeroGarage kbd","Menu"],["#openCars span","☰"],["#launchKX kbd","B"],["#landKX kbd","B"],["#damage kbd","↓"]]){
   const el=document.querySelector(selector)
   if(el)el.dataset.padLabel=key
  }
@@ -71,7 +71,7 @@ export function padMessage(text){
  return text
   .replace("↑ w dół · ↓ w górę · A i D skręcają","LS steruje lotem · LB i RB obracają")
   .replace("Spacja w górę · X w dół","RT w górę · LT w dół")
-  .replace("W lot · N podwójne nitro · F spadochron","LS lot · RB podwójne nitro · Y spadochron")
+  .replace("2× lub 3× Shift · S hamuje","RB podwójne nitro · RB + X potrójne")
   .replace("Z anuluje","LS anuluje")
   .replace("Spacja hamuje","A hamuje")
   .replace("B przerywa manewr","Wciśnij LS, aby przerwać")

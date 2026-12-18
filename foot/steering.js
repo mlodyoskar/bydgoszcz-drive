@@ -54,13 +54,17 @@ export function steering(){
  function follow(yaw,s,dt,enabled){
   if(!enabled||dt<=0){velocity=0;return yaw}
   const aerial=s.mode==="jetpack"||s.mode==="freefall"||s.mode==="chute"
-  const gain=aerial?10.6:s.mode==="swim"?9.35:s.mode==="run"?12.6:11.4
-  let err=turnBy(yaw,s.a)
+  const powered=s.mode==="jetpack"&&s.suit
+  const gain=powered?13+11*clamp(s.speed/156,0,1):aerial?10.6:s.mode==="swim"?9.35:s.mode==="run"?12.6:11.4
+  // Aim only a fraction of a turn ahead. The camera starts to return
+  // before the shell finishes uncanting and never overshoots a full roll.
+  const lead=powered?.044*clamp((s.speed-25)/90,0,1)*(s.turnRate||0):0
+  let err=turnBy(yaw,s.a+lead)
   if(Math.abs(err)>Math.PI-.0001)err=side*Math.PI
   const exp=Math.exp(-gain*dt)
   const adjust=(velocity-gain*err)*dt
   const step=err+(adjust-err)*exp
-  const rate=s.mode==="swim"?3.71:aerial?4.3:4.96
+  const rate=s.mode==="swim"?3.71:powered?6.04:aerial?4.3:4.96
   velocity=clamp((velocity-gain*adjust)*exp,-rate,rate)
   const next=clamp(step,-rate*dt,rate*dt)
   if(Math.abs(err)<.00015&&Math.abs(velocity)<.01){velocity=0;return yaw+err}
