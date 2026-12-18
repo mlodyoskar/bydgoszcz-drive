@@ -1,3 +1,4 @@
+import {scatter,aerialLight} from "./airlight.js"
 import {windWet} from "./windshield.js"
 import {wetRoad} from "./reflections.js"
 import * as T from "three"
@@ -105,6 +106,7 @@ const combine=`
  uniform vec3 eyePos;
  ${wetRoad}
  ${windWet}
+ ${aerialLight}
  vec3 resolve(vec2 uv,float z){
    if(z>184.||occlusionStrength<.0001)return vec3(0.);
    vec2 s=vec2(textureSize(coarse,0));
@@ -163,6 +165,7 @@ const combine=`
      smear+=texture2D(image,uv0-4.*stride).rgb;
      color=mix(color,smear*.25,boost*.48*smoothstep(.31,1.54,radial));
    }
+   color=haze(color,z);
    if(drivingRain>.01)color=throughGlass(color,uv0,z);
    // Soft lens falloff and a measured split between cool shade and warm sun.
    color*=1.-grade*(.047*radial+.025*radial*radial);
@@ -191,6 +194,8 @@ export function optics(r){
   return new T.WebGLRenderTarget(w,h,{samples,depthTexture:z?new T.DepthTexture(w,h,T.UnsignedIntType):null,depthBuffer:z,type:T.HalfFloatType,format:T.RGBAFormat,generateMipmaps:false})
  }
  const color=layer(1,1,options.samples,true)
+ const air=layer()
+ air.texture.magFilter=air.texture.minFilter=T.NearestFilter
  const shade=layer(),down=[layer(),layer(),layer()]
  shade.texture.magFilter=shade.texture.minFilter=T.NearestFilter
  const texture=o=>({value:o.texture})
@@ -198,7 +203,9 @@ export function optics(r){
  const pass=(shader,uniforms,toneMapped=false)=>new T.ShaderMaterial({vertexShader:fullscreen,fragmentShader:shader,depthTest:false,depthWrite:false,uniforms,toneMapped})
  const ao=pass(occlusion,{depth,lens,inverseSize,clipDepth,illumination:image})
  const blur=pass(glow,{image:{value:null},size:{value:new T.Vector2()},extract:{value:0}})
- const final=pass(combine,{boost:{value:0},lens,drivingRain:{value:0},bodyFrame:{value:new T.Matrix3()},viewAxes:{value:new T.Matrix3()},wet:{value:0},timeRain:{value:0},fallbackSky:{value:null},eyePos:{value:new T.Vector3()},depth,image,coarse:texture(shade),bloom1:texture(down[0]),bloom2:texture(down[1]),bloom3:texture(down[2]),inverseSize,clipDepth,occlusionStrength:{value:1},glowStrength:{value:.07},grade:{value:1}},true)
+ const viewAxes={value:new T.Matrix3()},eyePos={value:new T.Vector3()}
+ const mist=pass(scatter,{depth,lens,clipDepth,viewAxes,eyePos,worldToSun:{value:new T.Matrix4()},occluders:{value:null}})
+ const final=pass(combine,{particulate:{value:0},sunTint:{value:new T.Color()},lightDirection:{value:new T.Vector3()},airField:texture(air),boost:{value:0},lens,drivingRain:{value:0},bodyFrame:{value:new T.Matrix3()},viewAxes,wet:{value:0},timeRain:{value:0},fallbackSky:{value:null},eyePos,depth,image,coarse:texture(shade),bloom1:texture(down[0]),bloom2:texture(down[1]),bloom3:texture(down[2]),inverseSize,clipDepth,occlusionStrength:{value:1},glowStrength:{value:.07},grade:{value:1}},true)
  function drawFull(target,mat){
    quad.material=mat;r.setRenderTarget(target);r.render(quad,cam)
  }
@@ -209,6 +216,7 @@ export function optics(r){
    if(samples!==color.samples){color.samples=samples;color.dispose()}
    if(w!==color.width||h!==color.height){
      color.setSize(w,h)
+     air.setSize(Math.ceil(w/4),Math.ceil(h/4))
      shade.setSize(Math.ceil(w/2),Math.ceil(h/2))
      for(let [i,t] of down.entries())t.setSize(Math.max(1,w>>(2+i)),Math.max(1,h>>(2+i)))
      inverseSize.value.set(1/w,1/h)
@@ -231,6 +239,16 @@ export function optics(r){
    }
    final.uniforms.eyePos.value.copy(camera.position)
    final.uniforms.viewAxes.value.setFromMatrix4(camera.matrixWorld)
+   const sun=options.sun,clouds=sun?.far.shadow
+   const density=clouds?.map&&camera.position.y<300?options.particulate*(1.-T.MathUtils.smoothstep(camera.position.y,129,300)):0
+   final.uniforms.particulate.value=density||0
+   if(density){
+     final.uniforms.sunTint.value.copy(sun.light.color).multiplyScalar(sun.light.intensity*.29)
+     final.uniforms.lightDirection.value.copy(sun.sunDir)
+     mist.uniforms.worldToSun.value.copy(clouds.matrix)
+     mist.uniforms.occluders.value=clouds.map.texture
+     drawFull(air,mist)
+   }
    final.uniforms.drivingRain.value=options.body&&options.wet>.962?1:0
    if(options.body)final.uniforms.bodyFrame.value.setFromMatrix4(options.body.matrixWorld).transpose().multiply(final.uniforms.viewAxes.value)
    final.uniforms.wet.value=options.wet
@@ -245,7 +263,7 @@ export function optics(r){
    // With autoReset disabled Three already accumulated all passes.
    // In the default mode only the final fullscreen triangle survives.
    if(r.info.autoReset){
-    const passes=(options.ao>0?1:0)+(options.glow>0?down.length:0)
+    const passes=(density?1:0)+(options.ao>0?1:0)+(options.glow>0?down.length:0)
     r.info.render.calls+=calls+passes
     r.info.render.triangles+=triangles+passes
    }
