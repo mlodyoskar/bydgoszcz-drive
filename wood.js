@@ -47,9 +47,34 @@ export function tuft(f,x,y,z,width,height,kind,angle,m=0xffffff,lean=0,tilt=0){
  const [l,b,r,t]=plantUV[kind]
  f.quad([x-u,y,z-v],[x+u,y,z+v],[x+u+dx,y+height,z+v+dz],[x-u+dx,y+height,z-v+dz],19,m,r-l,t-b,b,l)
 }
+// A short shoot can point across the crown or cascade down the side.
+// Keep a single atlas and the same foliage batch, including wind and
+// the range used by the damage system when a vehicle breaks a planter.
+export function shoot(f,x,y,z,w,dx,dy,dz,angle,kind,c,roll=0){
+ const u=Math.cos(angle)*w*.5,v=Math.sin(angle)*w*.5,rise=w*roll*.5
+ const [l,b,r,t]=plantUV[kind]
+ f.quad([x-u,y-rise,z-v],[x+u,y+rise,z+v],
+        [x+u+dx,y+dy+rise,z+v+dz],[x-u+dx,y+dy-rise,z-v+dz],19,c,r-l,t-b,b,l)
+}
 export function sprays(f,x,y,z,w,h,kind=4,c=0xdbdfc1,seed=0){
- let phi=hash(x*54+seed,z*41)*.0001
- for(let j=0;j<3;j++)tuft(f,x,y,z,w,h,kind,phi+Math.PI*j/3,c,0,kind===6?0:.19)
+ const n=hash(x*54+seed,z*41),phi=(n&65535)*.0001
+ if(!f.local||h>w*1.52||kind>5){
+   for(let j=0;j<3;j++)tuft(f,x,y,z,w,h,kind,phi+Math.PI*j/3,c,0,kind===6?0:.19)
+   return
+ }
+ // The three sloping sides enclose space. Two offset shoots fill the top
+ // when looking down from a car, a balcony or the jetpack.
+ for(let j=0;j<3;j++){
+   const a=phi+j*2.0944,s=Math.sin(a),q=Math.cos(a)
+   const k=(n>>>(4+j*4)&15)*.01
+   shoot(f,x+q*w*.178,y,z+s*w*.178,w*(.793+k),
+       q*w*(.023-k),h*(.794+k),s*w*(.023-k),a+1.57+k,kind,c,k-.05)
+ }
+ for(let j=0;j<2;j++){
+   const a=phi+j*2.74,s=Math.sin(a),q=Math.cos(a)
+   shoot(f,x-w*q*.206,y+h*(.794+j*.079),z-w*s*.206,w*(.738-.06*j),
+     w*q*.617,-h*(.214+.19*j),w*s*.617,a+1.54,kind,c,.14-j*.23)
+ }
 }
 // Ground-level ornamental shrubs are placed by many independent building
 // and street generators. The vegetation batch gives them temporary physics
