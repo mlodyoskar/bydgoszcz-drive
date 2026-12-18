@@ -14,23 +14,23 @@ export function surroundings(d,p,dt){
  const {x,z}=p,extent=2.57+span
  const walls=[],cars=[]
  const snapshot=r.statics={x,z,extent,walls,cars,damage:d.broken?.size||0}
- const add=(a,b,c,e,width,low,top)=>{
+ const add=(a,b,c,e,width,low,top,house)=>{
   if(Math.min(a,c)>x+extent+width||Math.max(a,c)<x-extent-width||Math.min(b,e)>z+extent+width||Math.max(b,e)<z-extent-width)return
   if(near(x,z,a,b,c,e).d>(extent+width)**2)return
   const dx=c-a,dz=e-b,len=Math.hypot(dx,dz)
-  walls.push({x:a,z:b,len,ax:dx/(len||1),az:dz/(len||1),width,low,top})
+  walls.push({x:a,z:b,len,ax:dx/(len||1),az:dz/(len||1),width,low,top,house})
  }
- const polygon=pts=>{
-  for(let i=0,k=pts.length-2;i<pts.length;k=i,i+=2)add(pts[k],pts[k+1],pts[i],pts[i+1],.015,-Infinity,Infinity)
+ const polygon=(pts,house)=>{
+  for(let i=0,k=pts.length-2;i<pts.length;k=i,i+=2)add(pts[k],pts[k+1],pts[i],pts[i+1],.015,-Infinity,Infinity,house)
  }
  const c=d.at(x,z)
  for(const house of c.houses||[]){
   const [a,b,u,v]=house.bounds
   if(a>x+extent||b>z+extent||u<x-extent||v<z-extent)continue
   if(house.supports){
-   for(const set of house.supports)for(const ring of set)polygon(ring)
+   for(const set of house.supports)for(const ring of set)polygon(ring,house)
   }else if(!house.pass||house.pass<=1.85){
-   polygon(house[3]);for(const ring of house[4]||[])polygon(ring)
+   polygon(house[3],house);for(const ring of house[4]||[])polygon(ring,house)
   }
  }
  for(const o of c.solid||[]){

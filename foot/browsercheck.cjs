@@ -163,7 +163,11 @@ async function verify(){
   })
   await other.keyboard.up("n")
   await key("g",other);await click("suitTrial",other)
-  await other.waitForFunction(()=>test.foot.s.suit&&test.foot.s.age>.55)
+  await other.waitForFunction(()=>document.getElementById("footState").textContent==="Sokół · Zawis")
+  await p.waitForFunction(()=>{
+    const remote=test.online.net.peers.get(2).track.last
+    return remote?.suit&&remote.speed<1.6&&!remote.overdrive&&!remote.hyper
+  })
   for(let i=0;i<3;i++){await key("Shift",other);await other.waitForTimeout(66)}
   await p.waitForFunction(()=>{
     const r=test.online.cars.slots.get(2)
@@ -179,7 +183,11 @@ async function verify(){
     return r?.suit&&r.speed<1.6&&!r.hyper
   })
   await key("g",other);await click("suitTrial",other)
-  await other.waitForFunction(()=>test.foot.s.suit&&test.foot.s.age>.55)
+  await other.waitForFunction(()=>document.getElementById("footState").textContent==="Sokół · Zawis")
+  await p.waitForFunction(()=>{
+    const remote=test.online.net.peers.get(2).track.last
+    return remote?.suit&&remote.speed<1.6&&!remote.overdrive&&!remote.hyper
+  })
   await key("j",other)
   await p.waitForFunction(()=>{
     const remote=test.online.cars.slots.get(2)

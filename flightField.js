@@ -72,6 +72,11 @@ function roofSurface(d,b){
 
 export function aerodrome(d){
  const shaped=new WeakMap(),point=new Vector3(),rotorUp=new Vector3()
+ function profile(b){
+  let shape=shaped.get(b)
+  if(!shape){shape=roofSurface(d,b);shaped.set(b,shape)}
+  return shape
+ }
  function ground(x,z){
   const u=(x-runway.x)*dx+(z-runway.z)*dz,v=(z-runway.z)*dx-(x-runway.x)*dz
   const onStrip=u>=0&&u<=length&&Math.abs(v)<30.31
@@ -106,8 +111,7 @@ export function aerodrome(d){
    if(b.pass&&y>(b.origin??b.datum??0)+b.pass){
     if(!contains(x,z,b[3])||b[4]?.some(v=>contains(x,z,v)))continue
    }else if(!filled(b,x,z))continue
-   let shape=shaped.get(b)
-   if(!shape){shape=roofSurface(d,b);shaped.set(b,shape)}
+   const shape=profile(b)
    if(y<shape.max+.17&&y<shape.height(x,z)+.13)return true
   }
   return false
@@ -195,8 +199,7 @@ export function aerodrome(d){
    if(b.roofSurface)top=Math.max(top,overhang(b,x,z,altitude))
    const [l,t,r,q]=b.bounds
    if(x<l||x>r||z<t||z>q||!contains(x,z,b[3])||b[4]?.some(v=>contains(x,z,v)))continue
-   let shape=shaped.get(b)
-   if(!shape){shape=roofSurface(d,b);shaped.set(b,shape)}
+   const shape=profile(b)
    top=Math.max(top,shape.height(x,z))
   }
   return top
@@ -246,5 +249,5 @@ export function aerodrome(d){
    return hit
  }
  function reset(){anchorX=anchorZ=Infinity}
- return {ground,deck,hazard,roof,sweep,reset}
+ return {ground,deck,hazard,roof,profile,sweep,reset}
 }

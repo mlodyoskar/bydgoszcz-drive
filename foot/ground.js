@@ -82,11 +82,14 @@ export function footWorld(d){
  }
  function wallTop(b,x,z){
   if(isFinite(b.top))return b.top
-  // Obtain the height on the inward side of this actual footprint. This
-  // leaves the outside edge of a rooftop traversable after a parachute jump.
-  const u=clamp((x-b.x)*b.ax+(z-b.z)*b.az,0,b.len)
+  // At a convex corner either side of the endpoint can be outside the
+  // footprint. Sample just inside the segment, then fall back to the
+  // actual building's ridge if both sides miss a narrow support.
+  const inset=Math.min(.072,b.len*.25)
+  const u=clamp((x-b.x)*b.ax+(z-b.z)*b.az,inset,b.len-inset)
   const X=b.x+b.ax*u,Z=b.z+b.az*u
-  return Math.max(field.roof(X+b.az*.038,Z-b.ax*.038),field.roof(X-b.az*.038,Z+b.ax*.038))
+  const top=Math.max(field.roof(X+b.az*.038,Z-b.ax*.038),field.roof(X-b.az*.038,Z+b.ax*.038))
+  return Number.isFinite(top)||!b.house?top:field.profile(b.house).max
  }
  function contact(x,y,z,r=human,height=1.77,ignoreCar=false){
   let best=null,step=-Infinity
@@ -104,6 +107,7 @@ export function footWorld(d){
    if(b.low>y+height||b.top<y-.03)continue
    const h=wallContact(x,z,b,r)
    if(!h)continue
+   if(b.house&&field.profile(b.house).max<y-.55)continue
    const top=wallTop(b,x,z)
    if(Number.isFinite(top)&&top<y+.115){
     if(top>step)step=top

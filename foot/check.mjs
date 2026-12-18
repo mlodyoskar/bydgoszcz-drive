@@ -40,6 +40,23 @@ function time(t,control={},rate=60,onFrame){
  }
 }
 function tested(key){return events.some(e=>e.kind===key)}
+// One of the eaves on the turn east of the start used to block a pilot
+// 87 m above the roof. Check both ends of the wall and both flight speeds.
+{
+ const x=405.6,z=211.8,y=d.ground(x,z)+3
+ assert(world.contact(x,y,z,.398).best,"ground-level brickwork must still block")
+ for(let i=0;i<96;i++){
+  const a=i*Math.PI/48
+  assert(!world.contact(x+.296*Math.cos(a),131.45,z+.296*Math.sin(a),.398).best)
+ }
+ for(const v of [175,277.5])for(const rate of [24,60,120]){
+  start({x:405.26,z:207.8,y:131.45,a:Math.PI})
+  m.jet(null,true)
+  Object.assign(s,{age:5,vx:0,vz:v,speed:v,pitch:1.562,boost:1,overdrive:1,hyper:v>175?1:0})
+  time(.12,{up:1,overdrive:1,hyper:v>175?1:0},rate)
+  near(s.speed,v,.001);near(s.x,405.26,.001);near(s.z,207.8+v*.12,.01)
+ }
+}
 for(const p of walks){
  const q=site(p.x,p.z,p.a)
  start(q)
