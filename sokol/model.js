@@ -1,3 +1,4 @@
+import {afterburner} from "./vector.js"
 import {builder} from "./frame.js"
 
 const tau=Math.PI*2
@@ -230,5 +231,6 @@ export function buildBody(remote){
   limb(k,h)
   turbines(k,h)
  }
+ afterburner(k)
  return k.finishMesh()
 }
