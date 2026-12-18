@@ -53,7 +53,7 @@ export function character(detail,custom){
  }
 
  if(mid){
-  sculptHead(loft,oval,near)
+  sculptHead(loft,oval,near,custom?.hair)
   // Ribbed beanie with a folded brim. The front sits above the brows.
   loft(1,6,near?[
    [8,72,81,0,5,.64],[11,102,114,0,5],[17,105,116,0,5],

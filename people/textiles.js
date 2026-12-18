@@ -55,21 +55,47 @@ export function textiles(){
   const older=variant===3,fine=variant===1,beard=variant===2
   // Local skin colour. Keep the centre under the eyes clear for the
   // moving lids, cornea and iris, which are shaded in landmark space.
-  spot("#e8e1d6",.28,1,-29,52,39)
+  // Translucent skin reflects warm light under the orbital ridge,
+  // beside the nostrils and through the cheeks. Keep a cooler cast
+  // where the beard grows in and around the under-eye folds.
+  spot("#ddc1ab",.31,1,-29,52,39)
+  spot("#884e39",.37,0,-66,72,26)
+  spot("#a36d62",.29,0,-16,11,11)
+  spot("#783f30",.41,0,45,19,6)
+  spot("#9a5c50",.3,0,69,34,11)
+  if(beard)spot("#555058",.6,0,96,59,25)
   spot("#774336",.68,0,115,72,26)
   spot("#ead7c9",.31,0,88,22,17)
   spot("#67433b",.45,0,75,18,6)
   spot("#785049",.54,0,42,19,7)
   spot("#995d59",.26,0,49,4,10)
-  spot("#f6eee7",.38,0,18,6,24)
+  spot("#f0d7c6",.24,0,18,6,24)
   for(const sign of [-1,1]){
    g.save();g.scale(sign,1)
-   spot("#805f55",.37,77,-2,18,74)
+   spot("#664239",.52,75,-2,24,80)
+   spot("#774335",.5,53,-42,33,25,true,.31)
+   spot("#603833",.44,34,-1,28,16,true,-.1)
+   spot("#98726a",.42,33,7,23,9)
+   spot("#8f4e3e",.38,15,12,8,24,true,.19)
+   spot("#a75645",.32,7,29,9,10,true,.18)
+   spot("#a2413a",.28,47,26,26,23,true,-.28)
+   spot("#ba8a78",.32,28,33,15,27,true,.25)
+   spot("#643a2f",.25,32,49,10,26,true,-.53)
+   spot("#50291b",.48,25,60,5,4)
+   if(beard){
+    spot("#3e3029",.81,54,64,26,46,true,.7)
+    spot("#4c3325",.65,60,49,17,42,true,.6)
+    spot("#594032",.78,22,80,25,22,true,-.4)
+    spot("#422d1e",.76,9,51,13,7,true,.17)
+   }
+   path("#62291c",.15,"M16 31 Q18 38 25 43 T32 59",1.3)
+   path("#5a342c",.23,"M16 5 Q23 19 43 12 M42 3 Q47 7 52 6",.53)
+   path("#bd957b",.25,"M18 7 Q25 21 41 13 M42 4 Q47 8 52 7",.62)
    spot("#874b43",.24,52,61,24,44,true,.42)
    spot("#924d42",.18,26,47,19,19)
    spot("#de7e75",fine?.34:.24,44,21,30,22,true,-.16)
-   spot("#fbe6d2",.36,46,16,24,8,true,-.22)
-   spot("#704339",.34,31,-5,30,19,true,-.18)
+   spot("#fae2cf",.25,46,16,24,8,true,-.22)
+   spot("#55332c",.46,31,-5,28,14,true,-.14)
    spot("#7b504e",.38,19,1,13,16,true,.34)
    spot("#88594e",.28,32,8,19,7)
    spot("#fce9d8",.39,36,-13,28,5,true,-.1)
@@ -90,13 +116,13 @@ export function textiles(){
 
    // Sparse hairs at the inner brow and a finer, swept outer tail.
    const brow=older?"#75634e":"#32251e"
-   const base=fine?18.8:17.2,high=fine?4.6:3.5
-   spot(brow,older?.18:.32,30,-base-1,24,fine?4.7:6.4,true,-.06)
-   for(let i=0;i<227;i++){
-    const u=r(),y=base+high*Math.sin(u*3.13)-u*2.06+(r()-.53)*(fine?3.9:5.7)*(1-.68*u*u)
-    const x=11+u*38,dx=1.27+u*3.4
-    const dy=(4.8*u-1.6)+r()-.5
-    line(i%4?brow:"#846249",(older?.34:.53)*(.52+r()*.48),.31+.46*r(),
+   const base=fine?16.8:11.5,high=fine?6.2:5.4
+   spot(brow,older?.26:.48,30,-base-2,24,fine?4.7:6.4,true,-.09)
+   for(let i=0;i<308;i++){
+    const u=r(),y=base+high*Math.sin(u*3.13)-u*.85+(r()-.53)*(fine?3.9:6.2)*(1-.68*u*u)
+    const x=10+u*39,dx=1.37+u*3.5
+    const dy=(4.9*u-2.2)+r()-.5
+    line(i%4?brow:"#846249",(older?.34:.53)*(.52+r()*.48),.27+.39*r(),
      [x,-y,x+dx*.42,-y+dy*.3-.7,x+dx,-y+dy])
    }
 
@@ -109,9 +135,9 @@ export function textiles(){
    spot("#f5d2c3",.39,4,47,2,7)
    g.restore()
   }
-  spot("#f2d8ca",.57,0,30,7.4,6.21)
+  spot("#f2d8ca",.4,0,30,7.4,6.21)
   spot("#784c43",.44,0,39.3,4,4)
-  spot("#c47969",.27,0,33,13,7)
+  spot("#b2695a",.38,0,33,13,7)
   for(let i=0;i<(older?870:310);i++){
    const x=r()*138-69,y=r()*136-49
    if(Math.abs(x)<13||y>-13&&y<8||Math.abs(x)<30&&y>46)continue
@@ -125,28 +151,29 @@ export function textiles(){
   }
   // Upper and lower lip use distinct hues. Break up both highlights
   // and edges to avoid a single hard line around the mouth.
-  spot("#a36d62",.44,0,60,28,13)
+  spot("#9a554a",.66,0,60,28,13)
   path(fine?"#ac656b":"#aa7b70",.74,"M-24 60 Q-14 58 -6 54 L0 55 Q5 53 9 55 L24 60 Q8 67 0 68 Q-12 68 -24 60")
   path(fine?"#905152":"#875951",.58,"M-22 60 Q-6 55 0 58 Q6 56 22 60 L0 61 Z")
   path("#4d2b24",.77,"M-23 59 Q-15 61 -6 59 Q0 61 5 59 L23 59.7",.88)
-  spot("#edcbc3",.48,0,64,15,2)
+  spot("#efb3a5",.39,0,64,15,2)
   for(let i=0;i<70;i++){
    const x=r()*32-16,y=61+r()*2
    line(i%2?"#fde1d0":"#824d44",.12+r()*.17,.26,[x,y,x+.38,y+1.6+r()*1.7])
   }
   for(const sign of [-1,1])spot("#764b40",.5,23*sign,60,3,3)
   if(beard||variant===0){
-   const strength=beard?.62:.124
+   const strength=beard?.73:.148
    // The beard wraps around the cheek and blends into sideburns.
-   path("#493831",.53*strength,"M-79 -6 Q-55 48 -32 59 L-14 76 Q0 83 14 76 L32 59 Q55 48 79 -6 L77 120 L-77 120 Z")
-   path("#493831",.44*strength,"M-29 59 Q-18 46 -9 45 L0 48 L9 45 Q18 46 29 59 Q12 54 0 54 Q-12 54 -29 59 Z")
-   for(let j=0;j<(beard?15400:4400);j++){
+   path("#493831",.73*strength,"M-79 -10 Q-57 32 -33 56 L-17 72 Q0 78 17 72 L33 56 Q57 32 79 -10 L77 120 L-77 120 Z")
+   path("#493831",.62*strength,"M-29 59 Q-18 46 -9 45 L0 48 L9 45 Q18 46 29 59 Q12 54 0 54 Q-12 54 -29 59 Z")
+   for(let j=0;j<(beard?25500:4400);j++){
     const x=r()*158-79,y=r()*120-3,a=Math.abs(x)
-    const stache=a<29&&y>45+a*.13&&y<53+a*.17&&a>1
-    if(!stache&&y<68-Math.max(0,a-16)*1.12+r()*16)continue
-    const d=beard?1:.64
-    line(j%7?j%4?"#281d18":"#654e40":"#ae8b63",strength*(.54+.35*r()),.26+r()*.4,
-     [x,y,x-(stache?-2:1)*x/31*d+r()-.5,y+d*(1.4+r()*2.9)])
+    const stache=a<30&&y>43+a*.19+r()*2&&y<52+a*.21&&a>.42
+    const soul=beard&&y>69+r()*3&&a<11+r()*3
+    if(!soul&&!stache&&y<70-Math.max(0,a-15)*1.18+r()*12)continue
+    const d=beard?1.19:.64
+    line(j%7?j%4?"#242124":"#655b54":"#988c83",strength*(.49+.32*r()),.21+r()*.37,
+     [x,y,x-(stache?-2.41:.87)*x/34*d+r()-.5,y+d*(1.1+r()*2.9)])
    }
   }
   for(const sign of [-1,1]){
@@ -155,7 +182,7 @@ export function textiles(){
    fill(edge,1,sign*68,-122,sign*31,252)
   }
  }
- for(let i=0;i<4;i++)tile(i,()=>face(i),9)
+ for(let i=0;i<4;i++)tile(i,()=>face(i),14)
  function zip(x,y,h,d=1){
   fill("#1c2226",.72,x-1.6*d,y,3.2*d,h)
   fill("#c7caca",.8,x+.35*d,y,.61*d,h)
@@ -275,23 +302,35 @@ export function textiles(){
   seam([44,0,46,259])
   seam([0,230,256,230]);fill("#282628",.24,0,231,256,25)
  },16)
+
  tile(11,()=>{
-  // Finer strands follow larger curved locks. Split the highlight across
-  // several short arcs so the scalp never looks like a glossy hemisphere.
-  for(let k=-2;k<20;k++){
-   let x=k*15,h=82+r()*71,tilt=(r()-.5)*8
-   spot("#352521",.25,x+6,115,8,194,true,.057)
-   spot("#f7efe0",.34,x,h,10,38+r()*30,true,.113)
-   for(let j=0;j<93;j++){
-    const u=x+r()*17-8,y=-7+r()*43,a=tilt+(r()-.5)*4
-    g.lineWidth=.21+r()*.54;g.globalAlpha=.13+r()*.34
-    g.strokeStyle=j%3?"#473731":"#faf0dd"
-    g.beginPath();g.moveTo(u+3,y-59)
-    g.bezierCurveTo(u+4,41,u-5+a,74,u+a,116)
-    g.bezierCurveTo(u+7+a,181,u-12+a,218,u+a-5,273);g.stroke()
+  // The cut wraps at the nape. Repeat each lock (including its fine
+  // highlights) across both edges. A second sample of this same tile
+  // supplies the individual fibres at portrait distances.
+  const strand=rng(82193)
+  function curl(color,alpha,width,x,sweep,bend,y,tip){
+   for(const shift of [0,x<40?256:x>216?-256:0]){
+    const a=x+shift
+    g.strokeStyle=color;g.lineWidth=width;g.globalAlpha=alpha
+    g.beginPath();g.moveTo(a+sweep*1.6,y)
+    g.bezierCurveTo(a+sweep,44,a+bend*1.5,72,a+bend,119)
+    g.bezierCurveTo(a+bend*.27,176,a-sweep*.54,185,a+bend*.42,tip)
+    g.stroke()
+    if(!shift&&x>=40&&x<=216)break
    }
   }
- },8)
+  for(let k=0;k<27;k++){
+   const x=(k+.5)*256/27,sweep=9*Math.sin(x*.049)+2*strand()
+   const bend=4*Math.cos(x*.074)+2*strand()
+   curl("#392f28",.33,5.6,x-3,sweep,bend,-28,281)
+   curl("#f9ead7",.38,4.7,x+2,sweep,bend,-28,281)
+   for(let j=0;j<21;j++){
+    const u=x+strand()*13-6
+    curl(j%3?"#372a25":"#fff7e5",.24+.52*strand(),.45+.84*strand(),
+     u,sweep+7*strand()-3.5,bend+6*strand()-3,-8-strand()*36,263+strand()*45)
+   }
+  }
+ },13)
  tile(12,()=>{
   fill(black,.24,0,0,256,26);zip(173,44,136,1.44)
   seam([72,210,91,188,128,185,158,188,185,210])
@@ -339,12 +378,57 @@ export function textiles(){
   }
   for(let x=0;x<256;x+=34)fill("#242021",.23,x,0,13,256)
  },22)
+ // Tile 15 previously carried a constant white multiplier. Keep it
+ // neutral for plain materials, and pack height, weave and pores into
+ // RGB so all hairstyles and outfits still fit the original atlas.
+ {
+  const fine=rng(78371),data=g.createImageData(256,256),p=data.data
+  for(let j=0;j<256;j++)for(let i=0;i<256;i++){
+   const k=(j*256+i)*4,x=TAU*(i-2)/252,y=TAU*(j-2)/252
+   const warp=y+.054*Math.sin(x*3-y)+.045*Math.sin(x*2+2*y)
+   const arc=Math.sin(6*warp+x+.77*Math.sin(2*y))
+   const fold=Math.sin(13*warp-2*x)+.67*Math.sin(19*warp+x*2)
+   const thread=Math.sin(63*x+.26*arc)*Math.sin(63*y+.21*fold)
+   const grain=fine()+fine()-1
+   p[k]=128+34*arc+28*fold+grain*14
+   p[k+1]=128+77*thread+34*Math.sin(42*x+63*y)+grain*44
+   p[k+2]=128+grain*98+(fine()<.06?-73:6)+11*Math.sin(3*x-y*5)
+   p[k+3]=255
+  }
+  g.putImageData(data,768,768)
+ }
  // The four vacated low-resolution face tiles hold new clothing cuts.
  tile(16,()=>{
-  // Technical shell, with a continuous yoke, side gussets, and piping.
+  // Technical shell. The centre of the back lies across the U seam.
+  // Creases fan from both armholes and compress along the lower band.
+  const fold=rng(36582)
+  for(const s of [-1,1]){
+   g.save();g.translate(s===1?0:256,0);g.scale(s,1)
+   spot("#140f11",.77,0,9,38,25)
+   spot("#e8eaef",.22,17,34,13,22,true,-.32)
+   spot("#44363a",.42,0,78,6,83)
+   spot("#241f21",.38,29,75,8,47,true,.21)
+   spot("#252228",.58,43,118,16,101,true,.04)
+   seam([40,21,34,45,33,90,35,142,36,201,40,232])
+   seam([0,47,19,45,32,41,43,25])
+   seam([0,221,24,222,39,219])
+   for(let j=0;j<15;j++){
+    const u=j<7?28+fold()*6:20+fold()*18
+    const h=j<7?58+j*11+fold()*12:142+(j-7)*10+fold()*9
+    const a=fold()*.42+(j<7?-.96:.08)
+    const w=10+fold()*16,d=1.36+fold()*3.88
+    spot("#30272b",.396,u,h,w,d,true,a)
+    spot("#eeeceb",.36,u,h+d*.93,w,d*.82,true,a)
+   }
+   for(let j=0;j<56;j++){
+    const h=j*4
+    fill("#f8f2e7",.61,35+(h-20)*.012,h+14,.58,2.4)
+   }
+   g.restore()
+  }
   for(const s of [-1,1]){
    g.save();g.translate(128,0);g.scale(s,1)
-   spot("#241f21",.53,54,119,23,126)
+   spot("#241f21",.64,54,119,23,126)
    spot("#fff9f8",.31,23,97,26,64)
    seam([0,95,34,81,62,52,94,77,128,85])
    line("#f3efdd",.7,1.2,[0,100,34,86,62,57,94,82,128,90])
