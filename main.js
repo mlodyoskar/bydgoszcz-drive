@@ -1,3 +1,4 @@
+import {cityTour} from "./labTour.js"
 import {automaticResolution,renderScale} from "./resolution.js"
 import {reversingView} from "./chase.js"
 import {onFoot} from "./foot/driver.js"
@@ -488,6 +489,7 @@ async function init() {
     jump(pose.x,pose.z,pose.a,pose)
     gamepad.toast(arrivalMessage(point))
   }
+  cityTour(gamepad,conditions)
   gamepad.update(0);
   const detachPreview=world3d.wrecks.prime()
   render(0);
