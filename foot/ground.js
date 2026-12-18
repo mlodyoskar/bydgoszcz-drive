@@ -82,11 +82,9 @@ export function footWorld(d){
  }
  function wallTop(b,x,z){
   if(isFinite(b.top))return b.top
-  // At a convex corner either side of the endpoint can be outside the
-  // footprint. Sample just inside the segment, then fall back to the
-  // actual building's ridge if both sides miss a narrow support.
-  const inset=Math.min(.072,b.len*.25)
-  const u=clamp((x-b.x)*b.ax+(z-b.z)*b.az,inset,b.len-inset)
+  // At a convex vertex both offsets can miss the building. In that case
+  // cap the wall at its own ridge, retaining the corner at street level.
+  const u=clamp((x-b.x)*b.ax+(z-b.z)*b.az,0,b.len)
   const X=b.x+b.ax*u,Z=b.z+b.az*u
   const top=Math.max(field.roof(X+b.az*.038,Z-b.ax*.038),field.roof(X-b.az*.038,Z+b.ax*.038))
   return Number.isFinite(top)||!b.house?top:field.profile(b.house).max
