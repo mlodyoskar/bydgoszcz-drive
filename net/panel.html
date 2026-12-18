@@ -21,6 +21,7 @@
   <button id="mpClose" aria-label="Zamknij"><svg><use href="#close"/></svg></button>
  </div>
  <div class="mpInner">
+  <div class="mpContent">
   <form id="mpForm" autocomplete="off">
    <label for="mpNick">Twój pseudonim</label>
    <div class="mpName"><input id="mpNick" maxlength="16" spellcheck="false" placeholder="Np. Kierowca" required><button type="button" id="mpDice" title="Losuj pseudonim" aria-label="Losuj pseudonim"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4" transform="rotate(-10 12 12)"/><path stroke-width="3" d="M7.5 9h.01M16.5 15h.01M12 12h.01"/></svg></button></div>
@@ -72,6 +73,8 @@
    <button id="mpChatDrive" class="mpMain">Wróć do gry <svg><use href="#go"/></svg></button>
   </section>
   <p id="mpProblem" role="alert" hidden></p>
+  </div>
+  <!--JOIN_QR-->
  </div>
 </dialog>
 <div id="mpFeed" aria-hidden="true"></div>

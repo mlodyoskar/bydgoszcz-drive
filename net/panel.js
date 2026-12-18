@@ -1,3 +1,4 @@
+import {invitationQR} from "./qr.js"
 import {roomChat} from "./chat.js"
 import {multiplayerOrigin,problems,canCreate} from "./connect.js"
 import {normalizeCode,normalizeName,pretty,COLORS,VEHICLES,kindOf,distances,formatDistance,CAPACITY} from "./wire.js"
@@ -13,6 +14,8 @@ export function roomPanel({gamepad,player,net,pois,meet,signal}){
  const dialog=$("mp"),nick=$("mpNick"),code=$("mpCode"),manual=$("mpManual")
  const error=$("mpProblem"),openBtn=$("mpOpen")
  const form=$("mpForm"),wait=$("mpWait"),room=$("mpRoom")
+ const qr=__BRDA_LOCAL__?null:invitationQR(multiplayerOrigin)
+ if(qr)code.addEventListener("input",()=>qr.update(code.value))
  const rows=new Map(),filter=$("mpFilter")
  const lookup=s=>s.toLowerCase().replaceAll("ł","l").normalize("NFD").replace(/\p{M}/gu,"").trim()
  function filterPlayers(){
@@ -51,6 +54,7 @@ export function roomPanel({gamepad,player,net,pois,meet,signal}){
  }
  function close(){
   if(!dialog.open)return
+  qr?.hide()
   dialog.close();chat.end();problem()
   gamepad.set("drive")
  }
@@ -182,11 +186,15 @@ export function roomPanel({gamepad,player,net,pois,meet,signal}){
   count.hidden=!active;set(count,String(net.peers.size))
   openBtn.title=active?"Twój pokój (O)":__BRDA_LOCAL__?"Pokój lokalny (O)":"Graj online (O)"
   set(openBtn.querySelector("span"),retry?"Wznawiam…":idle||active?(__BRDA_LOCAL__?"Lokalnie":"Online"):"Łączenie…")
+  if(qr){
+   if(dialog.open&&(idle||active&&!chat.active))qr.update(active?net.code:code.value,active&&net.peers.size>=CAPACITY)
+   else qr.hide()
+  }
   form.hidden=!idle;room.hidden=!active||chat.active;wait.hidden=active||idle
   $("mpChat").hidden=!active||!chat.active
   set(wait.querySelector("strong"),retry?"Przywracanie połączenia…":"Łączenie z pokojem…")
   set($("mpTitle"),active?(chat.active?"Czat pokoju":"Twój pokój"):__BRDA_LOCAL__?"Gra lokalna":"Wspólna gra")
-  if(!__BRDA_LOCAL__)set($("mpSub"),active?(chat.active?"Gracze w pokoju · "+net.peers.size+" / "+CAPACITY:net.peers.size===1?"Zaproś znajomych linkiem":"Razem na mapie miasta"):"Prywatny pokój dla maksymalnie "+CAPACITY+" osób")
+  if(!__BRDA_LOCAL__)set($("mpSub"),active?(chat.active?"Gracze w pokoju · "+net.peers.size+" / "+CAPACITY:net.peers.size===1?"Zaproś znajomych do gry":net.peers.size>=CAPACITY?"Pokój jest pełny":"Razem na mapie miasta"):"Prywatny pokój dla maksymalnie "+CAPACITY+" osób")
   else set($("mpSub"),active?(chat.active?"Gracze w pokoju · "+net.peers.size+" / "+CAPACITY:net.peers.size===1?"Otwórz drugie okno, żeby dołączyć":"Wspólna gra w tej przeglądarce"):"Do "+CAPACITY+" graczy w tej samej przeglądarce")
   if(active){
    set($("mpCopyCode").querySelector("b"),pretty(net.code))

@@ -10,7 +10,7 @@ html{background:#071317;color:#f5fbfb;color-scheme:dark;font:16px -apple-system,
 body{margin:0;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:space-between;overflow-x:hidden;
 background:linear-gradient(112deg,#061319 4%,#0a1a1fdb 52%,#09191cba),radial-gradient(ellipse at 60% 18%,#579d99,transparent 65%)}
 #roads,#photo{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
-#roads{opacity:.83;mask-image:linear-gradient(to right,#000b,black)}
+#roads{opacity:.83;mask-image:linear-gradient(to right,#0004 19%,#000 46%)}
 #photo{opacity:0;background-size:cover;background-position:37% center;transition:opacity 1s ease}
 #photo.show{opacity:1}
 header,footer,.layout{position:relative;z-index:1;margin:0 auto;width:min(87%,1250px)}
@@ -21,7 +21,7 @@ header,footer{display:flex;align-items:center;justify-content:space-between;gap:
 .tag svg{height:17px}
 .layout{display:flex;align-items:center;justify-content:space-between;gap:6vw;padding:26px 0 42px}
 .copy{max-width:670px;flex:1}
-h1{font-size:clamp(54px,7vw,105px);font-weight:770;letter-spacing:-.069em;line-height:.98;margin:24px 0}
+h1{font-size:clamp(54px,7vw,105px);font-weight:770;letter-spacing:-.048em;line-height:.98;margin:24px 0}
 .copy div{font-weight:510;color:#c9e2e4;line-height:1.55;max-width:345px;font-size:17px}
 form{width:min(410px,40vw);padding:clamp(22px,3vw,34px);background:linear-gradient(137deg,#14272df7,#09171df5 76%);border:1px solid #e8fffe2e;border-radius:26px;box-shadow:0 28px 80px #0005;backdrop-filter:blur(16px)}
 h2{font-size:28px;letter-spacing:-1px;margin:0 0 25px;font-weight:710}
@@ -44,8 +44,92 @@ footer span:last-child{text-align:right}
  .copy{display:none}header,footer,.layout{width:min(91%,460px)}header,footer{padding:24px 0}.logo{font-size:18px}.tag{letter-spacing:1px;font-size:10px}
  form{width:100%;padding:26px 24px}.layout{padding:14px 0}footer{font-size:11px}
 }
-@media(max-height:520px) and (min-width:630px){header,footer{padding:10px 0}.layout{width:min(540px,94%);padding:4px 0}.copy{display:none}form{width:100%;padding:16px 22px}h2{font-size:22px;margin-bottom:9px}
+@media(max-height:520px) and (min-width:550px){header,footer{padding:10px 0}.layout{width:min(540px,94%);padding:4px 0}.copy{display:none}form{width:100%;padding:16px 22px}h2{font-size:22px;margin-bottom:9px}
 .field{display:inline-block;width:49%}label{margin-top:5px}input,button{height:44px;font-size:14px}button{margin-top:16px}p{margin-top:9px}}
+/*QR_STYLE*/
+.intro{min-width:0;flex:1}
+.intro #joinQr{margin:clamp(23px,4.4vh,44px) 0 0;width:fit-content;max-width:100%}
+.intro #joinQr .qrScan{justify-content:flex-start;gap:20px;padding:13px 20px 13px 13px;background:linear-gradient(112deg,#183339d9,#10272ce0);border-radius:20px;border:1px solid #bcffea26;box-shadow:0 13px 34px #0210163d;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.intro #joinQr .qrScan:hover{border-color:#93ffda7a}
+.intro #joinQr .qrExpand{font-size:13px}
+.intro #joinQr .qrPaper{box-shadow:0 6px 24px #020e1466}
+.intro #joinQr #qrHelp{max-width:24ch;color:#cae2e4}
+.intro #joinQr strong{font-size:19px}
+#joinQr button:focus-visible{outline-offset:6px}
+@media(min-width:791px) and (max-width:985px){
+ .layout{gap:4vw}
+ .intro #joinQr .qrScan{gap:14px}
+ .intro #joinQr strong{font-size:16px}
+}
+@media(max-width:790px){
+ .layout{flex-direction:column;gap:0;align-items:stretch}
+ .intro{order:2;flex:none}
+ .intro #joinQr{margin:18px auto 0;width:100%}
+ .intro #joinQr .qrScan{gap:15px;justify-content:center}
+ .intro #joinQr strong{font-size:16px}
+ .intro #joinQr #qrHelp{max-width:23ch}
+}
+@media(max-width:400px){
+ .intro #joinQr .qrScan{gap:13px;padding:11px 12px}
+ .intro #joinQr strong{font-size:15px}
+ .intro #joinQr{margin-top:14px}
+}
+@media(max-height:745px) and (max-width:790px){
+ header,footer{padding:14px 0}
+ .layout{padding:5px 0}
+ form{padding:18px 19px}
+ h2{margin-bottom:16px;font-size:25px}
+ label{margin:12px 0 7px}
+ button{margin-top:17px}
+ p{margin-top:11px}
+}
+@media(max-height:680px) and (min-width:791px){
+ .layout{padding:12px 0}
+ h1{margin:13px 0}
+ header,footer{padding:18px 0}
+ .intro #joinQr{margin-top:20px}
+}
+@media(max-height:520px) and (min-width:550px){
+ .layout{flex-direction:row;align-items:center;width:min(94%,940px);gap:3vw}
+ form{width:auto;flex:1;min-width:0}
+ .intro{order:0;flex:none;width:clamp(162px,24vw,220px)}
+ .intro #joinQr{margin:0 auto}
+ .intro #joinQr .qrScan{flex-direction:column;gap:10px;text-align:center;padding:9px 5px}
+ .intro #joinQr .qrInfo{align-items:center;gap:4px}
+ .intro #joinQr #qrHelp{max-width:20ch;font-size:12px}
+ .intro #joinQr strong{font-size:15px}
+ label{font-size:12px}
+ #room{letter-spacing:.5px}
+ #room,#nick{padding-inline:9px}
+ header,footer{width:min(94%,940px)}
+ form{padding:13px 15px}
+}
+@media(max-width:355px){
+ .intro #joinQr .qrScan{padding:10px;gap:11px}
+ .intro #joinQr strong{font-size:14px}
+ .intro #joinQr .qrExpand{font-size:12px}
+ .tag{gap:4px}
+ header .logo{gap:6px;font-size:17px}
+}
+@media(max-height:620px) and (max-width:549px){
+ header,footer{padding:10px 0}
+ form{padding:14px 16px}
+ h2{margin-bottom:10px;font-size:22px}
+ label{margin:8px 0 5px}
+ input,#enter{height:44px}
+ #enter,.intro #joinQr{margin-top:11px}
+ p{margin-top:9px}
+}
+@media(max-height:375px) and (min-width:550px){
+ .intro #joinQr #qrHelp{display:none}
+ .intro #joinQr .qrScan{gap:6px}
+ header,footer{padding:6px 0}
+ .layout{padding:3px 0}
+ .intro #joinQr .qrExpand{margin-top:0}
+ #invite h2{font-size:22px;margin-bottom:8px}
+ #invite label{margin:4px 0 6px}
+ #invite #enter{margin-top:11px}
+}
 </style>
 </head>
 <body>
@@ -75,11 +159,14 @@ footer span:last-child{text-align:right}
 <header><div class="logo"><svg viewBox="0 0 44 31" fill="#6af3c9"><path d="M0 28 11 3h7L7 28zm11 0L22 3h7L18 28zm11 0L33 3h8L30 28Z"/></svg><span>Bydgoszcz <i>Drive</i></span></div>
 <div class="tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a7 5 0 0 1 14 0v1M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 4 5v1"/></svg> Online</div></header>
 <div class="layout">
- <section class="copy"><small>Bydgoszcz &nbsp; / &nbsp; Niemcz</small><h1>Jedziemy<br>razem?</h1><div>Spotkajcie się na ulicach miasta albo wystartujcie z pasa 08.</div></section>
+ <div class="intro">
+  <section class="copy"><small>Bydgoszcz &nbsp; / &nbsp; Niemcz</small><h1>Jedziemy<br>razem?</h1><div>Spotkajcie się na ulicach miasta albo wystartujcie z pasa 08.</div></section>
+  <!--JOIN_QR-->
+ </div>
  <form id="invite" autocomplete="off">
   <h2>Dołącz do gry</h2>
   <div class="field"><label for="nick">Twój pseudonim</label><input id="nick" required maxlength="16" placeholder="Np. Kierowca" autocapitalize="words" spellcheck="false"></div>
-  <div class="field"><label for="room">Kod pokoju</label><input id="room" required maxlength="60" placeholder="XXXXX–XXXXX" autocapitalize="characters" spellcheck="false"></div>
+  <div class="field"><label for="room">Kod pokoju</label><input id="room" required maxlength="192" placeholder="XXXXX–XXXXX" autocapitalize="characters" spellcheck="false"></div>
   <p id="notice" role="status"></p>
   <button type="submit" id="enter"><span>Dołącz do gry</span><b id="joinPad" hidden>A</b><svg viewBox="0 0 24 24"><path d="M3 12h17M13 5l7 7-7 7"/></svg></button>
   <progress id="bar" max="1" value="0" hidden></progress>
@@ -87,104 +174,8 @@ footer span:last-child{text-align:right}
  </form>
 </div>
 <footer><span>Prywatny pokój dla maksymalnie 16 osób</span><span>Wymagany WebGL 2</span></footer>
-<script>
-const $id=id=>document.getElementById(id)
-const clean=s=>s.split("#").pop().trim().replace(/[\s–-]/g,"").toUpperCase()
-const room=$id('room'),nick=$id('nick'),button=$id("enter"),notice=$id("notice"),bar=$id("bar")
-function fill(){
- const c=clean(location.hash)
- if(/^[A-HJ-NP-Z2-9]{10}$/.test(c)){room.value=c.slice(0,5)+"–"+c.slice(5);nick.focus()}
-}
-fill();window.onhashchange=fill
-try{nick.value=localStorage.getItem('bd.nick')||""}catch{}
-// A guest opening the full link may use the controller from the landing
-// page. Require a release after focus before accepting the join button.
-if(navigator.getGamepads){
- let armed=false,show=false
- function invitationPad(){
-  if(!button.isConnected)return
-  let pad=null
-  try{
-    if(document.hasFocus()&&!document.hidden)pad=Array.from(navigator.getGamepads()||[]).find(q=>
-     q?.connected&&q.axes?.length>=4&&q.buttons?.length>=16&&(q.mapping==="standard"||(!q.mapping&&/xbox|xinput|045e/i.test(q.id))))
-  }catch{return}
-  const available=!!pad&&!button.disabled&&/^[A-HJ-NP-Z2-9]{10}$/.test(clean(room.value))
-  if(available!==show){
-    show=available
-    $id("joinPad").hidden=!available
-    nick.placeholder=available?"X losuje pseudonim":"Np. Kierowca"
-  }
-  if(available){
-    const confirm=pad.buttons[0].pressed,shuffle=pad.buttons[2].pressed
-    if(armed&&(confirm||shuffle)){
-      if(shuffle||!nick.value.trim())nick.value="Gracz "+(10+Math.floor(Math.random()*90))
-      if(confirm)$id("invite").requestSubmit(button)
-    }
-    armed=!confirm&&!shuffle
-  }else armed=false
-  requestAnimationFrame(invitationPad)
- }
- requestAnimationFrame(invitationPad)
-}
-const SHA=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),x=>x.toString(16).padStart(2,"0")).join("")
-const decompress=bytes=>new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text()
-async function download(code){
- const opts={cache:"no-store",headers:{"X-Brda-Code":code},signal:AbortSignal.timeout(180000)}
- const r=await fetch("/join",opts)
- if(!r.ok)throw Error(r.status===409?"Ten pokój jest pełny.":r.status===404?"Pokój jest już zamknięty lub kod jest niepoprawny.":"Nie udało się połączyć. Sprawdź kod i spróbuj ponownie.")
- const {size,files,entries}=await r.json()
- const bytes=new Uint8Array(size)
- let downloaded=0,offset=0
- const show=()=>{
-  bar.value=downloaded/size
-  button.firstElementChild.textContent="Wczytywanie gry · "+Math.floor(bar.value*100)+"%"
- }
- show()
- await Promise.all(files.map(async({size,sha},i)=>{
-   const start=offset
-   offset+=size
-   const response=await fetch("/pack/"+i,opts)
-   if(!response.ok)throw Error("Przerwano pobieranie gry. Sprawdź, czy pokój nadal jest otwarty.")
-   let pos=start
-   const reader=response.body.getReader()
-   for(;;){
-    const part=await reader.read()
-    if(part.done)break
-    bytes.set(part.value,pos)
-    pos+=part.value.length;downloaded+=part.value.length;show()
-   }
-   if(pos!==start+size||await SHA(bytes.subarray(start,pos))!==sha)throw Error("Niepełne dane gry. Spróbuj jeszcze raz.")
- }))
- const pack=new Map(entries.map(([name,start,len])=>[name,bytes.subarray(start,start+len)]))
- const html=await decompress(pack.get("html")),doc=new DOMParser().parseFromString(html,"text/html")
- const script=await decompress(pack.get("script"))
- pack.delete("script");pack.delete("html")
- return {pack,script,doc}
-}
-$id("invite").onsubmit=async e=>{
- e.preventDefault()
- if(button.disabled)return
- const name=nick.value.normalize("NFC").replace(/[^\p{L}\p{N}_. -]/gu,"").trim(),code=clean(room.value)
- if(!name){notice.textContent="Wpisz pseudonim.";return}
- if(!/^[A-HJ-NP-Z2-9]{10}$/.test(code)){notice.textContent="Wpisz 10 znaków z zaproszenia.";return}
- if(!window.WebGL2RenderingContext||!window.DecompressionStream){notice.textContent="Do gry potrzebujesz nowszej przeglądarki z WebGL 2.";return}
- notice.textContent=""
- room.disabled=nick.disabled=button.disabled=true;bar.hidden=false
- button.firstElementChild.textContent="Łączenie…"
- try{
-  const {pack,script,doc}=await download(code)
-  window.onhashchange=null
-  window.__driveBundle=pack;window.__driveInvite={name,code}
-  history.replaceState(null,"","#"+code)
-  document.head.replaceChildren(...doc.head.childNodes)
-  document.body.replaceWith(doc.body)
-  const app=document.createElement("script")
-  app.textContent=script;document.body.appendChild(app)
- }catch(err){
-  room.disabled=nick.disabled=button.disabled=false;bar.hidden=true
-  button.firstElementChild.textContent="Spróbuj ponownie"
-  notice.textContent=err.message.startsWith("Nie")||err.message.startsWith("Przerwano")||err.message.startsWith("Pokój")||err.message.startsWith("Ten ")?err.message:"Problem z pobieraniem gry. Sprawdź połączenie z internetem."
- }
-}
-</script>
+<!--
+/*QR_LICENSE*/
+-->
+<script>/*INVITATION*/</script>
 </body></html>

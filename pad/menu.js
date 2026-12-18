@@ -53,6 +53,10 @@ export function navigation(state,{map,press,mode,toast}){
  }
  function panel(which,now,dt){
   const online=which==="online",root=online?$("mp"):$("sheet")
+  if(online&&$("qrZoom")?.open){
+   if(tap(A)||tap(B)||tap(MENU))$("qrExit").click()
+   return
+  }
   const dir=cross(now)
   const first=online?shown($("mpCopy"))?"mpCopy":shown($("mpCreate"))?"mpCreate":shown($("mpCancel"))?"mpCancel":shown($("mpBack"))?"mpBack":"mpClose":"resume"
   if(!chosen||!shown(chosen)||first!==fallback)focus($(first))
@@ -88,7 +92,11 @@ export function navigation(state,{map,press,mode,toast}){
   }
   if(Math.abs(state.signals.v)>.08)root.scrollTop+=state.signals.v*dt*510
   if(dir){
-   if(horizontal(dir)&&chosen.tagName==="SELECT"){
+   if(online&&dir===RIGHT&&chosen.id==="mpCopy"&&shown($("qrShow"))){
+    focus($("qrShow"))
+   }else if(online&&dir===LEFT&&chosen.id==="qrShow"&&shown($("mpCopy"))){
+    focus($("mpCopy"))
+   }else if(horizontal(dir)&&chosen.tagName==="SELECT"){
     chosen.selectedIndex=(chosen.selectedIndex+axis(dir)+chosen.options.length)%chosen.options.length
     chosen.dispatchEvent(new Event("change",{bubbles:true}))
    }else{

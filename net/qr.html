@@ -1,0 +1,19 @@
+<div id="joinQr" role="region" aria-label="Zaproszenie na telefon" hidden>
+ <button type="button" class="qrScan" id="qrShow" aria-haspopup="dialog" aria-controls="qrZoom" aria-label="Powiększ kod QR do gry na telefonie" aria-describedby="qrHelp">
+  <svg class="qrPaper" aria-hidden="true" shape-rendering="crispEdges"><path/></svg>
+  <span class="qrInfo">
+   <strong>Dołącz na telefonie</strong>
+   <span id="qrHelp"></span>
+   <span class="qrExpand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>Powiększ kod</span>
+  </span>
+ </button>
+ <dialog id="qrZoom" aria-labelledby="qrModalTitle" aria-describedby="qrHint">
+  <div class="qrHeading">
+   <span id="qrModalTitle">Dołącz na telefonie</span>
+   <button id="qrExit" type="button" aria-label="Zamknij kod QR" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
+  </div>
+  <svg class="qrPaper" role="img" aria-label="Kod QR z linkiem do gry" shape-rendering="crispEdges"><path/></svg>
+  <strong id="qrRoom" hidden></strong>
+  <div id="qrHint"></div>
+ </dialog>
+</div>

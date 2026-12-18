@@ -11,7 +11,7 @@
 #mp{--mint:#73f2ce;--dim:#a4b8c2;--edge:#dbf3ff26;position:fixed;inset:0;max-height:calc(100dvh - 28px);width:min(466px,calc(100vw - 26px));max-width:unset;padding:0;overflow:auto;background:linear-gradient(143deg,#13232c,#0c161e 83%);color:#f5fbff;border:1px solid #f1f8ff30;border-radius:23px;box-shadow:0 36px 106px #01081180;margin:auto;overscroll-behavior:contain}
 #mp::backdrop{background:#06101872;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .mpHead{position:relative;padding:23px 25px 20px;isolation:isolate;overflow:hidden;background:linear-gradient(118deg,#142932,#173039);border-bottom:1px solid #fff1}
-#mp .mpArt{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+#mp .mpArt{position:absolute;inset:0;width:100%;height:100%;z-index:-1;mask-image:linear-gradient(to right,transparent,#000 64%)}
 .mpKicker{font-size:10px;font-weight:740;text-transform:uppercase;letter-spacing:1.55px;display:flex;align-items:center;gap:8px;color:var(--mint)}
 .mpKicker svg{width:17px;height:17px}
 .mpKicker i{height:3px;width:3px;background:var(--mint);border-radius:50%}
@@ -101,7 +101,7 @@
  #mpSub{font-size:12px;max-width:83%}
  .mpInner{padding:17px}
  #mp input,#mp #mpCode{font-size:16px}
- #mp .mpArt{transform:translateX(7%)}
+ #mp .mpArt{transform:translateX(7%);mask-image:linear-gradient(to right,transparent 40%,#000 82%)}
  #mpCopyCode b{font-size:17px;letter-spacing:.5px}
  #mp #mpCopy{padding:0 10px;gap:6px}
  .mpShare{padding:11px 8px}
@@ -212,3 +212,72 @@
  #mp .mpPerson button{padding:5px 7px}
 }
 
+/* Keep the room list independently scrollable next to a stable QR. */
+.mpContent{min-width:0}
+#mp:has(#mpRoom:not([hidden])) .mpContent{display:flex;flex-direction:column;min-height:0}
+#mp:has(#joinQr:not([hidden])) .mpInner{display:flex}
+#mp #joinQr{display:flex;flex:none;align-items:center;justify-content:center}
+#mp #joinQr .qrExpand{font-size:12px}
+#mp #joinQr #qrHelp{font-size:12.5px}
+@media(min-width:710px){
+ #mp:has(#joinQr:not([hidden])){width:min(710px,calc(100vw - 28px))}
+ #mp:has(#joinQr:not([hidden])) .mpArt{left:auto;width:480px}
+ #mp:has(#joinQr:not([hidden])) .mpInner{flex-direction:row;gap:26px}
+ #mp .mpContent{flex:1}
+ #mp #joinQr{width:218px;border-left:1px solid var(--qr-edge);padding-left:24px}
+ #mp #joinQr .qrScan{flex-direction:column;text-align:center;gap:16px}
+ #mp #joinQr .qrScan .qrPaper{width:180px}
+ #mp #joinQr .qrInfo{align-items:center}
+}
+@media(max-width:709px){
+ #mp:has(#joinQr:not([hidden])) .mpInner{flex-direction:column;gap:17px}
+ #mp #joinQr{padding-top:16px;border-top:1px solid var(--qr-edge)}
+ /* The QR and the copy controls share the top row on small screens. */
+ #mp:has(#mpRoom:not([hidden])) .mpInner:has(#joinQr:not([hidden])){
+  display:grid;grid-template-columns:1fr;grid-template-rows:minmax(0,1fr);gap:0
+ }
+ #mp:has(#mpRoom:not([hidden])) .mpContent{grid-area:1/1}
+ #mp:has(#mpRoom:not([hidden])) #joinQr{
+  grid-area:1/1;align-self:start;justify-self:end;z-index:1;
+  width:135px;margin:10px 11px 0 0;padding:0;border:0
+ }
+ #mp:has(#mpRoom:not([hidden])) #joinQr .qrScan{flex-direction:column;gap:4px}
+ #mp:has(#mpRoom:not([hidden])) #joinQr :is(.qrInfo strong,#qrHelp){display:none}
+ #mp:has(#joinQr:not([hidden])) .mpShare{
+  display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:17px;
+  min-height:184px;padding:12px 0 12px clamp(8px,calc(15vw - 45px),22px)
+ }
+ #mp:has(#joinQr:not([hidden])) #mpCopyCode{gap:9px;padding-left:1px}
+ #mp:has(#joinQr:not([hidden])) #mpCopy{height:40px}
+ #mp #joinQr .qrInfo{gap:4px}
+ #mp #joinQr .qrInfo strong{font-size:15px}
+}
+@media(max-width:709px) and (max-height:740px){
+ #mp:has(#joinQr:not([hidden])) .mpInner{gap:10px}
+ #mp #joinQr{padding-top:10px}
+
+}
+@media(max-width:375px){
+ #mp #mpCode{letter-spacing:.5px;padding:0 9px}
+ #mp #joinQr .qrScan{gap:11px}
+ #mp #joinQr #qrHelp{font-size:12px}
+ #mp #joinQr strong{font-size:14px}
+ #mp #mpJoin{gap:4px;padding:0 10px}
+}
+@media(max-width:355px){
+ #mp:has(#joinQr:not([hidden])) #mpCopyCode b{font-size:14px;letter-spacing:0}
+ #mp:has(#mpRoom:not([hidden])) #joinQr{margin-right:8px}
+}
+@media(max-height:610px) and (max-width:709px){
+ #mp:has(#joinQr:not([hidden])) .mpSep{margin:11px 0}
+ #mp:has(#joinQr:not([hidden])) .mpName{margin:5px 0 8px}
+ #mp:has(#joinQr:not([hidden])) .mpHead{padding:10px 14px}
+ #mp:has(#joinQr:not([hidden])) .mpInner{padding-block:11px}
+ #mp:has(#joinQr:not([hidden])) #mpForm :is(input,#mpJoin,#mpCreate){height:43px}
+ #mp:has(#joinQr:not([hidden])) #mpDice{top:3px}
+ #mp:has(#joinQr:not([hidden])) .mpNote{font-size:11.5px}
+}
+@media(max-height:500px){
+ #mp:has(#joinQr:not([hidden])) .mpInner{gap:13px}
+ #mp #joinQr .qrScan .qrPaper{width:135px}
+}

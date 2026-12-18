@@ -1,0 +1,36 @@
+/* The invitation page and the in-game room use the same scan target. */
+#joinQr{--qr-accent:#73f2ce;--qr-edge:#d6eeff24;min-width:0}
+#joinQr [hidden],#joinQr[hidden],#qrZoom:not([open]){display:none!important}
+#joinQr button{border:0;margin:0;padding:0;cursor:pointer;touch-action:manipulation;transition:background .15s,box-shadow .15s;transform:none}
+#joinQr button:focus-visible{outline:2px solid var(--qr-accent);outline-offset:3px}
+#joinQr .qrScan{width:100%;height:auto;display:flex;align-items:center;justify-content:center;gap:18px;text-align:left;white-space:normal;background:transparent;color:#f6fcff;border-radius:13px;font:inherit}
+#joinQr .qrPaper{display:block;width:135px;height:auto;aspect-ratio:1;flex:none;border-radius:10px;background:#fff;fill:#06141a;stroke:none;forced-color-adjust:none}
+#joinQr .qrInfo{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:7px;line-height:1.28}
+#joinQr strong{font-size:17px;font-weight:690;letter-spacing:-.4px}
+#joinQr #qrHelp{max-width:23ch;color:#b9cdd5;font-size:13px;line-height:1.48;font-weight:470;letter-spacing:0}
+#joinQr .qrExpand{color:var(--qr-accent);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:13px;font-weight:640;margin-top:3px}
+#joinQr button:hover .qrExpand{text-decoration:underline;text-underline-offset:3px}
+#joinQr .qrExpand svg,#joinQr #qrExit svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;width:18px;height:18px}
+#qrZoom{position:fixed;inset:0;box-sizing:border-box;margin:auto;padding:20px 24px 23px;width:min(458px,calc(100vw - 26px),calc(100dvh - 163px));min-width:min(260px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 22px);border:1px solid #e8fffe38;border-radius:22px;color:#f8feff;background:linear-gradient(145deg,#142c34,#0c1920 75%);box-shadow:0 24px 76px #0007;text-align:center;overscroll-behavior:contain}
+#qrZoom::backdrop{background:#020a10bf;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#qrZoom .qrHeading{display:flex;align-items:center;gap:6px;justify-content:space-between;font-size:clamp(17px,4vw,21px);line-height:1.2;font-weight:720;letter-spacing:-.5px;margin-bottom:16px;text-align:left}
+#joinQr #qrExit{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:11px;background:#ffffff10;color:#e4fffa}
+#joinQr #qrExit:hover{background:#ffffff24}
+#joinQr #qrZoom .qrPaper{width:100%;border-radius:14px}
+#joinQr #qrRoom{display:block;color:var(--qr-accent);font:730 21px/1.26 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:1.8px;margin:17px 0 -3px}
+#qrHint{color:#c6dade;font-size:14px;line-height:1.44;margin:12px auto 0}
+@media(max-height:520px) and (min-width:540px){
+ #joinQr #qrZoom[open]{display:grid;width:min(580px,94vw);padding:16px;grid-template-columns:min(285px,calc(100dvh - 70px)) 1fr;grid-template-rows:auto 1fr auto;column-gap:18px}
+ #qrZoom .qrHeading{grid-column:2;font-size:17px;margin:0}
+ #joinQr #qrZoom .qrPaper{grid-column:1;grid-row:1/4;align-self:center}
+ #joinQr #qrRoom{align-self:end;margin:0 0 12px}
+ #qrHint{align-self:start;margin:0 0 16px}
+}
+@media(max-width:476px){
+ #joinQr .qrScan{gap:14px}
+ #joinQr strong{font-size:15px}
+ #joinQr #qrHelp{font-size:12px;line-height:1.4}
+ #joinQr .qrInfo{gap:5px}
+ #joinQr .qrExpand{font-size:12px;gap:4px}
+ #joinQr #qrZoom{padding:15px}
+}

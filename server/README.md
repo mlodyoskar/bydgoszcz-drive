@@ -1,6 +1,12 @@
 # Serwer Bydgoszcz Drive
 
-Do gry we własnym pokoju wystarczy skonfigurowany plik **Bydgoszcz-Drive.html**. Wciśnij **O**, wybierz **Utwórz pokój**, potem **Kopiuj link**. Wyślij tylko link. Goście uruchamiają grę z zaproszenia i nie muszą instalować Node.js.
+Do gry we własnym pokoju wystarczy skonfigurowany plik **Bydgoszcz-Drive.html**. Wciśnij **O**, wybierz **Utwórz pokój** i pokaż znajomym kod QR lub wyślij zaproszenie przyciskiem **Kopiuj link**. Goście uruchamiają grę z zaproszenia i nie muszą instalować Node.js.
+
+### Dołączanie telefonem
+
+Panel gry i strona zaproszenia generują QR lokalnie. Zakodowany link zawiera adres serwera i poprawny dziesięcioznakowy kod pokoju po znaku `#`. Pusty formularz generuje link do strony wejściowej. Wklejony adres zewnętrzny nie zmienia docelowego serwera. Na telefonie otwórz link aparatem, wpisz pseudonim i wybierz **Dołącz do gry**. Użyj publicznej konfiguracji HTTPS, ponieważ `127.0.0.1` wskazuje na urządzenie, które otwiera stronę.
+
+Polecenie `npm run test:qr` sprawdza zaproszenia w Chrome. Wariant `WEBKIT=1 npm run test:qr` wymaga WebKit dla bieżącej wersji Playwright. Test renderuje stronę bez dostępu do serwera i odczytuje zrzuty ekranu niezależnym dekoderem. Obejmuje wpisanie kodu, wklejenie adresu, zmianę fragmentu URL i powiększenie na dziewięciu rozmiarach ekranu.
 
 ## Ponowna kompilacja prywatnej kopii
 

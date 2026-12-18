@@ -1,6 +1,6 @@
 {
   "name": "bydgoszcz-drive",
-  "version": "3.5.0",
+  "version": "3.5.1",
   "private": true,
   "type": "module",
   "description": "Lokalna gra 3D po Bydgoszczy i Niemczu. Pieszo, za kierownicą, na wodzie i w powietrzu.",
@@ -18,14 +18,17 @@
     "test:people": "node pedestriancheck.mjs && node gaitcheck.mjs && node people/awareness.test.mjs",
     "test:pad": "node pad/check.mjs",
     "test:pad:browser": "node pad/browser.cjs",
-    "test:foot": "npm run test:pad && node server/footcheck.mjs && node foot/check.mjs && node doorcheck.mjs && node aircraftcheck.mjs && node skydive/check.js && node skydive/exitcheck.js && node jetpack/check.mjs && node sokolCheck.mjs && node sokol/modelcheck.mjs && node rivercheck.mjs && node people/avatarcheck.mjs"
+    "test:foot": "npm run test:pad && node server/footcheck.mjs && node foot/check.mjs && node doorcheck.mjs && node aircraftcheck.mjs && node skydive/check.js && node skydive/exitcheck.js && node jetpack/check.mjs && node sokolCheck.mjs && node sokol/modelcheck.mjs && node rivercheck.mjs && node people/avatarcheck.mjs",
+    "test:qr": "node net/qrcheck.cjs"
   },
   "dependencies": {
     "earcut": "3.2.5",
     "esbuild": "0.28.2",
-    "three": "0.180.0"
+    "three": "0.180.0",
+    "uqr": "0.1.3"
   },
   "devDependencies": {
+    "jsqr": "1.4.0",
     "playwright-core": "1.66.0",
     "sharp": "^0.35.6"
   }

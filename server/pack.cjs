@@ -29,6 +29,18 @@ function network(web=false){
  return {__BRDA_ORIGIN__:JSON.stringify(web?"":process.env.BRDA_ORIGIN||config.origin||""),
   __BRDA_CREATE__:JSON.stringify(web?"":config.key||"")}
 }
+function addQR(markup){
+ return markup
+  .replace("<!--JOIN_QR-->",()=>fs.readFileSync("net/qr.html","utf8"))
+  .replace("/*QR_STYLE*/",()=>fs.readFileSync("net/qr.css","utf8"))
+}
+function invitationPage(size){
+ const boot=require("esbuild").buildSync({entryPoints:["server/invite.js"],bundle:true,format:"iife",target:"es2021",minify:true,write:false}).outputFiles[0].text
+ return addQR(fs.readFileSync("server/invite.html","utf8"))
+  .replace("{{GAME_MB}}",Math.round(size/1e6))
+  .replace("/*INVITATION*/",()=>boot.replace(/<\/script/gi,"<\\/script"))
+  .replace("/*QR_LICENSE*/",()=>fs.readFileSync("node_modules/uqr/LICENSE","utf8"))
+}
 const sha=b=>crypto.createHash("sha256").update(b).digest("hex")
 function packGuest(markup,script,packs){
  if(!config.key)throw Error("Initialize multiplayer first with node server/pack.cjs URL")
@@ -52,7 +64,8 @@ function packGuest(markup,script,packs){
   files.push({size:block.length,sha:sha(block)})
  }
  fs.writeFileSync(dir+"/bundle.json",JSON.stringify({files,entries,size:cursor}))
- const invite=fs.readFileSync("server/invite.html","utf8").replace("{{GAME_MB}}",Math.round(cursor/1e6))
+ const invite=invitationPage(cursor)
+ if(invite.includes(config.key))throw Error("Private key in invitation page")
  fs.writeFileSync(dir+"/invite.html",invite)
  const hostname=new URL(config.origin).hostname,name=hostname.endsWith(".workers.dev")?hostname.split(".")[0]:"brda-drive"
  const profile=JSON.parse(fs.readFileSync("server/wrangler.template.json"))
@@ -61,4 +74,4 @@ function packGuest(markup,script,packs){
  fs.writeFileSync("reports/wrangler.json",JSON.stringify(profile,null,2))
  console.log("Portal packaged",cursor,"bytes in",files.length,"chunks")
 }
-module.exports={network,packGuest}
+module.exports={network,packGuest,addQR,invitationPage}

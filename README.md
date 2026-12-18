@@ -1,13 +1,17 @@
-# Bydgoszcz Drive 3.5
+# Bydgoszcz Drive 3.5.1
 
 ## Gra ze znajomymi
 
-1. Otwórz prywatny plik **Bydgoszcz-Drive.html** w aktualnej przeglądarce z WebGL 2 i akceleracją grafiki. Użyj wydania 3.5. Jeśli karta gry była już otwarta, odśwież ją przed utworzeniem pokoju.
-2. Naciśnij **O**, wpisz pseudonim i wybierz **Utwórz pokój → Kopiuj link**. Wyślij znajomym link z gry. Plik gospodarza zawiera prywatne uprawnienie do zakładania pokoi. Zachowaj go dla siebie.
-3. Znajomi otwierają link, wpisują pseudonim i wybierają **Dołącz do gry**. Z zaproszenia można też dołączyć padem. Goście pobierają zasoby bezpośrednio z serwera. Pokój mieści gospodarza i do 15 gości.
+1. Otwórz prywatny plik **Bydgoszcz-Drive.html** w aktualnej przeglądarce z WebGL 2 i akceleracją grafiki. Użyj wydania 3.5.1. Jeśli karta gry była już otwarta, odśwież ją przed utworzeniem pokoju.
+2. Naciśnij **O**, wpisz pseudonim i wybierz **Utwórz pokój**. Pokaż znajomym kod QR widoczny przy kodzie pokoju lub wyślij zaproszenie przez **Kopiuj link**. Plik gospodarza zawiera prywatne uprawnienie do zakładania pokoi. Zachowaj go dla siebie.
+3. Znajomi skanują kod aparatem telefonu, otwierają link, wpisują pseudonim i wybierają **Dołącz do gry**. Numer pokoju jest już uzupełniony. Z zaproszenia można też dołączyć padem. Goście pobierają zasoby bezpośrednio z serwera. Pokój mieści gospodarza i do 15 gości.
 4. Wybierz **Wróć do gry**. Spotkajcie się na mapie, zagrajcie w sprint na pasie 08 albo spróbujcie trasy pieszo i jetpackiem. **Enter** otwiera czat. **O** przywraca panel pokoju.
 
-Plik **Bydgoszcz-Drive-Pieszo.html** to samodzielna wersja całej gry z trybem dwóch lokalnych okien. Działa bez połączenia z internetem. Ten sam wariant tworzy polecenie `npm run build` w katalogu źródeł. Aby zbudować wersję internetową, skorzystaj z [instrukcji serwera](server/README.md).
+Kliknij **Powiększ kod**, jeśli znajomi skanują z daleka. Klawisz **Esc** zamyka powiększenie. W panelu pokoju na padzie Xbox naciśnij strzałkę w prawo z przycisku **Kopiuj link**, a następnie **A**. **B** zamyka powiększenie. Skrót `Bydgoszcz-Drive.html#online` otwiera od razu panel gry online.
+
+Na stronie **Dołącz do gry** oraz przed założeniem pokoju kod QR otwiera formularz. Po wpisaniu poprawnego kodu lub wklejeniu zaproszenia grafika zmienia się automatycznie. Telefon dostaje adres gry i kod pokoju, a każdy gracz wybiera własny pseudonim. Do odczytu wystarczy aparat telefonu. Przeglądarka gry nie potrzebuje dostępu do kamery.
+
+Plik **Bydgoszcz-Drive-Pieszo.html** to samodzielna wersja całej gry z trybem dwóch lokalnych okien. Działa bez połączenia z internetem. Pokój lokalny łączy okna tej samej przeglądarki, dlatego kod QR jest dostępny wyłącznie w wersji online. Ten sam wariant tworzy polecenie `npm run build` w katalogu źródeł. Aby zbudować wersję internetową, skorzystaj z [instrukcji serwera](server/README.md).
 
 ## Sokół nad Brdą
 

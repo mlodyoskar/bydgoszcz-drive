@@ -37,16 +37,17 @@ async function build(){
    MP_SUB:['Do 16 graczy w tej samej przeglądarce','Prywatny pokój dla maksymalnie 16 osób'],
    MP_SEP:['lub dołącz z drugiego okna','lub dołącz do znajomych'],
    MP_CODE:['Kod lokalnego pokoju','Kod pokoju lub link'],
-   MP_NOTE:['Gra działa lokalnie. Otwórz drugie okno z menu pokoju i zostaw otwarte okno gospodarza.','Znajomi w pokoju widzą Twój pseudonim i położenie na mapie. W grze solo połączenie z serwerem jest wyłączone.'],
+   MP_NOTE:['Gra działa lokalnie. Otwórz drugie okno z menu pokoju i zostaw otwarte okno gospodarza.','W pokoju inni widzą Twój pseudonim i pozycję. Solo grasz bez połączenia z serwerem.'],
    MP_ACTION:['Drugie okno','Kopiuj link'],MP_HINT:['Drugie okno na tym komputerze','Kopiuj link z zaproszeniem'],
-   MP_COPY:['Wybierz „Drugie okno”, aby zagrać na tym komputerze. Pokój działa do zamknięcia okna gospodarza.','Wyślij link tylko znajomym. Otworzy grę w przeglądarce bez instalacji.']
+   MP_COPY:['Wybierz „Drugie okno”, aby zagrać na tym komputerze. Pokój działa do zamknięcia okna gospodarza.','Udostępniaj link i kod QR tylko znajomym.']
  }
- const template=fs.readFileSync('index.html','utf8')
+ let template=fs.readFileSync('index.html','utf8')
   .replace('/*PAD*/',()=>fs.readFileSync('pad/panel.html','utf8'))
   .replace('/*ONLINE*/',()=>fs.readFileSync('net/panel.html','utf8'))
   .replace(/{{(MP_\w+)}}/g,(_,key)=>lang[key][Number(portal)])
-  .replace('/*CSS*/',()=>fs.readFileSync('style.css','utf8')+'\n'+fs.readFileSync('net/panel.css','utf8')+'\n'+fs.readFileSync('pad/guide.css','utf8'))
-  .replace('/*LICENSE*/',()=>['three','earcut'].map(m=>fs.readFileSync('node_modules/'+m+'/LICENSE','utf8')).join('\n'))
+  .replace('/*CSS*/',()=>fs.readFileSync('style.css','utf8')+'\n'+fs.readFileSync('net/panel.css','utf8')+'\n'+fs.readFileSync('pad/guide.css','utf8')+'\n/*QR_STYLE*/')
+  .replace('/*LICENSE*/',()=>['three','earcut',...(portal?['uqr']:[])].map(m=>fs.readFileSync('node_modules/'+m+'/LICENSE','utf8')).join('\n'))
+ template=portal?server.addQR(template):template.replace('<!--JOIN_QR-->','').replace('/*QR_STYLE*/','')
  if(portal){
    const markup=template.replace('<script>/*SCRIPT*/</script>','').replace('/*PAYLOAD*/',()=>payload(true))
    server.packGuest(markup,compile(true),packed)

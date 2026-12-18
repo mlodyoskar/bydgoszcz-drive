@@ -202,6 +202,8 @@ export function onlineDrive(context){
  if(window.__driveInvite){
   const v=window.__driveInvite;delete window.__driveInvite
   requestAnimationFrame(()=>panel.invite(v))
+ }else if(!__BRDA_LOCAL__&&code==="online"){
+  requestAnimationFrame(panel.open)
  }else if(validCode(code)){
   requestAnimationFrame(()=>panel.invite({code,name:"Gracz "+(10+Math.floor(Math.random()*90))}))
  }
