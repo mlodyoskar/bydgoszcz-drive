@@ -1,6 +1,7 @@
 import * as T from "three"
 import {buildBody} from "./model.js"
 import {paint,rig} from "./frame.js"
+import {vortices} from "./vortices.js"
 import {stream} from "./stream.js"
 
 const shapeCache=new Map()
@@ -45,7 +46,7 @@ export function createSuit(scene,{remote=false,env=null}={}){
  const skeleton=new T.Skeleton(Object.values(bones))
  mesh.bind(skeleton)
  const nozzles=[-1,1].map(side=>({side,origin:vec(),direction:vec(),axis:vec(),tip:vec()}))
- const vapor=stream(root,remote)
+ const vapor=stream(root,remote),wake=vortices(root,remote)
  const inv=new T.Matrix4(),local=new T.Matrix4()
  let time=0,disposed=false
  function update(s,dt=0){
@@ -63,25 +64,25 @@ export function createSuit(scene,{remote=false,env=null}={}){
   const {pelvis,chest,helmet}=bones
   pelvis.position.set(0,.018*Math.sin(time*2.7)*(1-gliding),0)
   pelvis.rotation.set(-pitch,bank*gliding,-bank*(1-gliding),"ZXY")
-  chest.rotation.x=.114*gliding+idle
-  helmet.position.y=.407+.064*lock
-  helmet.rotation.set(.052+.94*gliding-.27*lock,-bank*.27,-bank*.128)
+  chest.rotation.x=.207*gliding+idle
+  helmet.position.y=.407+.018*lock
+  helmet.rotation.set(.061+1.031*gliding-.24*lock,-bank*.095,-bank*.167)
   for(const n of nozzles){
    const h=n.side,osc=Math.sin(time*2.29+h*1.6)*(1-gliding)
    const arm=bones["arm"+h]
-   arm.position.x=h*(.232+.076*lock)
+   arm.position.x=h*(.232+.021*lock)
    arm.rotation.set(-.159-.12*gliding-.25*lock+bank*h*.099+osc*.064,h*.143,
-    h*(.234+.11*lock-.064*gliding+.031*osc+.113*boost)+bank*.098)
+    h*(.214+.075*lock-.09*gliding+.031*osc+.075*boost)+bank*.066)
    bones["elbow"+h].rotation.set(.398-.241*gliding+.107*lock,h*.115,h*.065)
    bones["hand"+h].rotation.set(-.129,h*(.18+.16*boost),-h*.102)
    bones["thigh"+h].rotation.set(.16-.215*gliding+h*.123*(1-gliding)+osc*.052,
     h*.018,h*(.061-.035*gliding)+bank*.067)
    bones["knee"+h].rotation.x=-.21+.199*gliding-.15*(1-h)*(1-gliding)+h*.017*osc
-   bones["boot"+h].rotation.x=-.134-.899*gliding
+   bones["boot"+h].rotation.x=-.066-1.153*gliding
    bones["foil"+h].rotation.set(.052+.083*bank*h,0,-h*(1-span)*.902)
    bones["wing"+h].rotation.set(.089+bank*h*.281,-h*(.25+.22*(1-span)),
       -h*(1-span)*1.79+.134*bank)
-   bones["jet"+h].rotation.set(-.105-.012*boost,0,h*.039+.205*bank*(1-gliding))
+   bones["jet"+h].rotation.set(-.083-.162*gliding-.03*boost,0,h*.039+.205*bank*(1-gliding))
   }
   root.updateMatrixWorld(true)
   inv.copy(root.matrixWorld).invert()
@@ -92,14 +93,15 @@ export function createSuit(scene,{remote=false,env=null}={}){
    n.origin.copy(n.tip).applyMatrix4(root.matrixWorld)
    n.direction.copy(n.axis).transformDirection(root.matrixWorld)
   }
-  vapor.update(nozzles,time,thrust,boost,stage,dt,s)
+  vapor.update(nozzles,time,thrust,boost,stage)
+  wake.update(bones,inv,s,dt,span)
  }
- function hide(){root.visible=false;time=0;vapor.reset()}
+ function hide(){root.visible=false;time=0;vapor.reset();wake.reset()}
  function dispose(){
   if(disposed)return
   hide();disposed=true
   root.removeFromParent()
-  vapor.dispose()
+  vapor.dispose();wake.dispose()
   mesh.material.dispose()
   skeleton.dispose()
   freeShape(remote)
