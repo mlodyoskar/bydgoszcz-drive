@@ -168,6 +168,7 @@ export function materials(env,d) {
    shaderMat.map.needsUpdate=true
    shaderMat.map.colorSpace=T.SRGBColorSpace
    shaderMat.map.anisotropy=4
+   shaderMat.defines={SPRAY_BATCH:branch?1:0}
    shaderMat.onBeforeCompile=shader=>{
      shader.uniforms.wind=wind
      shader.uniforms.rotorDraft=rotorDraft
@@ -205,16 +206,40 @@ export function materials(env,d) {
      shader.fragmentShader="varying vec3 worldPos;uniform vec3 focus;\n"+shader.fragmentShader
      shader.fragmentShader=shader.fragmentShader.replace("#include <normal_fragment_begin>",`
        #include <normal_fragment_begin>
-       normal=normalize(normal*.21+(viewMatrix*vec4(normalize(vec3(.08,.89,-.04)),0.)).xyz);
+       // Rounded foliage volumes retain indirect skylight even when an
+       // individual shoot happens to be edge-on to the sun.
+       vec3 skyUp=mat3(viewMatrix)*vec3(.0,1.,.0);
+       vec3 faceLight=normal*.16;
+       normal=normalize(faceLight+skyUp+.41*leafEye);
        `).replace("#include <map_fragment>",`
        #include <map_fragment>
        vec3 cameraToTarget=focus-cameraPosition;
        vec3 rel=worldPos-cameraPosition;
        float g=clamp(dot(rel,cameraToTarget)/max(.001,dot(cameraToTarget,cameraToTarget)),0.,1.);
        if(length(cameraToTarget)<18.&&g<.982&&length(rel-cameraToTarget*g)<1.17)discard;
+       // A profile compressed to a few pixels is not an opaque needle.
+       // Fade grazing coverage only at close range. The overlapping
+       // shoots preserve the silhouette over camera movement.
+       vec3 leafEye=normalize(vViewPosition);
+       float viewAngle=abs(dot(normalize(vNormal),leafEye));
+       float rangeFade=smoothstep(3.,21.,length(rel));
+       float grazing=smoothstep(.04,.319,viewAngle+rangeFade*.197);
+       diffuseColor.a*=mix(.127,1.,grazing);
        float luma=dot(diffuseColor.rgb,vec3(.28,.62,.1));
-       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(luma),.216)*vec3(.84,.84,.91);
-       diffuseColor.rgb*=.79+.31*smoothstep(.02,.85,vMapUv.y);
+       float green=smoothstep(.0,.11,diffuseColor.g-diffuseColor.b);
+       float localHeight=vMapUv.y;
+       #if SPRAY_BATCH==1
+         localHeight=fract(vMapUv.y*2.);
+       #endif
+       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(luma),.161)
+           *vec3(.996,.935,.987)*(.674+.572*smoothstep(.015,.893,localHeight));
+       #if NUM_DIR_LIGHTS > 0
+         // Thin leaves transmit a fraction of the incoming sunlight.
+         // Keep that term tied to the active sun for rain and twilight.
+         float transmission=smoothstep(-.32,.951,-dot(leafEye,directionalLights[0].direction));
+         totalEmissiveRadiance+=directionalLights[0].color*diffuseColor.rgb
+            *mix(.009,.099,transmission)*mix(.45,1.,green)*vec3(1.05,1.,.78);
+       #endif
        `)
    }
    return shaderMat
