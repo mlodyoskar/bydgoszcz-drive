@@ -122,7 +122,7 @@ function facade(f, shade, plants) {
   for (const span of balconies)
     for (let k = f.base ? 0 : 1; k < n; k++) {
       const y = bottom + k * step
-      balcony(f, plants, span, y, y + step, k, n)
+      balcony(f, plants, span, y, y + step, k, n, shade)
       if (f.detail && span.divider && s.modern) {
         f.side(span.start, y + 0.056, y + 2.013, -0.012, span.depth - 0.101, 0xb0aaa2)
         f.flat(span.start - 0.022, span.start + 0.022, y + 0.054, y + 2.028, span.depth - 0.098, s.iron)

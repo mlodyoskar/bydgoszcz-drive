@@ -1,9 +1,9 @@
+import { soffit, privacy, geraniums } from './gorzFlatsRelief.js'
 import { estateAwning } from './gorzFlatsEstate.js'
 import { balconyLife } from './fenestraDomestic.js'
 import { bush } from './wood.js'
 import { cedarCorner } from './gorzFlatsCorner.js'
 import { darken } from './fenestraForm.js'
-import { planter } from './fenestraRelief.js'
 import { clamp } from './util.js'
 const covers = [0x8c433c, 0x535f41, 0xb7b2a1, 0x7d695b, 0x415944, 0x856c44, 0x928879, 0x755249, 0x4c5858]
 const flowers = [0xc75c54, 0xc3b36a, 0xe9ddd5, 0xb53652, 0xab312b]
@@ -29,8 +29,12 @@ function slant(f, a, e, y, Y, d, w, m) {
 function furniture(f, plants, l, r, y, d, seed) {
   const x = l + 0.58,
     s = f.s
-  if (seed % 8 === 1 && r - l > 1.3) {
-    planter(f, x, y + 0.884, d + 0.147, 0.686, flowers[seed % flowers.length])
+  if ((seed % 8 === 1 || seed % 9 === 6) && r - l > 1.3) {
+    const count = r - l > 2.92 && seed % 3 === 0 ? 2 : 1
+    for (let i = 0; i < count; i++) {
+      const u = (seed % 2 ? l + 0.58 : r - 0.58) + (seed % 2 ? i : -i) * 0.81
+      geraniums(f, plants, u, y, d, seed + i, flowers[seed % flowers.length])
+    }
   } else if (seed % 7 === 0 && d > 1.15 && r - l > 1.37 && plants) {
     const u = r - 0.42,
       v = d - 0.364
@@ -55,7 +59,7 @@ function furniture(f, plants, l, r, y, d, seed) {
     f.flat(l + 0.601, l + 0.73, y + 0.473, y + 0.561, 0.462, 0x3e6081)
   }
 }
-export function balcony(f, plants, span, bottom, top, level, count) {
+export function balcony(f, plants, span, bottom, top, level, count, shade) {
   const s = f.s,
     seed = (f.b.index * 41 + f.face * 31 + level * 13 + Math.floor(span.start * 17)) % 1723
   if (f.b.index === 36528 && (f.face === 2 || (f.face === 3 && span.index === 0))) {
@@ -80,10 +84,11 @@ export function balcony(f, plants, span, bottom, top, level, count) {
   const canopy = theme === 'box' && (level + span.index) % 2 === 1
   const opaque = theme === 'wood' && level > 0 && level < count - 1 && (s.site !== 'timber' || f.face === 0)
   const boxed = s.estate ? s.estate.style === 'box' : s.panel && w > 2.98 && theme !== 'iron'
-  const under = s.site === 'gerson' ? 0xc59b53 : darken(light, 0.67)
+  const under = s.site === 'gerson' ? 0xb9a382 : darken(light, 0.67)
   const slab = s.site === 'orla' ? 0x454244 : opaque ? 0xc68a62 : s.panel ? darken(s.accent, 0.94) : light
   f.block(a, e, bottom - 0.148, y, -0.021, d, slab, light, under)
   f.flat(a, e, bottom - 0.192, bottom - 0.151, d - 0.012, 0x5d5b59)
+  if (f.detail && shade && !span.setback) soffit(f, shade, a, e, bottom, d)
   if (opaque) {
     const div = s.site === 'jaskolcza' && w > 5.5 ? e - w * 0.286 : e
     f.fill(a, div, bottom - 0.148, t, s.accent, -33, d + 0.024)
@@ -226,6 +231,7 @@ export function balcony(f, plants, span, bottom, top, level, count) {
       f.flat(x - 0.531, x + 0.531, z, z + 0.016, d + 0.051, 0x77523c)
   }
   if (w > 1.68 && level <= 5) {
+    privacy(f, l, r, y, edge, seed)
     furniture(f, plants, l, r, y, edge, seed)
     if (level && !canopy) balconyLife(f, l, r, y, edge, seed)
   }
