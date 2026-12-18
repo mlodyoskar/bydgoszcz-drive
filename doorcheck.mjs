@@ -84,16 +84,40 @@ for(const id of [0,1,2]){
   car.dent(player,hit)
   assert(displacement(car.m.paint,initial,side)>.11,'side panel must deform')
   const crashed=copy()
+  const finish=geometry().find(mesh=>mesh.material===car.m.paint)
+  const {abrasion}=finish.geometry.attributes
+  assert(abrasion?.count>0)
+  let chips=0,changedNormal=0
+  for(let i=0;i<abrasion.count;i++){
+   if(abrasion.array[i*4+3]>0)chips++
+   const n=finish.geometry.attributes.normal
+   const x=n.getX(i),y=n.getY(i),z=n.getZ(i)
+   const d=Math.hypot(x-finish.restN[3*i],y-finish.restN[3*i+1],z-finish.restN[3*i+2])
+   assert(Number.isFinite(d))
+   if(d>.003){changedNormal++;assert(Math.abs(Math.hypot(x,y,z)-1)<1e-5)}
+  }
+  assert(chips>0&&changedNormal>0,"local abrasion and normal response")
+  const keep=Buffer.from(bytes(abrasion.array))
+  car.body.updateWorldMatrix(true,true)
+  const inside=new Raycaster(new Vector3(3*side,.581+car.spec.ride,-.5),new Vector3(-side,0,0))
+  const nearest=inside.intersectObject(car.body,true)[0]
+  assert.equal(nearest.object.parent===car.body,true,"dashboard stays behind the dented door")
   doors.set(.83,side);doors.set(.42,-side);doors.set(0,side)
   same(crashed,'closed dent retained')
+  assert(bytes(abrasion.array).equals(keep),'abrasion retained while opening the door')
   car.repair()
   same(initial,'closed repair')
+  for(let i=3;i<abrasion.array.length;i+=4)assert.equal(abrasion.array[i],0)
   doors.set(.91,side)
   car.dent(player,hit)
   assert.equal(doors.open,.91)
   assert.equal(doors.side,side)
   doors.set(0,side)
   same(crashed,'same impact during exit')
+  assert(bytes(abrasion.array).equals(keep),'same wear during exit')
+  const dent=displacement(car.m.paint,initial,side)
+  car.dent(player,hit)
+  assert(displacement(car.m.paint,initial,side)>=dent,'second impact should not repair the body')
   doors.set(.84,side);car.repair()
   assert.equal(doors.open,.84)
   doors.set(0)

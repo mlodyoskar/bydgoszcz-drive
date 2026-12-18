@@ -50,4 +50,3 @@ float closeSun(sampler2D depths,vec2 size,float bias,vec4 projected) {
 }
 #endif
 `
-

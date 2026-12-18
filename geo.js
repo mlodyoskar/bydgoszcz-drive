@@ -1,3 +1,4 @@
+import {rangeProbe,rangeOutput} from "./coatProbe.js"
 import {deckLight,pavingShadow} from "./quarry.js"
 import {roadScans,streetTexture,bridgeStone} from "./roadScans.js"
 import {bayPaving} from "./districtBays.js"
@@ -24,8 +25,9 @@ export function materials(env,d) {
   const mat = new T.MeshLambertMaterial({ ...common, map: tiles });
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms,climate,roadScans())
+    shader.uniforms.paintCapture=rangeProbe(env)?.capturing||{value:0}
     shader.uniforms.facadeMineral={value:grain};
-    shader.fragmentShader="uniform sampler2D facadeMineral;\n"+shader.fragmentShader;
+    shader.fragmentShader="uniform float paintCapture; uniform sampler2D facadeMineral;\n"+shader.fragmentShader;
     shader.uniforms.cityEnv=glazing;shader.uniforms.autoAtlas={value:vanities};shader.uniforms.probeEye=eye;
     shader.uniforms.surfaces={value:finishes};shader.uniforms.panels={value:panels};shader.uniforms.signalClock=signalClock;
     shader.vertexShader =
@@ -169,6 +171,7 @@ export function materials(env,d) {
      }
      #include <opaque_fragment>
      if(roadWater>.0)gl_FragColor.a=1.-roadWater;
+     ${rangeOutput}
 
     `)
   };

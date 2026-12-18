@@ -74,7 +74,9 @@ function cabinParts(parent,m,dash,spec){
  }
  // Dashboard upper plane and a hand-stitched curved visor.
  const pad=(u,v)=>{
-   const x=u*1.666-.833,a=Math.abs(x)
+   // The end cap tapers into the door card, inboard of the outer
+   // steel panel even when the skin buckles around the forward pillar.
+   const x=(u*2-1)*(.833-(spec.id===1?.06:.117)*ease(.135,1,v)),a=Math.abs(x)
    let z=lerp(-1.179,-.577,v)+.12*a*a+.056*Math.exp(-((x/.29)**2))
    let hood=(x-center)/.268
    let y=.806+.029*Math.sin(v*Math.PI)+.088*Math.exp(-Math.pow(hood,6))*ease(.176,.813,v)+.03*(1-v)-.014*v**4
