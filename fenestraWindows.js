@@ -1,3 +1,4 @@
+import { joinery } from './fenestraDistant.js'
 import { tiltSash } from './fenestraDomestic.js'
 import { clamp, lerp } from './util.js'
 import { detailLintel, segment, planter } from './fenestraRelief.js'
@@ -11,8 +12,15 @@ const pickGlass = (f, kind) => from(kind === 1 || kind === 4 ? mirror : f.R() < 
 // The pane index is stable across re-streams. Specular reflection, room
 // lighting and parallax all operate in glazing coordinates, not wall space.
 export function glass(f, a, e, y, Y, v, kind = 0, col = 0, pivot = null) {
+  let profile = 0
+  if (!f.detail && kind < 2) {
+    const {s} = f, w = e - a
+    const columns = w > 2.44 || (s.old && w > 1.58 && s.style === 2) || (s.slab && w > 1.94 && s.style !== 4)
+      ? 3 : w > 1.03 ? 2 : 1
+    profile = joinery(columns, (s.old && Y-y > 1.5) || s.publicHall, s.frame)
+  }
   const seed = f.phase++,
-    u = 256 + 128 * kind + (seed & 127),
+    u = 256 + 128 * kind + (seed & 127) + profile,
     t = (seed >> 1) + Math.floor(Math.abs(a * 3 + y * 7))
   const tint = col || pickGlass(f, kind)
   if (pivot != null && tiltSash(f, a, e, y, Y, v, pivot, tint, u + 0.002, t + 0.002)) return

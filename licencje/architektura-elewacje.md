@@ -8,6 +8,7 @@ Atlasy [art/elewacje.png](../art/elewacje.png) i [art/dachy.png](../art/dachy.pn
 | [Brick Wall 09](https://polyhaven.com/a/brick_wall_09) | Matterfield i Rob Tuytel | Cegła czerwona i wariant jasny |
 | [Brick Wall 02](https://polyhaven.com/a/brick_wall_02) | Dimitrios Savva | Mury zabytkowe i cegła kominowa |
 | [Painted Plaster Wall](https://polyhaven.com/a/painted_plaster_wall) | Amal Kumar | Malowany tynk |
+| [White Stucco 02](https://polyhaven.com/a/white_stucco_02) | Dimitrios Savva | Ziarno tynku na bliskich elewacjach |
 | [Roof Tiles](https://polyhaven.com/a/roof_tiles) | Stephan Seeliger | Dachówka ceramiczna |
 | [Grey Roof Tiles 02](https://polyhaven.com/a/grey_roof_tiles_02) | Rob Tuytel | Dachówka grafitowa |
 
@@ -15,12 +16,17 @@ Mapy koloru zostały skorygowane tonalnie i połączone z mapami okluzji otoczen
 
 W atlasie dachów relief z map normalnych włączono do koloru, ograniczono przebarwienia grafitowej dachówki i dopasowano skalę krycia. Trzy pola mają po 512 × 512 pikseli z dziesięciopikselowym marginesem.
 
+Drobnoziarnisty tynk w [art/tynk.png](../art/tynk.png) korzysta ze skanu White Stucco 02 na licencji [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Pole o szerokości 1,8 m ma 768 pikseli. R i G zawierają dwie składowe mapy normalnych OpenGL. B łączy lokalne różnice jasności z okluzją otoczenia. Do odtworzenia tekstury służy polecenie `node art/tynk.cjs KATALOG_MAP` z trzema wymienionymi niżej plikami 1K. W czasie gry wszystkie dane pochodzą z gotowego pliku HTML.
+
 ## Pliki źródłowe
 
 Sumy SHA-256 dotyczą niezmienionych materiałów 1K pobranych z CDN Poly Haven. Gra korzysta wyłącznie z lokalnie spakowanych atlasów.
 
 | Plik źródłowy | SHA-256 |
 | --- | --- |
+| [white_stucco_02_diff_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_stucco_02/white_stucco_02_diff_1k.jpg) | `1bd4c13b65d5a56615ef14d077f39b8907a71ea7cea6c2414cf55f900d03adbc` |
+| [white_stucco_02_ao_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_stucco_02/white_stucco_02_ao_1k.jpg) | `d62f66544379e3099781e6ec63be7e64f9064512501fd450ceb0bc837aa93277` |
+| [white_stucco_02_nor_gl_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_stucco_02/white_stucco_02_nor_gl_1k.jpg) | `539f968b2e74f111e5c4624151c1313725f9e2234b87462f8c0793513bdee669` |
 | [red_brick_diff_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_brick/red_brick_diff_1k.jpg) | `6dea3a2b5a3185ff48d299d182c405a9f787129d79677792db6de4afd81c47f6` |
 | [red_brick_ao_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_brick/red_brick_ao_1k.jpg) | `cce94207a108753618c7b44fd8298eef0390764235529c8fbff3d92f2075d48b` |
 | [red_brick_nor_gl_1k.jpg](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_brick/red_brick_nor_gl_1k.jpg) | `99bd2c60dfdb02b011cc3551bd9ab51d9b0be2807e3ba8f7a53c8a4c945b2f87` |

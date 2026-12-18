@@ -1,9 +1,10 @@
 import {roadScans,streetTexture,bridgeStone} from "./roadScans.js"
 import {bayPaving} from "./districtBays.js"
+import {readJoinery,drawJoinery} from "./fenestraDistant.js"
 import {fenestraGlazing,fenestraPatina} from "./fenestraGlazing.js"
 import {coachwork} from "./showroom.js"
 import {climate,commonWeather} from "./weather.js"
-import {surfacing,masonryColor,masonryNormal} from "./surfacing.js"
+import {surfacing,masonryColor,masonryNormal,mineralCoat} from "./surfacing.js"
 import {legends} from "./legends.js"
 import {river} from "./water.js"
 import {art} from "./assets.js"
@@ -18,10 +19,12 @@ function color(m) {
 export function materials(env,d) {
   const vanities=coachwork(),finishes=surfacing(),panels=legends(d),glazing={value:env},eye={value:vec()};
   const common = { side: T.DoubleSide, vertexColors: true };
-  const tiles = atlas();
+  const tiles = atlas(), grain=mineralCoat();
   const mat = new T.MeshLambertMaterial({ ...common, map: tiles });
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms,climate,roadScans())
+    shader.uniforms.facadeMineral={value:grain};
+    shader.fragmentShader="uniform sampler2D facadeMineral;\n"+shader.fragmentShader;
     shader.uniforms.cityEnv=glazing;shader.uniforms.autoAtlas={value:vanities};shader.uniforms.probeEye=eye;
     shader.uniforms.surfaces={value:finishes};shader.uniforms.panels={value:panels};shader.uniforms.signalClock=signalClock;
     shader.vertexShader =
@@ -76,6 +79,7 @@ export function materials(env,d) {
      // Local specular probe, parallax corrected with a finite room proxy.
      // Pane-to-pane shifts and double glazing avoid a single flat blue strip.
      if(idx==-21.||idx==-22.){
+       ${readJoinery}
        vec3 E=normalize(vViewPosition);
        float f=pow(clamp(1.-abs(dot(E,normal)),.0,1.),3.);
        vec3 R=inverseTransformDirection(reflect(-E,normal),viewMatrix);
@@ -83,6 +87,13 @@ export function materials(env,d) {
        vec2 grid=floor(orig);
        float jitter=fract(sin(dot(grid,vec2(23.4,64.04)))*483.7)-.5;
        R.y+=.018*jitter+.014*sin(orig.x*3.14159);
+       if(orig.x>=256.&&orig.x<896.){
+         // Separate panes in older joinery are not optically coplanar.
+         vec2 local=fract(orig)-.5;
+         float bend=local.y*(.061-local.y*local.y)*.13;
+         R.y+=bend+.007*sign(local.x)*jitter;
+         R.xz+=vec2(R.z,-R.x)*local.x*(.033+.027*jitter);
+       }
        vec3 px=panePt-probeEye;
        vec3 dir=normalize(R*max(62.,length(px)*1.8)+px*.62);
        vec3 sharp=textureLod(cityEnv,dir,idx==-22.?1.39:.61).rgb;
@@ -112,6 +123,7 @@ export function materials(env,d) {
         vec3 inside=amber*(.48+.92*diffuseColor.rgb)*(.28+.73*st.y);
         outgoingLight+=pane*lit*inside*cityNight*cityNight*roomTransmission;
        }
+       ${drawJoinery}
      }
      if(idx==-26.){
        float delta=sin(.536*panePt.y+dot(panePt.xz,vec2(.067,.093)));

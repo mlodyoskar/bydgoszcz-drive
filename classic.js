@@ -1,5 +1,6 @@
 // Historic joinery, masonry profiles and hipped roofs, in building coordinates.
 // The spring line is independent of the height of the arch.
+import {joinery} from "./fenestraDistant.js"
 import {lerp, TAU, hash} from "./util.js"
 export const trim=0xf3eddf
 export const stone=0xc9c2b5
@@ -23,10 +24,10 @@ export function casing(F,x,y,z,w,h,b,r,m,n=10){
 // Carry one room and one reflection across the straight sash and the fanlight.
 // Using the same UV basis on every arch triangle also keeps the lamp stable
 // while moving along the square.
-function fanlight(F,x,y,z,w,H,b,detail,office){
+function fanlight(F,x,y,z,w,H,b,detail,office,profile){
  const {g,P}=F
  const [px,,pz]=P(x,y,z),seed=hash(81*px+36*y,57*pz)
- const u=256+(office?128:0)+(seed&127)+.002,v=((seed>>>8)&255)+.002
+ const u=256+profile+(office?128:0)+(seed&127)+.002,v=((seed>>>8)&255)+.002
  const h=H+Math.min(b,w*.5),high=H/h*.996
  const tint=office?0x536069:[0x515e69,0x434d52,0x455158,0x4e5053][(seed>>>3)&3]
  const left=x-w*.5,right=x+w*.5
@@ -56,7 +57,7 @@ export function sash(F,x,y,z,w,h,b,detail,m=0x473732,casement=trim,divisions=2,l
  const {panel,box}=F
  const H=h-b,T=b>0?b+.066:0
  arched(F,x,y-.06,z,w+.254,H+.13,T,0x948878,19,detail?9:5)
- fanlight(F,x,y,z+.016,w,H,b,detail,office)
+ fanlight(F,x,y,z+.016,w,H,b,detail,office,detail?0:joinery(Math.min(3,divisions),lights>0,m))
  if(!detail)return
  casing(F,x,y-.027,z+.137,w+.109,H+.081,T,.108,casement,9)
  casing(F,x,y,z+.049,w-.112,H,b,.067,m,9)

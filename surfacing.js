@@ -1,4 +1,4 @@
-import { Texture, SRGBColorSpace } from 'three'
+import { Texture, SRGBColorSpace, RepeatWrapping } from 'three'
 import { art } from './assets.js'
 
 // 4 × 3 atlas, 640 px per tile including eight wrapped texels at each edge.
@@ -12,6 +12,17 @@ export function surfacing() {
   tiles.anisotropy = 8
   tiles.needsUpdate = true
   return tiles
+}
+
+// A second, much finer grain follows the first coat of plaster. Keep the
+// raw tangent data linear. The 1.8 m scan is continuously tiled across
+// the jambs and spandrels inside a single street façade.
+export function mineralCoat(){
+  const grain = new Texture(art.tynk)
+  grain.wrapS = grain.wrapT = RepeatWrapping
+  grain.anisotropy = 4
+  grain.needsUpdate = true
+  return grain
 }
 
 export const masonryColor = `
@@ -29,6 +40,15 @@ export const masonryColor = `
      vec2 reliefUV=(vec2(reliefCell,0.)+site)/vec2(4.,3.);
      vec2 slope=textureGrad(surfaces,reliefUV,gx,gy).rg-.5;
      wallSlope=slope*(p==7.?.92:1.55)*(1.-smoothstep(324.,3600.,dist2));
+     if(p==7. && dist2<1521. && orig.x>=256. && orig.x<1280.){
+       vec2 density=vec2(4.7,3.8)/1.8;
+       vec2 uv=orig*density;
+       vec3 grit=textureGrad(facadeMineral,uv,dx*density*8.,dy*density*8.).rgb-.5;
+       float strength=1.-smoothstep(196.,1521.,dist2);
+       float wear=clamp(1.02-orig.y*.076,.56,1.);
+       diffuseColor.rgb*=1.+clamp(grit.b,-.31,.24)*strength*wear*.78;
+       wallSlope+=grit.rg*(1.14*strength);
+     }
    }
 `
 
