@@ -11,6 +11,7 @@ async function verify(){
   args:["--disable-backgrounding-occluded-windows","--disable-renderer-backgrounding"]})
  try{
   const c=await browser.newContext({viewport:{width:1360,height:840},deviceScaleFactor:1})
+  await c.addInitScript(()=>Object.defineProperty(navigator,"getGamepads",{value:()=>[]}))
   const errors=[],network=[]
   c.on("request",r=>{if(/^https?:/.test(r.url()))network.push(r.url().slice(0,200))})
   c.on("page",p=>{

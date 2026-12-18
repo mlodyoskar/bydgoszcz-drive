@@ -21,6 +21,7 @@ async function check(browser){
  // Use the display's real refresh cadence, with an identical fixed step
  // for the simulation in both runs. No forced GPU readback in the sample.
  await page.addInitScript(()=>{
+  Object.defineProperty(navigator,"getGamepads",{value:()=>[]})
   window.clockRAF=requestAnimationFrame.bind(window)
   window.requestAnimationFrame=f=>{
    if(window.ready&&!window.nextFrame){window.nextFrame=f;return 0}
