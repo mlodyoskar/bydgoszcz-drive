@@ -138,6 +138,28 @@ async function verify(){
   await other.keyboard.up("Space");await other.keyboard.up("Shift")
   await key("f",other);await relay("chute",1)
   console.log("Passed fold, renewed free fall, dive, reopening and jetpack synchronization.")
+  // Both players move over the river so that the remote pilot can be
+  // inspected at full detail before flying beyond the horizon.
+  await key("g");await click("riverTrial")
+  await key("g",other);await click("suitTrial",other)
+  await p.waitForFunction(()=>{
+    const remote=test.online.cars.slots.get(2)
+    return remote?.p?.suit&&remote.model?.mesh.getObjectByName("Brda Aero · Sokół")?.visible
+  })
+  await other.keyboard.down("w");await other.keyboard.down("Shift")
+  await p.waitForFunction(()=>{
+    const s=test.online.net.peers.get(2).track.last
+    return s?.suit&&s.mode==="jetpack"&&s.speed>85&&s.pitch>1.47
+  })
+  await other.keyboard.up("w");await other.keyboard.up("Shift")
+  await key("j",other)
+  await p.waitForFunction(()=>{
+    const remote=test.online.cars.slots.get(2)
+    return remote?.p?.mode==="jetpack"&&!remote.p.suit&&remote.model&&!remote.model.mesh.getObjectByName("Brda Aero · Sokół").visible
+  })
+  await key("z",other);await p.waitForFunction(()=>test.online.net.peers.get(2).track.last.suit)
+  await key("f",other);await relay("chute",1)
+  console.log("Passed remote rescue suit visibility, 300 km/h flight, switching and parachute recovery.")
   await other.close()
   await p.waitForFunction(()=>test.online.net.peers.size===1)
   assert.deepEqual(network,[]);assert.deepEqual(errors,[])

@@ -54,5 +54,4 @@ function run(hz){
  assert(short.y<0&&short.vy< -28,"no instantaneous rescue from a late dive")
 }
 for(const hz of [24,30,40,50,60,90,120,165])run(hz)
-console.log("Sokół · 8 simulation rates, horizontal trim, turns, landing, switch-off braking, ceiling, late burn and both 80-byte poses")
-
+console.log("Sokół · 8 simulation rates, horizontal trim, turns, descent, braking, ceiling, late burn and both 80-byte poses")
