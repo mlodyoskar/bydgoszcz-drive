@@ -57,3 +57,11 @@
 @media(max-width:810px),(max-height:490px){#padTips:not([hidden]){display:none}}
 @media(max-width:380px){#padTest{padding:7px;gap:5px}.padRows{font-size:11px;gap:7px}}
 
+@media(min-width:811px) and (min-height:491px){
+ .usingPad #hud #toast{bottom:calc(var(--pad) + 60px);top:auto;max-width:48vw;white-space:normal;text-align:center}
+}
+
+.usingPad :is(#mpReady,#mpStart)::before{display:inline-block;width:19px;height:19px;line-height:19px;border-radius:50%;color:#0d1922;font-size:11px;font-weight:800;text-align:center;margin-right:5px}
+.usingPad #mpReady::before{content:"X";background:#80c8ff}
+.usingPad #mpStart::before{content:"Y";background:#ffe378}
+

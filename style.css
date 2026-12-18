@@ -1455,3 +1455,5 @@ input::placeholder {
  #playerActions button{padding:4px 6px;font-size:10px}
 }
 
+#renderPixels{margin-left:auto;font-size:11px;font-variant-numeric:tabular-nums;color:var(--dim);font-weight:550;letter-spacing:.25px}
+

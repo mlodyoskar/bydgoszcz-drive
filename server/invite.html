@@ -32,6 +32,7 @@ input::placeholder{color:#84999f}
 input:focus{border-color:#68edc4;box-shadow:0 0 0 3px #68edc414}
 button{color:#08211c;background:#6af3c9;display:flex;justify-content:center;align-items:center;gap:12px;cursor:pointer;margin-top:24px;font-weight:720;letter-spacing:-.1px}
 button:hover{background:#9dfadb}button:focus-visible{outline:2px solid white;outline-offset:3px}button:disabled{opacity:.82;cursor:progress}
+#joinPad{background:#0d2730;color:#a6ffd6;border-radius:50%;font-weight:770;width:24px;line-height:24px;text-align:center}
 button svg{width:20px;stroke:currentColor;fill:none;stroke-width:2}
 progress{width:100%;height:7px;accent-color:#74fadc;margin-top:14px}
 p{font-size:12px;margin:16px 0 0;color:#9eb2b4;line-height:1.55}
@@ -80,7 +81,7 @@ footer span:last-child{text-align:right}
   <div class="field"><label for="nick">Twój pseudonim</label><input id="nick" required maxlength="16" placeholder="Np. Kierowca" autocapitalize="words" spellcheck="false"></div>
   <div class="field"><label for="room">Kod pokoju</label><input id="room" required maxlength="60" placeholder="XXXXX–XXXXX" autocapitalize="characters" spellcheck="false"></div>
   <p id="notice" role="status"></p>
-  <button type="submit" id="enter"><span>Dołącz do gry</span><svg viewBox="0 0 24 24"><path d="M3 12h17M13 5l7 7-7 7"/></svg></button>
+  <button type="submit" id="enter"><span>Dołącz do gry</span><b id="joinPad" hidden>A</b><svg viewBox="0 0 24 24"><path d="M3 12h17M13 5l7 7-7 7"/></svg></button>
   <progress id="bar" max="1" value="0" hidden></progress>
   <p>Inni gracze zobaczą Twój pseudonim i pojazd. Przy pierwszym wejściu pobierzesz około {{GAME_MB}} MB danych gry.</p>
  </form>
@@ -96,6 +97,35 @@ function fill(){
 }
 fill();window.onhashchange=fill
 try{nick.value=localStorage.getItem('bd.nick')||""}catch{}
+// A guest opening the full link may use the controller from the landing
+// page. Require a release after focus before accepting the join button.
+if(navigator.getGamepads){
+ let armed=false,show=false
+ function invitationPad(){
+  if(!button.isConnected)return
+  let pad=null
+  try{
+    if(document.hasFocus()&&!document.hidden)pad=Array.from(navigator.getGamepads()||[]).find(q=>
+     q?.connected&&q.axes?.length>=4&&q.buttons?.length>=16&&(q.mapping==="standard"||(!q.mapping&&/xbox|xinput|045e/i.test(q.id))))
+  }catch{return}
+  const available=!!pad&&!button.disabled&&/^[A-HJ-NP-Z2-9]{10}$/.test(clean(room.value))
+  if(available!==show){
+    show=available
+    $id("joinPad").hidden=!available
+    nick.placeholder=available?"X losuje pseudonim":"Np. Kierowca"
+  }
+  if(available){
+    const confirm=pad.buttons[0].pressed,shuffle=pad.buttons[2].pressed
+    if(armed&&(confirm||shuffle)){
+      if(shuffle||!nick.value.trim())nick.value="Gracz "+(10+Math.floor(Math.random()*90))
+      if(confirm)$id("invite").requestSubmit(button)
+    }
+    armed=!confirm&&!shuffle
+  }else armed=false
+  requestAnimationFrame(invitationPad)
+ }
+ requestAnimationFrame(invitationPad)
+}
 const SHA=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),x=>x.toString(16).padStart(2,"0")).join("")
 const decompress=bytes=>new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text()
 async function download(code){

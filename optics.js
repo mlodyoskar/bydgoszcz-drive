@@ -215,8 +215,13 @@ export function optics(r){
    final.uniforms.boost.value=options.boost
    drawFull(null,final)
    r.autoClear=auto
-   r.info.render.calls+=calls+4
-   r.info.render.triangles+=triangles+4
+   // With autoReset disabled Three already accumulated all passes.
+   // In the default mode only the final fullscreen triangle survives.
+   if(r.info.autoReset){
+    const passes=(options.ao>0?1:0)+(options.glow>0?down.length:0)
+    r.info.render.calls+=calls+passes
+    r.info.render.triangles+=triangles+passes
+   }
  }
  return {draw,options}
 }

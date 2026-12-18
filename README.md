@@ -1,6 +1,33 @@
-# Bydgoszcz Drive 3.4 · wydanie lokalne
+# Bydgoszcz Drive 3.4
 
-Otwórz **Bydgoszcz-Drive-Pieszo.html** w Chrome z akceleracją grafiki i WebGL 2. Gra zawiera miasto, ruch uliczny, modele, tekstury i dźwięk. Działa bez serwera i bez dostępu do internetu. Do przebudowania pliku służy archiwum kodu źródłowego.
+## Gra ze znajomymi
+
+1. Otwórz prywatny plik **Bydgoszcz-Drive.html** w aktualnej przeglądarce z WebGL 2 i akceleracją grafiki. Użyj pliku gospodarza z wydania 3.4. Starsza wersja używa innego protokołu.
+2. Naciśnij **O**, wpisz pseudonim i wybierz **Utwórz pokój → Kopiuj link**. Wyślij znajomym link z gry. Plik gospodarza zawiera prywatne uprawnienie do zakładania pokoi. Zachowaj go dla siebie.
+3. Znajomi otwierają link, wpisują pseudonim i wybierają **Dołącz do gry**. Z zaproszenia można też dołączyć padem. Goście pobierają zasoby bezpośrednio z serwera. Pokój mieści gospodarza i do 15 gości.
+4. Wybierz **Wróć do gry**. Spotkajcie się na mapie, zagrajcie w sprint na pasie 08 albo spróbujcie trasy pieszo i jetpackiem. **Enter** otwiera czat. **O** przywraca panel pokoju.
+
+Plik **Bydgoszcz-Drive-Pieszo.html** to samodzielna wersja całej gry z trybem dwóch lokalnych okien. Działa bez połączenia z internetem. Ten sam wariant tworzy polecenie `npm run build` w katalogu źródeł. Aby zbudować wersję internetową, skorzystaj z [instrukcji serwera](server/README.md).
+
+## Kontroler Xbox na Macu
+
+Sparuj kontroler w ustawieniach Bluetooth, wróć do karty z grą i naciśnij **A**. Wciśnij **Menu**, potem **X**, żeby wyświetlić pomoc oraz podgląd ruchu drążków i spustów. Podpowiedzi zmieniają się wraz z urządzeniem. Po przełączeniu okien puść przyciski i ustaw drążki na środku. Przy utracie połączenia podczas gry solo włącza się pauza. W pokoju online sterowanie przejmuje klawiatura.
+
+| Tryb | Sterowanie |
+| --- | --- |
+| Jazda | LS skręca, RT przyspiesza, LT hamuje i cofa. A uruchamia drift, X nitro, B widok do tyłu, Y wysiadanie. |
+| Kamera | RS rozgląda się. Wciśnięcie RS przełącza widok. Po puszczeniu drążka kamera znów podąża za graczem. |
+| Pieszo i w wodzie | LS kieruje ruchem, X przyspiesza, A skacze albo pomaga wejść na brzeg. Y pozwala wsiąść do swojego pojazdu. |
+| W powietrzu | Y pozwala wyskoczyć. A otwiera lub zwija spadochron, X przyspiesza nurkowanie, LT hamuje. |
+| Jetpack | B uruchamia i wyłącza silniki. RT wznosi, LT obniża lot, X uruchamia turbo. Na odpowiedniej wysokości Y przełącza na spadochron. |
+| Lot i koparka | LS steruje, RT i LT zmieniają ciąg lub wysokość. B obsługuje podwozie, reflektor helikoptera i skrzydła KX. Na ziemi LB/RB poruszają ramieniem KX. |
+| Podróż | View otwiera mapę. LS przesuwa, RT/LT zmieniają skalę. A wybiera miejsce i zatwierdza teleportację. Krzyżak ↑↓ przegląda listę, LB/RB przełączają kategorie. X przenosi pieszo, Y wyznacza trasę. |
+| Pokój | ↑ otwiera panel gry online. A zatwierdza, B wraca, X zapisuje na wyścig, Y rozpoczyna go u gospodarza. Do wpisania własnej nazwy i tekstu na czacie użyj klawiatury. |
+| Szybkie przełączanie | ← → wybiera kolejny pojazd podczas jazdy lub lotu. ↓ przywraca pojazd lub postać. Menu otwiera garaż lub pauzę. |
+
+## Grafika
+
+W garażu pod **G** znajdziesz jakość obrazu i bieżącą rozdzielczość renderowania. **Auto** skaluje obraz przy utrzymującym się spadku płynności i przywraca ostrość, kiedy odzyska zapas mocy. **Wysoka** i **Ultra** utrzymują ustawiony poziom w ramach limitu pikseli. Gra zapamiętuje wybór w przeglądarce. **Ultra** może obniżyć płynność, zwłaszcza na dużych ekranach.
 
 ![Wyjście z Brdy GT na moście Staromiejskim](docs/wyjscie34.jpg)
 
@@ -21,6 +48,8 @@ Otwórz **Bydgoszcz-Drive-Pieszo.html** w Chrome z akceleracją grafiki i WebGL 
 | Skok z mostu | Z zakładki **Spacery** wybierz **Skok z mostu → Pieszo**. Rozpędź się klawiszami W i Shift. Skocz z chodnika tuż przed barierką. |
 | Skok z 1000 m | Na mapie **M** kliknij dowolny punkt albo wybierz go z listy i użyj **Skok z 1000 m**. Od razu spadasz. Złoty celownik oznacza wybrane miejsce, a odległość u góry jest pozioma. Wysokość nad terenem lub dachem widać w prawym dolnym rogu. Po lądowaniu zobaczysz wynik w metrach. |
 | Skok ze spadochronem | **G → Spadochron** ustawia helikopter nad centrum. Naciśnij **F**, następnie **Spację**. Poczekaj na rozwinięcie czaszy. Wciśnij **Spację** ponownie, żeby zwinąć spadochron i przyspieszyć opadanie. Kolejna **Spacja** znów rozwija czaszę. Możesz powtarzać ten manewr. Na dotyku służy do tego przycisk w lewym górnym rogu. A i D zmieniają kierunek, W wydłuża lot, S hamuje. W powietrzu możesz też wyskoczyć z odrzutowca lub ze skrzydlatej koparki. |
+| Nurkowanie | Podczas swobodnego spadania przytrzymaj Shift, żeby pochylić się i lecieć szybciej. S wyhamowuje. Wskaźnik pokazuje wysokość nad ziemią i ostrzega o późnym otwarciu czaszy. |
+| Jetpack | **G → Jetpack** rozpoczyna lot nad Rynkiem. Na piechotę, w wodzie i podczas spadania użyj **J**. Klawisze WASD sterują, Spacja wznosi, X obniża wysokość, Shift uruchamia turbo. Puść sterowanie, żeby zawisnąć. J wyłącza napęd, a F na wysokości ponad 3,1 m pozwala przejść na spadochron. |
 | Zderzenie w grze solo | Wybierz **G → Próba zderzenia**. Poczekaj na samochód, żeby zobaczyć upadek i wstawanie. Powtórz próbę i odskocz w bok. |
 
 ![Pływanie pod mostem](docs/plywanie34.jpg)
@@ -29,7 +58,9 @@ Nurt i płycizny są przybliżone na podstawie przebiegu kanałów i wysokości 
 
 ![Lot na spadochronie nad Starym Miastem](docs/lot34.jpg)
 
-## Co sprawdzić w wersji 3.3
+![Zawis nad Starym Rynkiem](docs/jetpack34.jpg)
+
+## Trasy i zniszczenia z wersji 3.3
 
 Naciśnij **M**, przejdź do **Przejazdów**, wybierz miejsce i kliknij **Teleportuj**. W 15 punktach przytrzymaj **W**, żeby przetestować przeszkodę. Na telefonie dotknij minimapy i użyj pedału gazu. Przy oknie na Rynku zostań przez chwilę na postoju.
 
@@ -67,7 +98,7 @@ Kierowcy sygnalizują skręt, reagują na światła i pieszych, ustępują z pra
 | --- | --- |
 | ![Wypływ wody i mokry chodnik](docs/hydrant.jpg) | ![Uderzenie w ławkę i tylną szybę na przystanku Rutkiewicza](docs/wiata.jpg) |
 
-## Dwa okna na jednym komputerze
+## Wersja offline i dwa okna na jednym komputerze
 
 Wybierz **O → Utwórz pokój → Drugie okno**. Okno gospodarza uruchamia lokalną logikę pokoju i musi pozostać otwarte. Pokój mieści do 16 miejsc. Kod działa w tym samym profilu przeglądarki, jeśli pozwala ona na komunikację pomiędzy kartami plików lokalnych. Najprościej skorzystać z przycisku **Drugie okno**. Przy grze w dwóch oknach ustaw je obok siebie.
 
@@ -119,7 +150,7 @@ W wersji 3.2 za szczegółowymi ulicami widać uproszczone bryły zabudowy, drze
 
 Odległe obiekty mają prostszą geometrię. Silnik ogranicza rysowanie fragmentów poza kadrem. Bliski plan zachowuje szczegóły budynków, a detal postaci dopasowuje się do odległości od aparatu i ogniskowej.
 
-[Próby gry lokalnej 3.4](docs/testy-3.4.md) · [Pomiary i próby wersji 3.3](docs/testy-3.3.md) · [Pomiary wersji 3.2](docs/testy-3.2.md)
+[Pomiary i próby wersji 3.4](docs/testy-3.4.md) · [Pomiary i próby wersji 3.3](docs/testy-3.3.md) · [Pomiary wersji 3.2](docs/testy-3.2.md)
 
 ## Koparka Brda KX
 
@@ -169,7 +200,7 @@ Na Górzyskowie wykorzystano m.in. zagęszczony opis podłoża, zmierzone poło�
 
 | Klawisz | Działanie |
 | --- | --- |
-| O | Utwórz lub otwórz pokój lokalny, dołącz z drugiego okna, ustaw zbiórkę, wystartuj w sprincie |
+| O | Otwórz pokój online lub lokalny, ustaw zbiórkę, wystartuj w sprincie |
 | J | Klakson, w pokoju słyszą go też osoby w pobliżu |
 | Enter | Otwórz czat pokoju lub wyślij wiadomość |
 | W lub ↑ | Gaz |
@@ -282,7 +313,8 @@ Po kompilacji można powtórzyć test w zainstalowanym Chrome. Polecenie `npm ru
 | Ruch uliczny i komunikacja | traffic.js, driving.js, indicators.js, streetCabin.js, transit.js, itinerary.js |
 | Pomiary w Chrome | perfcheck.cjs, docs/testy-3.4.md |
 | Przechodnie, animacja, zachowanie i kontakt z pojazdami | people/, pedestriancheck.mjs, net/walkers.js, net/walkWire.js |
-| Gra lokalna, synchronizacja, czat i sprint | net/, server/, strip.js |
+| Kontroler i jakość obrazu | pad/, resolution.js, showroomView.js |
+| Gra lokalna i online, synchronizacja, czat i sprint | net/, server/, strip.js |
 | Kierowca pieszo, sterowanie i widok | foot/, people/avatar*.js, doors.js, aircraftAccess.js, chase.js |
 | Woda i lot na spadochronie | water.js, river*.js, skydive/ |
 | Kompilacja i testy | build.cjs i pliki z rozszerzeniem .mjs |

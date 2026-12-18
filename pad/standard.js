@@ -28,7 +28,7 @@ function read(q,out){
  const axes=q.axes,keys=q.buttons
  const x=axis(axes[0]),y=axis(axes[1]),u=axis(axes[2]),v=axis(axes[3])
  const l=stick(x,y),r=stick(u,v,.155)
- out.x=l*x;out.y=l*y;out.u=r*u;out.v=r*v
+ out.x=l?l*x:0;out.y=l?l*y:0;out.u=r?r*u:0;out.v=r?r*v:0
  out.lt=trigger(value(keys[LT]));out.rt=trigger(value(keys[RT]))
  let mask=0
  for(let b=0;b<=15;b++)if(keys[b]?.pressed||value(keys[b])>=.55)mask|=1<<b
@@ -64,7 +64,8 @@ export function inputState(){
   const q=active||other
   if(!q){
     const was=owner!==-1
-    owner=-1;id="";clear();return was?"lost":"none"
+    if(!was)return "none"
+    owner=-1;id="";clear();return "lost"
   }
   const changed=owner!==q.index||id!==q.id
   if(changed){

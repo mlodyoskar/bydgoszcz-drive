@@ -1,3 +1,4 @@
+import {padMessage} from "./pad/guide.js"
 import {xbox} from "./pad/controller.js"
 import {runway} from "./strip.js"
 import {footHud} from "./foot/hud.js"
@@ -126,7 +127,7 @@ export function game(d, p, jump, view) {
     clearTimeout(toastTimer);
     $("intro").style.opacity = 0;
     $("toast").hidden = false;
-    $("toast").textContent = s;
+    $("toast").textContent = padMessage(s);
     toastTimer = setTimeout(() => ($("toast").hidden = true), 2400);
   }
   function walk(site){

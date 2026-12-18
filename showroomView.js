@@ -100,12 +100,17 @@ export function showroomView({player:p,d,car,camera,quality,conditions,render,fl
  })
  function adjust(i){
    current=i
+   try{localStorage.setItem("bd.quality",String(i))}catch{}
    presets.forEach((b,j)=>b.setAttribute("aria-pressed",String(i===j)))
    quality(i)
    dirty=true
  }
  select(choice)
  presets[0].setAttribute("aria-pressed","true")
+ try{
+  const saved=localStorage.getItem("bd.quality")
+  if(/^[123]$/.test(saved))adjust(Number(saved))
+ }catch{}
  $("weather").addEventListener('click',()=>dirty=true)
  let pad=$("garage")
  function spin(n){angle+=n;dirty=true}

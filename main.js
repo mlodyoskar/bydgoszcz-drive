@@ -1,3 +1,4 @@
+import {automaticResolution,renderScale} from "./resolution.js"
 import {reversingView} from "./chase.js"
 import {onFoot} from "./foot/driver.js"
 import {startFromView,arrivalMessage} from "./approaches.js"
@@ -41,10 +42,11 @@ async function init() {
     powerPreference: "high-performance",
   });
   const post=optics(renderer)
-  let mode=0,cap=1.42,quality=cap
+  let mode=0
+  const resolution=automaticResolution()
   const heavy=post.options.enabled
   function selectQuality(i){
-    mode=i;cap=[1.42,.84,1.56,2][i]
+    mode=i
     post.options.enabled=heavy&&i!==1
     post.options.samples=i===1?0:4
     resize()
@@ -52,9 +54,14 @@ async function init() {
   const resize = () => {
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
-    quality=Math.min(cap,Math.sqrt([2950000,1250000,4110000,6900000][mode]/(innerWidth*innerHeight)))
-    renderer.setPixelRatio(mode===3?quality:Math.min(quality,devicePixelRatio));
-    renderer.setSize(innerWidth, innerHeight, false);
+    resolution.reset(renderScale(mode,innerWidth,innerHeight,devicePixelRatio))
+    applyScale()
+  }
+  function applyScale(){
+    renderer.setDrawingBufferSize(innerWidth,innerHeight,resolution.scale)
+    const el=$("renderPixels")
+    el.textContent=$("view").width+" × "+$("view").height
+    el.title=resolution.scale<resolution.target?"Auto tymczasowo obniżyło rozdzielczość":"Rozdzielczość renderowania"
   };
   resize();
   window.addEventListener("resize", resize);
@@ -263,19 +270,29 @@ async function init() {
       probe.position.set(x, floor+1.43, z);
       car.root.visible = false;
       world3d.materials.water.visible = false;
-      renderer.shadowMap.autoUpdate=!Number.isFinite(oldX)
+      const autoShadows=renderer.shadowMap.autoUpdate,autoWorld=scene.matrixWorldAutoUpdate
+      renderer.shadowMap.autoUpdate=false
+      if(!Number.isFinite(oldX))renderer.shadowMap.needsUpdate=true
       world3d.materials.glazing.value=null
       world3d.materials.eye.value.copy(probe.position)
       if(online)online.cars.root.visible=false
       const showCrowd=crowd.view.root.visible
       crowd.view.root.visible=false
-      probe.update(renderer, scene);
-      crowd.view.root.visible=showCrowd
-      if(online)online.cars.root.visible=true
-      flight.root.visible=wasJet;foot.rig.visible=wasWalking
-      world3d.materials.glazing.value=target.texture
-      renderer.shadowMap.autoUpdate=true
-      world3d.materials.water.visible = true;
+      // All six faces sample one instant. Update transforms and any dirty
+      // directional shadows once, then release the scene to the main view.
+      try{
+        if(autoWorld)scene.updateMatrixWorld()
+        scene.matrixWorldAutoUpdate=false
+        probe.update(renderer,scene)
+      }finally{
+        scene.matrixWorldAutoUpdate=autoWorld
+        renderer.shadowMap.autoUpdate=autoShadows
+        crowd.view.root.visible=showCrowd
+        if(online)online.cars.root.visible=true
+        flight.root.visible=wasJet;foot.rig.visible=wasWalking
+        world3d.materials.glazing.value=target.texture
+        world3d.materials.water.visible=true
+      }
       oldX = x;
       oldZ = z;
       lastEnv = time;
@@ -445,11 +462,9 @@ async function init() {
     windowView.reset(false)
     zoom = clamp(zoom + e.deltaY * 0.005, -1.5, 5);
   };
-  let frames = 0,
-    last = performance.now(),
-    slow = 0;
   function frame(now) {
-    let dt = clamp((now - prev) / 1000, 0, 0.06);
+    const elapsed=now-prev
+    let dt = clamp(elapsed / 1000, 0, 0.06);
     prev = now;
     gamepad.controller.poll(dt,now)
     garage.step()
@@ -464,19 +479,7 @@ async function init() {
       gamepad.street(crowd.walkers,camera,player,cam===2)
       online.after(now)
     }
-    if (now - last > 2100) {
-      const fps = (frames * 1000) / (now - last);
-      if (gamepad.mode() == "drive" && fps < 38) slow++;
-      else slow = 0;
-      if (garage.automatic()&&slow >= 2 && quality > 0.78) {
-        cap = Math.max(0.78, Math.min(devicePixelRatio, quality) * 0.81);
-        resize();
-        slow = 0;
-      }
-      last = now;
-      frames = 0;
-    }
-    frames++;
+    if(mode===0&&resolution.step(elapsed,!document.hidden&&gamepad.mode()==="drive"))applyScale()
     requestAnimationFrame(frame);
   }
   const opening=startFromView(d,pois,location.hash)

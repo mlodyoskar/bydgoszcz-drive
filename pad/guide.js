@@ -62,3 +62,24 @@ export function padGuide(p,state){
  return {step,status,use}
 }
 
+// Preserve location titles and nicknames. Only translate instructional
+// phrases rather than matching individual letters in arbitrary text.
+export function padMessage(text){
+ if(typeof text!=="string"||!document.body.classList.contains("usingPad"))return text
+ return text
+  .replace("↑ w dół · ↓ w górę · A i D skręcają","LS steruje lotem · LB i RB obracają")
+  .replace("Spacja w górę · X w dół","RT w górę · LT w dół")
+  .replace("Spacja hamuje","A hamuje")
+  .replace("B przerywa manewr","Wciśnij LS, aby przerwać")
+  .replace("X przerywa manewr","B przerywa manewr")
+  .replace("W rusza · X startuje","RT rusza · B startuje")
+  .replace("X start · Q / E ruch ramienia","B start · LB / RB ruch ramienia")
+  .replace("G otwiera hangar","Menu otwiera hangar")
+  .replace("F anuluje wyjście","Y anuluje wyjście")
+  .replace("J anuluje","B anuluje")
+  .replace("W lub + do startu","RT do startu")
+  .replace("przytrzymaj W","przytrzymaj RT")
+  .replace(/· R (naprawia|uruchamia|wraca)/,"· ↓ $1")
+  .replace("R · przywróć","↓ · przywróć")
+}
+

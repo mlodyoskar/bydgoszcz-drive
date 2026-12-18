@@ -76,7 +76,7 @@ export function xbox(options){
   }
   if(!wasConnected){
    wasConnected=true;guide.status(true)
-   toast("Pad podłączony · Menu + X otwiera sterowanie")
+   toast("Pad podłączony · Menu, potem X pokazuje sterowanie")
   }
   if(!focused)return
   if(transition==="active")use(true)

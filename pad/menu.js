@@ -57,8 +57,7 @@ export function navigation(state,{map,press,mode,toast}){
   const first=online?shown($("mpCopy"))?"mpCopy":shown($("mpCreate"))?"mpCreate":shown($("mpCancel"))?"mpCancel":shown($("mpBack"))?"mpBack":"mpClose":"resume"
   if(!chosen||!shown(chosen)||first!==fallback)focus($(first))
   fallback=first
-  if(!chosen)return
-  if(tap(B)||tap(MENU)||(online&&tap(UP)&&!chosen)){
+  if(tap(B)||tap(MENU)){
    if(!online&&$("padHelp").open){
     $("padHelp").open=false;focus($("resume"));return
    }
@@ -66,7 +65,11 @@ export function navigation(state,{map,press,mode,toast}){
    else press("Escape")
    return
   }
-  if(!online){
+  if(!chosen)return
+  if(online){
+   if(tap(X)&&shown($("mpReady"))){$("mpReady").click();return}
+   if(tap(Y)&&shown($("mpStart"))){$("mpStart").click();return}
+  }else{
    if(tap(VIEW)){map.open();return}
    if(tap(Y)){press("KeyT");return}
    if(tap(X)){
