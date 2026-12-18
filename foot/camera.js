@@ -139,11 +139,18 @@ export function followCamera(camera,world){
   ex=lerp(s.x,ex,range);ez=lerp(s.z,ez,range);ey=lerp(y,ey,range)
   if(waterline)ey=Math.max(s.waterY+.37,ey)
   const rise=clamp(1.42-(range*boom),0,1)
-  ey+=rise*(swim?.57:1.12)
+  // Backed against a wall, carry the pedestrian's aim up with the eye.
+  // Otherwise the shortened boom points straight down at the pavement.
+  const shoulder=rise>0&&!door&&!sky&&!low&&!swim&&!wade&&s.mode!=="climb"
+  const clearance=shoulder?.92:swim?.57:1.12
+  ey+=rise*clearance
   const bob=s.grounded&&!low&&s.speed>.21?Math.min(.016,.004*s.speed)*Math.sin(s.step*Math.PI*2):0
   shake*=Math.exp(-dt*6.4)
   camera.position.set(ex+shake*.053*Math.sin(clock*86),ey+bob+shake*.064*Math.sin(clock*117),ez)
-  camera.lookAt(s.x+sx*range+dx*(.18+rise*.84),y+rise*.08,s.z+sz*range+dz*(.18+rise*.84))
+  const ahead=.18+rise*.84
+  // Extend the target along the original view slope to steady the short boom.
+  const aimY=y+rise*(shoulder?clearance-.84*dy/(horizontal+.18):.08)
+  camera.lookAt(s.x+sx*range+dx*ahead,aimY,s.z+sz*range+dz*ahead)
   if(sky)camera.rotateZ(-s.bank*(.16+.081*rush))
   if(fire>.01){
    const impulse=.0057*kick+.00113*rush
