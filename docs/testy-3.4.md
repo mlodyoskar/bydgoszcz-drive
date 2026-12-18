@@ -34,4 +34,3 @@ Porównanie wcześniejszej wersji lokalnej i wydania 3.4 w rozdzielczości 1440 
 Optymalizacje obejmują ograniczenie przesyłania danych animacji, ponowne użycie istniejących fragmentów miasta i wspólną aktualizację transformacji przy generowaniu sześciu ścian mapy odbić. Zmieniono też sposób liczenia wywołań rysowania w diagnostyce, gdzie niektóre przebiegi były sumowane podwójnie. Surowe liczby wywołań i trójkątów z poprzednich raportów nie są bezpośrednio porównywalne.
 
 Eksperymentalna wersja graficzna ma własne materiały i pomiary. Powyższe wyniki dotyczą wydania 3.4.
-

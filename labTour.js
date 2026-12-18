@@ -44,6 +44,5 @@ export function cityTour(game,conditions,view){
  })
  const id=location.hash.match(/^#lab-([a-z]+)$/)?.[1]
  if(id)visit(places.findIndex(x=>x[0]===id))
- else if(!location.hash)game.toast("Laboratorium · I przenosi do kolejnego miejsca")
+ else if(!location.hash)game.toast("Z · Pancerz Sokół     I · Zwiedzanie")
 }
-
