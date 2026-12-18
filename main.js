@@ -1,3 +1,4 @@
+import {airstream} from "./sokol-air.js"
 import {rangeProbe} from "./coatProbe.js"
 import {cityTour} from "./labTour.js"
 import {automaticResolution,renderScale} from "./resolution.js"
@@ -43,7 +44,7 @@ async function init() {
     antialias: true,
     powerPreference: "high-performance",
   });
-  const post=optics(renderer)
+  const post=optics(renderer),stream=airstream(scene,renderer)
   let mode=0
   const resolution=automaticResolution()
   const heavy=post.options.enabled
@@ -315,7 +316,9 @@ async function init() {
       camera.updateProjectionMatrix()
       crowd.view.refocus?.(camera)
       if(agl<120)world3d.materials.water.userData.reflect(renderer,scene,camera,d,time)
+      const droplets=stream(post.options.suit,dt,player.raining)
       post.draw(scene,camera)
+      if(droplets)droplets.visible=false
       return
     }
     if(flying){
