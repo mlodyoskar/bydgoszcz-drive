@@ -1,6 +1,20 @@
+import {recordPart} from './fittings.js'
+import {fixtureGlass} from './fixtureGlass.js'
 import { iron, zinc, pale } from './gorzShopsFrame.js'
 import { canopy } from './gorzShopsMetal.js'
 
+// The same survey runs before terrain generation and again at either
+// level of detail. Use the actual occupied span, never a full bay polygon.
+export function bayPart(f,first,u,v,U,V,r,fragile,kind,height,resistance,glass){
+  const [x,,z]=f.p(u,0,v),[X,,Z]=f.p(U,0,V)
+  if(!f.g){
+    f.d.obstacle({x,z,X,Z,r,kind,height,fragile,resistance})
+    return
+  }
+  const cx=(x+X)*.5,cz=(z+Z)*.5
+  recordPart(f.g,first,cx,cz,fragile,null,f.d.ground(cx,cz))
+  if(glass&&f.detail)fixtureGlass(f.g,cx,cz,fragile,[glass])
+}
 function cartsInLine(f, x, v, n, color) {
   const h = f.ground(x, v)
   if (!f.detail) {
@@ -57,33 +71,39 @@ export function cartBay(f, x, z, lanes, n, color, setup, roof = false) {
     e = x + width * 0.5
   const v = z - 0.962,
     V = z + 0.254 * n + 0.133
-  if (setup) {
-    // Match the rounded contact envelope to the last trolley, leaving the
-    // adjacent lane clear even at the wide five-lane shelter on Żwirki.
-    const length = V - v,
-      r = Math.min(width, length) * 0.5 - 0.023
-    if (width <= length) f.barrier(x, v + r, x, V - r, r, 'wózki', 1.208)
-    else f.barrier(a + r, (v + V) * 0.5, e - r, (v + V) * 0.5, r, 'wózki', 1.208)
-    return
+  // Nested carts move together. Adjacent rows keep their own contacts.
+  for(let i=0;i<lanes;i++){
+    const u=x+(i-(lanes-1)*.5)*.696,count=Math.max(3,n-(i*7)%3)
+    const first=f.g?.count
+    if(!setup)cartsInLine(f,u,z,count,color)
+    bayPart(f,first,u,z-.554,u,z+(count-1)*.248-.134,.273,"rack","wózki",1.034,.38+count*.039)
   }
-  const y = f.ground(x, z)
-  for (let i = 0; i < lanes; i++) {
-    cartsInLine(f, x + (i - (lanes - 1) * 0.5) * 0.696, z, Math.max(3, n - ((i * 7) % 3)), color)
+  const y=setup?0:f.ground(x,z)
+  for(const u of [a,e]){
+    if(roof){
+      for(const t of [v,V]){
+        if(setup)f.barrier(u,t,u,t,.058,"filar",2.45)
+        else f.pole(u,y-.188,t,y+2.447,.042,zinc,6)
+      }
+    }
+    const first=f.g?.count
+    if(!setup){
+      if(!roof)for(const t of [v,V])f.pole(u,y-.188,t,y+.91,.042,zinc,6)
+      f.bar(u,y+.87,v,u,y+.87,V,.043,zinc)
+      f.bar(u,y+.414,v,u,y+.414,V,.029,iron)
+      if(roof)f.side(u+.016,y+1.182,y+1.318,v+.05,V-.05,color)
+    }
+    const glass=roof&&!setup&&[f.p(u,y+.491,v+.05),f.p(u,y+.491,V-.05),f.p(u,y+2.364,V-.05),f.p(u,y+2.364,v+.05)]
+    bayPart(f,first,u,v,u,V,.059,roof?"fence":"rack","barierka",roof?2.36:.91,.68,glass)
   }
-  for (let u of [a, e]) {
-    for (let t of [v, V]) f.pole(u, y - 0.188, t, y + (roof ? 2.447 : 0.91), 0.042, zinc, 6)
-    f.bar(u, y + 0.87, v, u, y + 0.87, V, 0.043, zinc)
-    f.bar(u, y + 0.414, v, u, y + 0.414, V, 0.029, iron)
+  if(!roof)return
+  if(!setup)canopy(f,a-.097,e+.097,y+2.408,v-.143,V+.167,.156,color,Math.ceil(width*.5))
+  const first=f.g?.count
+  if(!setup){
+    f.flat(a+.046,e-.046,y+1.18,y+1.311,v+.015,color)
+    f.bar(a,y+.872,v,e,y+.872,v,.045,zinc)
+    f.bar(a,y+2.35,v,e,y+2.35,v,.039,zinc)
   }
-  if (!roof) return
-  canopy(f, a - 0.097, e + 0.097, y + 2.408, v - 0.143, V + 0.167, 0.156, color, Math.ceil(width * 0.5))
-  for (let u of [a, e]) {
-    const F = f.turn(u, v, -1)
-    F.pane(v - V + 0.05, -0.05, y + 0.491, y + 2.364, 0, 0x80969b)
-    F.flat(v - V + 0.05, -0.05, y + 1.182, y + 1.318, 0.013, color)
-  }
-  f.pane(a + 0.041, e - 0.041, y + 0.483, y + 2.377, v, 0x7d8481)
-  f.flat(a + 0.046, e - 0.046, y + 1.18, y + 1.311, v + 0.015, color)
-  f.bar(a, y + 0.872, v, e, y + 0.872, v, 0.045, zinc)
-  f.bar(a, y + 2.35, v, e, y + 2.35, v, 0.039, zinc)
+  const glass=!setup&&[f.p(a+.041,y+.483,v),f.p(e-.041,y+.483,v),f.p(e-.041,y+2.377,v),f.p(a+.041,y+2.377,v)]
+  bayPart(f,first,a,v,e,v,.064,"fence","osłona wiaty",2.377,.59,glass)
 }

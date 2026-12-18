@@ -1,3 +1,4 @@
+import {looseBelts} from './aircraftAccess.js'
 import {instrumentsPanel} from './jetPanel.js'
 import {tools,group,batch,span} from './coach.js'
 import {TAU,lerp,clamp} from './util.js'
@@ -7,6 +8,7 @@ import {canopy} from './jetBody.js'
 // The visor and helmet disappear from the pilot's own view.
 export function flightDeck(parent,m,d){
  const deck=group(parent),crew=group(deck)
+ crew.name='BA-08 · pilot'
  const {shell,tube,box,ellipsoid,disc}=tools(deck)
  const charcoal=m.mat(0x12161a,.061,.771),fabric=m.mat(0x353c45,.034,.94)
  box(m.black,0,.224,-1.709,1.083,.079,2.626,.034)
@@ -34,6 +36,7 @@ export function flightDeck(parent,m,d){
   const X=s*.298
   tube(m.brushed,[[X,.582,-1.149],[X,1.135,-1.16],[s*.264,1.252,-1.22]],.022)
  }
+ const loose=looseBelts(deck,m,0,.467,-1.689,m.coral)
  const suit=m.mat(0x222936,.103,.681)
  const pilot=tools(crew)
  pilot.ellipsoid(suit,0,.752,-1.677,.284,.371,.211)
@@ -50,5 +53,9 @@ export function flightDeck(parent,m,d){
  pilot.tube(m.seal,[[0,.951,-1.956],[-.086,.854,-2.029],[-.171,.506,-1.852]],.034)
  const panel=instrumentsPanel(deck,m,d)
  batch(crew);batch(deck)
- return {update(p,time,inside){crew.visible=!inside;panel(p,time,inside)}}
+ return {update(p,time,inside,remote){
+  crew.visible=!inside&&!p.vacant
+  loose.visible=!!p.vacant&&!inside
+  if(!remote)panel(p,time,inside)
+ }}
 }

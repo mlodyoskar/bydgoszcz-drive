@@ -1,3 +1,4 @@
+import {fittedFence} from './fittedFence.js'
 import {lerp,TAU} from "./util.js"
 // Mini pitch between Gersona and Kossaka. In play 12 x 6 metres,
 // perimeter fence follows the surveyed 8.2 x 13.7 metre rectangle.
@@ -48,24 +49,33 @@ function goal(g,F,hi){
   for(let s of [-1,1])tube([1.51*s,y,z],[1.51*s,y,0],.006,white,3)
  }
 }
-export function netPanel(F,x,z,X,Z,h,hi){
- const len=Math.hypot(X-x,Z-z)
- const n=Math.ceil(len/2.24)
+function netPanel(g,d,F,x,z,X,Z,h,hi){
+ const len=Math.hypot(X-x,Z-z),n=Math.ceil(len/2.24)
  const {pole,tube}=F
- for(let i=0;i<=n;i++){
-  const k=i/n,u=lerp(x,X,k),v=lerp(z,Z,k)
-  pole(u,-.151,v,h+.209,.031,.029,pine,6)
-  pole(u,h+.025,v,.055,.041,.039,dark,5)
- }
- for(let y of [.054,h,.5*h])tube([x,y,z],[X,y,Z],.015,pine,4)
- if(!hi)return
- for(let y=.226;y<h;y+=.181)tube([x,y,z],[X,y,Z],.004,pine,3)
- for(let i=0;i<len;i+=.122){
-  let x0=lerp(x,X,i/len),z0=lerp(z,Z,i/len)
-  tube([x0,.053,z0],[x0,h,z0],.0049,pine,3)
- }
+ fittedFence(g,d,F,x,z,X,Z,n,h+.08,(i,l,r)=>{
+   for(let t of i===n-1?[l,r]:[l]){
+     const u=lerp(x,X,t),v=lerp(z,Z,t)
+     pole(u,-.151,v,h+.209,.031,.029,pine,6)
+     pole(u,h+.025,v,.055,.041,.039,dark,5)
+   }
+   const a=lerp(x,X,l),b=lerp(z,Z,l),A=lerp(x,X,r),B=lerp(z,Z,r)
+   for(let y of [.054,h,.5*h])tube([a,y,b],[A,y,B],.015,pine,4)
+   if(!hi)return
+   for(let y=.226;y<h;y+=.181)tube([a,y,b],[A,y,B],.004,pine,3)
+   const count=Math.ceil(len/n/.122)
+   for(let j=1;j<count;j++){
+     let x0=lerp(a,A,j/count),z0=lerp(b,B,j/count)
+     tube([x0,.053,z0],[x0,h,z0],.0049,pine,3)
+   }
+ },{radius:.051,strength:.59})
 }
-export function court(g,F,hi){
+export function courtFence(g,d,F,hi){
+ for(let s of [-1,1])netPanel(g,d,F,s*4.046,-6.766,s*4.046,6.766,2.099,hi)
+ netPanel(g,d,F,-4.046,-6.766,2.1,-6.766,2.099,hi)
+ netPanel(g,d,F,3.146,-6.766,4.046,-6.766,2.099,hi)
+ netPanel(g,d,F,-4.046,6.766,4.046,6.766,2.099,hi)
+}
+export function court(g,d,F,hi){
  const {P}=F
  g.quad(P(-4.11,.021,-6.84),P(-4.11,.021,6.84),P(4.11,.021,6.84),P(4.11,.021,-6.84),50,white,3.3,1.92)
  g.quad(P(-3.04,.046,-6.038),P(-3.04,.046,6.038),P(3.04,.046,6.038),P(3.04,.046,-6.038),-61,pink,6,3)
@@ -87,12 +97,9 @@ export function court(g,F,hi){
   }
   circle(1.51,-6*s,0,Math.PI,19)
   circle(1.23,0,0,Math.PI,17)
-  netPanel(F,s*4.046,-6.766,s*4.046,6.766,2.099,hi)
  }
  paint(-3,0,3,0)
- netPanel(F,-4.046,-6.766,2.1,-6.766,2.099,hi)
- netPanel(F,3.146,-6.766,4.046,-6.766,2.099,hi)
- netPanel(F,-4.046,6.766,4.046,6.766,2.099,hi)
+ courtFence(g,d,F,hi)
 }
 const yellow=0xf1ba26,gray=0x889395,hand=0x353b3a
 function arm(F,a,b,c=gray,w=.033,n=7){F.tube(a,b,w,c,n)}

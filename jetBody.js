@@ -1,6 +1,7 @@
-import {profile,span,tools,group,batch,ease,blend} from './coach.js'
+import {profile,span,tools,group,ease} from './coach.js'
 import {TAU,lerp,clamp} from './util.js'
 import {stencil} from './jetPaint.js'
+import {jetAccess} from './aircraftAccess.js'
 
 // Stations are measured from the centre of mass along aft (+z). A narrow
 // oval nose grows into the pressure cell, then narrows between two fans.
@@ -84,29 +85,47 @@ export function fuselage(parent,m){
  ellipsoid(m.silver,0,-.717,.496,.083,.061,.099)
 }
 export function windshield(parent,m){
- const {shell,tube,box}=tools(parent)
- let glass=group(parent),bones=group(parent)
+ const {shell,tube,disc,box}=tools(parent)
+ const glass=group(parent),bones=group(parent),pane=group(glass),frame=group(bones)
+ // Retain the fixed windshield and aft glazing. The central transparency
+ // and its metal frame lift together between the two canopy bows.
+ const breaks=[-3.884,-2.204,-.876,.773]
  for(let s of [-1,1]){
-  shell(m.can,18,59,(u,v)=>canopy(lerp(-3.884,.773,v),s*u),glass,s>0)
-  for(let [k,d,r] of [[m.trim,.018,.048],[m.pearl,.069,.021]]){
-   tube(k,span(37,t=>{
-    let z=lerp(-3.882,.76,t)
-    let [x,y]=section(z,s*(lip(z)+d),.003)
-    return [x,y,z]
-   }),r,bones,8,52)
+  for(let i=0;i<3;i++){
+   const l=breaks[i],r=breaks[i+1],moving=i===1
+   shell(m.can,18,[21,17,21][i],(u,v)=>canopy(lerp(l,r,v),s*u),moving?pane:glass,s>0)
+   for(let [k,d,radius] of [[m.trim,.018,.048],[m.pearl,.069,.021]]){
+    tube(k,span(14,t=>{
+     let z=lerp(l,r,t)
+     return section(z,s*(lip(z)+d),.003)
+    }),radius,moving?frame:bones,8,19)
+   }
+   tube(m.seal,span(9,t=>{
+    let z=lerp(Math.max(-2.885,l),Math.min(-.296,r),t)
+    return canopy(z,s*(.971-.016*Math.sin((z+2.885)*pi/2.589)),-.021)
+   }),.021,moving?frame:bones,7,13)
   }
-  tube(m.seal,span(21,t=>{
-   let z=lerp(-2.885,-.296,t)
-   return canopy(z,s*(.971-.016*Math.sin(t*pi)),-.021)
-  }),.021,bones,7,31)
+  const x=s*.737,z=-.876
+  box(m.trim,x,.381,z,.066,.094,.172,.016,frame)
+  disc(m.brushed,x,.387,z,.033,.077,frame,'x',13)
+  disc(m.gun,x+s*.041,.387,z,.017,.007,frame,'x',11)
+  box(m.trim,x,.331,z,.071,.074,.142,.017,bones)
+  // Inner grab rails and an over-centre catch remain on the sill.
+  tube(m.brushed,[[s*.643,.381,-1.93],[s*.683,.424,-1.88],
+   [s*.687,.424,-1.69],[s*.651,.381,-1.655]],.017,bones,8,14)
+  tube(m.trim,[[s*.684,.424,-1.855],[s*.687,.424,-1.712]],.021,bones,8)
+  box(m.trim,s*.631,.403,-2.171,.139,.048,.066,.011,bones)
+  box(m.pearl,s*.619,.432,-2.172,.076,.013,.051,.003,bones)
  }
  for(let z of [-2.204,-.876,.31]){
+  const part=z===-.876?frame:bones
   let arc=span(36,t=>canopy(z,2*t-1,.003))
-  tube(m.trim,arc,.032,bones,8,44)
-  tube(z===-.876?m.navy:m.brushed,span(36,t=>canopy(z,2*t-1,.029)),.014,bones,7,44)
+  tube(m.trim,arc,.032,part,8,44)
+  tube(z===-.876?m.navy:m.brushed,span(36,t=>canopy(z,2*t-1,.029)),.014,part,7,44)
  }
- batch(glass,false)
- batch(bones)
+ tube(m.seal,span(31,t=>canopy(-2.171,2*t-1,-.005)),.016,frame,7,39)
+ tube(m.trim,span(31,t=>canopy(-.847,2*t-1,-.011)),.021,bones,7,39)
+ const update=jetAccess(parent,m,glass,bones,pane,frame)
  for(let child of glass.children){child.renderOrder=4;child.receiveShadow=false}
- return {glass,bones}
+ return {glass,bones,update}
 }

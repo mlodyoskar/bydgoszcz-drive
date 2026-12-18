@@ -80,13 +80,15 @@ export function helicopterModel(d,p,{toast=noop,impact=noop}={}){
   }
   return false
  }
- function collision(kind){
+ function collision(kind,event){
   if(s.crashed)return
   let speed=Math.hypot(p.v,p.vy,4)
   s.crashed=true;s.onGround=false;s.kind=kind
   p.damage=1;collect=0;auto=null;p.boost=0;s.acceleration=0;s.g=0
   p.v=p.vx=p.vy=p.vz=0;s.brake=0;spin=0
-  impact({kind,fragile:false,x:p.x,z:p.z,y:p.y,speed,nx:-Math.sin(p.a),nz:Math.cos(p.a),dx:0,dz:0})
+  p.injecting=false;p.throttle=0;s.ias=s.climb=s.thrust=0
+  instruments()
+  impact(event||{kind,fragile:false,x:p.x,z:p.z,y:p.y,speed,nx:-Math.sin(p.a),nz:Math.cos(p.a),dx:0,dz:0})
   toast("Kolizja · "+kind+" · R wraca na lądowisko")
  }
  function gate(v,k,dt){
@@ -218,13 +220,17 @@ export function helicopterModel(d,p,{toast=noop,impact=noop}={}){
     if(p.y<=bottom.required+.003)touchdown(bottom)
    }
  }
- function step(delta,keys=new Set()){
+ function step(delta,keys=new Set(),pad){
    if(!p.helicopter)return dist
    const has=(...args)=>+args.some(key=>keys.has(key))
    const c={
     up:has("KeyW")-has("KeyS"),front:has("ArrowUp")-has("ArrowDown"),
     side:has("ArrowRight")-has("ArrowLeft"),turn:has("KeyD","KeyE")-has("KeyA","KeyQ"),
     brake:has("Space"),boost:has("ShiftRight","ShiftLeft","Nitro")
+   }
+   if(pad){
+    c.up||=pad.rt-pad.lt;c.front||=-pad.y;c.side||=pad.x;c.turn||=pad.shoulder
+    c.brake||=pad.a;c.boost||=pad.fast
    }
    acc+=Math.min(.25,delta)
    const dt=1/120
@@ -247,5 +253,22 @@ export function helicopterModel(d,p,{toast=noop,impact=noop}={}){
    instruments()
    return dist
  }
- return {start,stop,key,step,field,q}
+ function deflect(h){
+  auto=null
+  if(s.onGround){
+   p.x+=h.nx*Math.min(.29,h.impulse*.032)
+   p.z+=h.nz*Math.min(.29,h.impulse*.032)
+   p.y=field.contact(p,q).required
+   p.v=p.vx=p.vz=p.vy=0
+   s.compression=clamp(h.impulse*.11,0,1)
+  }else{
+   altitude=p.y
+   p.v=Math.hypot(p.vx,p.vz)
+   p.bank=clamp(p.bank+h.twist*.061,-.756,.756)
+   p.pitch=clamp(p.pitch+h.ny*h.impulse*.026,-.695,.695)
+   spin=clamp(spin+h.twist*.62,-2.61,2.61)
+  }
+  pose();instruments()
+ }
+ return {start,stop,key,step,field,q,deflect,collision}
 }

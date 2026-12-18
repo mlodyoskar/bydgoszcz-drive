@@ -1,3 +1,4 @@
+import {ironCover} from "./ironwork.js"
 import {frame} from "./masonry.js"
 import {vehicle,vehicleBounds} from "./motors.js"
 import {hash} from "./util.js"
@@ -36,12 +37,6 @@ function channel(F,x,z){
   for(let i=-5;i<=5;i++)G.box(i*.054,.044,0,.027,.009,.343,0x635e54)
   G.box(0,.047,0,.678,.006,.029,0x4d483e)
 }
-function inspection(F,x,z){
-  const Q=F.compose(x,z,.138),{pole,box}=Q
-  pole(0,.012,0,.019,.338,.338,0x514b43,20)
-  pole(0,.033,0,.009,.288,.288,0x6a655b,20)
-  for(let i=-3;i<4;i++)for(let j=-3;j<4;j++)if(i*i+j*j<=10)box(.077*i,.043,.077*j,.041,.002,.026,0x57534c,19,.78)
-}
 export function kossakaStreet(g,d,cell,shade,detail){
  const {base,drape}=g
  const F=local(g)
@@ -52,7 +47,10 @@ export function kossakaStreet(g,d,cell,shade,detail){
     channel(F,x,z-2.744)
     channel(F,x+2.748,z+2.733)
    }
-   for(let x of [-41.1,-13.1,18.3,46.6,73.4,103.3])inspection(F,x,6.544)
+   for(let u of [-41.1,-13.1,18.3,46.6,73.4,103.3]){
+    const [x,,z]=F.P(u,0,6.544)
+    ironCover(g,x,z,a+.138,true)
+   }
    // Rear kerb bounds the parking apron; three gentle sidewalk returns.
    for(let i=0;i<64;i++){
       let x=-42.14+i*1.186
@@ -106,6 +104,12 @@ export const kerbMaterials=`
        float joints=mix(.917,tint*(.597+.403*cuts),detail);
        vec3 under=concrete*.58+pavingSlabs*.157+vec3(.11,.104,.083);
        if(road){
+          if(bricks){
+            // The scanned 11 x 22 bond already has indented joints.
+            // Retain the surveyed cuts at the kerb, not a second grid.
+            under=mix(under,blockPavers*vec3(1.53,1.52,1.49),clarity);
+            joints=mix(joints,1.,clarity);
+          }
           float tracks=exp(-pow(abs(band-1.42)*2.1,2.));
           float edge=1.-smoothstep(.02,.39,abs(band-2.76));
           under*=vec3(.665,.684,.714)*(1.-.197*tracks-.245*edge);

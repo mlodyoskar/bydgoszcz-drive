@@ -10,6 +10,7 @@ export function roofPlant(g, b, stacks, detail) {
   const { u, v } = ridgeFrame(b[3]),
     angle = Math.atan2(v, u)
   const scale = detail ? stacks.length : Math.min(stacks.length, 54)
+  let rod = false
   const modern = !b.form || b.index === 36278
   for (let i = 0; i < scale; i += 6) {
     const x = b[3][0] + stacks[i] * 0.1,
@@ -27,7 +28,7 @@ export function roofPlant(g, b, stacks, detail) {
     }
     const pit = modern ? 0.215 : 0.58 + 0.42 * Math.max(w, d)
     const top = y + h,
-      color = modern ? 0x9c9b95 : b.index % 3 ? 0xb2846c : 0xc2b39f
+      color = modern ? 0x9c9b95 : b.index % 3 ? 0xfff8ec : 0xe9e5e3
     if (detail && w < 0.46 && d < 0.5) {
       g.pole(x, z, y - pit, top, 0.131, 0.126, 0x67696b, 6)
       g.pole(x, z, top - 0.084, top + 0.011, 0.193, 0.149, 0xb7b8b2, 6)
@@ -50,15 +51,39 @@ export function roofPlant(g, b, stacks, detail) {
       }
       continue
     }
-    g.block(x, y - pit, z, w, h + pit, d, color, modern ? 53 : -37, angle)
-    if (!detail) continue
-    g.block(x, top - 0.046, z, w + 0.095, 0.084, d + 0.095, modern ? 0xc0c4c0 : 0x706b65, 19, angle)
+
     const long = w >= d,
       dx = long ? u : -v,
       dz = long ? v : u,
       a = long ? w : d,
       r = long ? d : w
     const P = (u, y, v) => [x + dx * u - dz * v, y, z + dz * u + dx * v]
+    if (modern) {
+      g.block(x, y - pit, z, w, h + pit, d, color, 53, angle)
+    } else {
+      // Keep courses level across all returns, even where an offset ridge
+      // cuts into one side of the stack. The cap covers the open top.
+      const corners = [[-a, -r], [a, -r], [a, r], [-a, r]]
+      for (let j = 0; j < 4; j++) {
+        const [u0, v0] = corners[j], [u1, v1] = corners[(j + 1) % 4]
+        g.quad(
+          P(u0 / 2, y - pit, v0 / 2), P(u1 / 2, y - pit, v1 / 2),
+          P(u1 / 2, top, v1 / 2), P(u0 / 2, top, v0 / 2),
+          56, color, (j % 2 ? r : a) / 2, (h + pit) / 2,
+        )
+      }
+    }
+    g.block(x, top - 0.046, z, w + 0.095, 0.084, d + 0.095, modern ? 0xc0c4c0 : 0x706b65, 19, angle)
+    if (!detail) continue
+    if (h > 0.45) {
+      g.block(x, y - 0.127, z, w + 0.092, 0.231, d + 0.092, 0x646869, 19, angle)
+      if (!rod && a > 0.88 && r > 0.48) {
+        rod = true
+        const [X, , Z] = P(a / 2 - 0.075, top, r / 2 - 0.082)
+        g.pole(X, Z, top, top + 0.92, 0.018, 0.009, 0x747676, 4)
+        g.pole(X, Z, top, top + 0.114, 0.044, 0.039, 0x535550, 5)
+      }
+    }
     if (vent) {
       for (const side of [-1, 1]) {
         const h0 = Math.min(0.57, h - 0.118),

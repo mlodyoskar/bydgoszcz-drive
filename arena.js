@@ -5,9 +5,9 @@ import {ice} from './arenaIce.js'
 import {iceStops} from './arenaIceGround.js'
 import {moderator} from './arenaModerator.js'
 import {moderateStops} from './arenaModerGround.js'
-import {site,base} from './arenaGrade.js'
+import {site,base,centre} from './arenaGrade.js'
 import {frame} from './masonry.js'
-import {luczniczka} from './arenaHall.js'
+import {luczniczka,arenaRacks} from './arenaHall.js'
 
 export const arenaFrame=g=>frame(g,...site)
 export function attachArena(d){
@@ -22,14 +22,14 @@ export function attachArena(d){
  }
  square(d,F,stop)
  moderateStops(stop)
- iceStops(stop)
+ iceStops(d,F)
  for(let s of [-1,1]){
   for(let i=0;i<4;i++){
    let x=-2.643+s*(32.681+i*2.736)
    stop(x,57.551,x,57.551,.182,'słupek')
   }
-  stop(-2.643+s*21.886,54.743,-2.643+s*26.54,54.743,.533,'stojak rowerowy')
  }
+ arenaRacks(null,F.compose(...centre),d)
 }
 export function arena(g,shade,d,b,detail,f){
  const i=b.index

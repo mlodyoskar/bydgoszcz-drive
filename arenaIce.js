@@ -1,8 +1,8 @@
 import {facets} from './arenaIceFolds.js'
 import {white,zinc,steel,metal,graphite,glass,concrete,doors,curtain,stairs,pale,title} from './arenaParts.js'
 import {pavers,parking,conditioner} from './villaShop.js'
-import {iceSquare} from './arenaIceGround.js'
-const mid=-173.159,wall=0x494d50,ink=0x2d3034,trim=0x858f97,ebony=0x1e2224
+import {iceSquare,iceEntrance} from './arenaIceGround.js'
+const wall=0x494d50,ink=0x2d3034,trim=0x858f97,ebony=0x1e2224
 const roofY=z=>12.823-.0231*Math.abs(z+12.966)
 function roof(g,F,detail){
  const {poly,box,tube,pole}=F
@@ -163,7 +163,7 @@ function rear(g,F,detail){
  for(let h of [4.689,7.798,11.558])W.box(0,h,.206,64.434,.237,.328,steel)
 }
 export function ice(g,F,d,f,detail){
- const A=F.compose(mid,0,.0027)
+ const A=iceEntrance(F)
  for(let s of [-1,1]){
   facets(g,A,detail,s)
   support(g,A,detail,s)

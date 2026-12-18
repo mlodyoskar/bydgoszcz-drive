@@ -37,12 +37,17 @@ export function flightDisplay(d,p){
   tap.classList.remove("using")
  }
  function stop(){
+  $("landKX").hidden=true
+  $("touchGear").setAttribute("aria-label","Podwozie")
   touch(false);$("landingGuide").hidden=$("aeroWarn").hidden=true
   $("aeroBearing").hidden=text.hidden=true
  }
  function start(){
   touch(true);last=-1;phase=""
-  set("aeroName",p.helicopter?"Brda Heli":"Brda Aero")
+  $("landKX").hidden=!p.winged
+  $("touchGear").setAttribute("aria-label",p.winged?"Lądowanie KX":"Podwozie")
+  if(p.winged){tap.textContent="NITRO";tap.title="Nitro bez limitu";tap.setAttribute("aria-label",tap.title)}
+  set("aeroName",p.winged?"Brda KX":p.helicopter?"Brda Heli":"Brda Aero")
   set("powerLabel",p.helicopter?"Moc":"Ciąg")
   $("aeroBadge").firstChild.setAttribute("href",p.helicopter?"#heliIcon":"#plane")
   $("landingGuide").hidden=true
@@ -50,6 +55,20 @@ export function flightDisplay(d,p){
   location();refresh(0)
  }
  function help(s,t){
+  if(p.winged){
+   let level=s.crashed?3:s.landing?2:s.stage==="launch"?1:0
+   if(phase!==level){
+    phase=level
+    text.innerHTML=[
+     '<span><kbd>↓</kbd> W górę</span> <span><kbd>↑</kbd> W dół</span> <span><kbd>A</kbd><kbd>D</kbd> Zakręt</span> <span><kbd>Spacja</kbd> Zawis</span>',
+     '<span>Rozkładanie skrzydeł</span> <span><kbd>Shift</kbd> Nitro</span>',
+     '<span>Automatyczne lądowanie</span> <span><kbd>X</kbd> Przerwij</span>',
+     '<span><kbd>R</kbd> Wróć na drogę</span>'
+    ][level]
+   }
+   text.hidden=(!$("toast").hidden||level===0&&t>13)
+   return
+  }
   if(p.helicopter){
    const level=s.crashed?3:s.onGround?1:s.landing?2:0
    if(level!==phase){
@@ -80,6 +99,11 @@ export function flightDisplay(d,p){
  function location(){
   const s=p.flight
   if(!s)return
+  if(p.winged){
+   set("city",d.nearby(p.x,p.z))
+   set("road",s.landing?"Lądowanie":"Kurs "+bearing(s.heading)+"°")
+   return
+  }
   if(p.helicopter){
    const site=s.pad||s.near
    set("city",d.nearby(p.x,p.z))
@@ -122,7 +146,13 @@ export function flightDisplay(d,p){
   last=t
   const s=p.flight
   help(s,t)
-  const badge=p.helicopter?helicopter(s):s.crashed?"STOP":s.approach?"ASYSTA":s.brake>.23?"HAMULEC":p.injecting?"PEŁNA MOC":s.onGround?(s.landings&&s.ias>10?"DOBIEG":s.ias>84?"ROZBIEG":"NA ZIEMI"):"W LOCIE"
+  if(p.winged){
+   const btn=$("landKX")
+   const msg=s.crashed?"Wróć na drogę":s.landing?"Przerwij lądowanie":"Wyląduj"
+   if(btn.firstElementChild.textContent!==msg)btn.firstElementChild.textContent=msg
+   btn.lastElementChild.textContent=s.crashed?"R":"X"
+  }
+  const badge=p.winged?(s.crashed?"STOP":s.landing?"LĄDUJĘ":s.stage==="launch"?"START":p.injecting?"NITRO":p.v<.5?"ZAWIS":"W LOCIE"):p.helicopter?helicopter(s):s.crashed?"STOP":s.approach?"ASYSTA":s.brake>.23?"HAMULEC":p.injecting?"PEŁNA MOC":s.onGround?(s.landings&&s.ias>10?"DOBIEG":s.ias>84?"ROZBIEG":"NA ZIEMI"):"W LOCIE"
   set("jetStatus",badge)
   $("aeroHud").classList.toggle("afterburn",p.injecting)
   tap.classList.toggle("using",p.injecting)
@@ -133,7 +163,7 @@ export function flightDisplay(d,p){
   set("altimeter",Math.round(s.altitude)+" m n.p.m.")
   set("aeroG",p.helicopter&&s.light?"Światło":comma(s.g)+" g")
   set("aeroTrip",comma(s.distance*.001)+" km")
-  set("gearState",p.helicopter?"Wirnik "+s.rpm+" RPM":"Podwozie "+gear)
+  set("gearState",p.winged?"Skrzydła "+Math.round(s.morph*100)+"%":p.helicopter?"Wirnik "+s.rpm+" RPM":"Podwozie "+gear)
   const v=Math.round(s.thrust*100)
   bar.style.width=v+"%";set("power",v+"%")
   const warn=$("aeroWarn")

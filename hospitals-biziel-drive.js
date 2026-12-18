@@ -1,3 +1,4 @@
+import {siteFence} from "./hospitals-build.js"
 import {lerp,hash} from "./util.js"
 import {lay} from "./masonry.js"
 import {vehicle,vehicleBounds} from "./motors.js"
@@ -38,8 +39,7 @@ export function attachBiziel(d,F){
     d.obstacle({x,z,r:.123,kind:"latarnia"})
  }
  attachVan(d,F,...van)
- let [x,,z]=F.P(10.773,0,-77.498),[X,,Z]=F.P(10.699,0,.031)
- d.obstacle({x,z,X,Z,r:.086,kind:"ogrodzenie"})
+ siteFence(null,F,d,false)
 }
 function carriageway(g,s,detail,d){
  let start=s.r===d.roads[2777],end=s.r===d.roads[50587]&&s.index===1

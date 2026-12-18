@@ -1,3 +1,4 @@
+import { portFront, portVerge } from './portFront.js'
 import { marketWall, fronts } from './rowhouses.js'
 import { clamp } from './util.js'
 import { theme, Front, ink, darken } from './fenestraForm.js'
@@ -311,6 +312,12 @@ export function wall(g, shade, d, b, skin, x, z, X, Z, h, detail, _entranceHint 
   }
   const { n, first, story } = floors(f)
   const layout = plan(f, n, first)
+  // These two south-facing gables sit beside the sector boundary. The
+  // bridge sees them at close range even in the middle-distance batch.
+  if ((b.index === 2561 || b.index === 2565) && X - x > 15 && Z - z > 5) {
+    portVerge(f)
+    if (!detail) return portFront(f, start, n, first, story, layout)
+  }
   layout.stacks = stacks(f, layout, n)
   const { cols, width, doors, garage, retail } = layout
   if (!detail) f.fill(0, l, start, h)

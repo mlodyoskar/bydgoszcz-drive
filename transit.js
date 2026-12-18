@@ -6,7 +6,7 @@ import {clamp,lerp,hash} from "./util.js"
 // Vehicles stay on a continuous timetable path. Only the nearby sections
 // have meshes and contact bodies. Door cycles are synchronized across all
 // articulated modules, while orientation follows each pair of running gears.
-export function services(scene,d,m,player,traffic){
+export function services(scene,d,m,player,traffic,neighbors=[]){
  const routes=itineraries(d)
  const pool=[],bodies=[]
  let timer=0,clock=0,entry=0
@@ -33,6 +33,17 @@ export function services(scene,d,m,player,traffic){
  }
  function pose(h){
    let {rail,r,t,members,speed,open,stop}=h
+   const door=open*open*(3-2*open)
+   // Stationary coaches still animate doors, lights and network velocity.
+   // The axle samples and the articulation depend on route and distance.
+   if(h.posedRoute===r&&h.posedAt===t){
+     for(const car of members){
+       car.vx=car.ux*speed;car.vz=car.uz*speed
+       car.update(door,stop,h.travel,car.turn)
+     }
+     return
+   }
+   h.posedRoute=r;h.posedAt=t
    for(let j=0;j<members.length;j++){
      let car=members[j],pos=rail?t-carriage[j]:t
      let q=r.position(pos,rail?cars[j]:5.947)
@@ -58,7 +69,8 @@ export function services(scene,d,m,player,traffic){
        const next=r.position(pos+4.919,4.582)
        turn=clamp(ux*next.uz-uz*next.ux,-.604,.604)
      }
-     car.update(open*open*(3-2*open),stop,h.travel,turn)
+     car.turn=turn
+     car.update(door,stop,h.travel,turn)
      if(j>0){
        let link=h.flex[j-1],prev=members[j-1]
        let bend=ux*prev.uz-uz*prev.ux
@@ -90,8 +102,8 @@ export function services(scene,d,m,player,traffic){
    for(let r of routes){
      if(pool.some(car=>car.active&&car.r===r))continue
      if(!force&&r.unlock>clock)continue
-     let p=r.closest(player.x,player.z)
-     if(p.d>286)continue
+     let p=r.closest(player.x,player.z,286)
+     if(!p)continue
      const bearing=r.find(p.t)
      const facing=Math.sin(player.a)*bearing.ux-Math.cos(player.a)*bearing.uz
      near.push({r,...p,facing,score:p.d+8.7*facing+(r.id%7)*.852})
@@ -149,6 +161,11 @@ export function services(scene,d,m,player,traffic){
      cut=true
      h.rest+=dt
    }else speed=Math.min(speed,Math.sqrt(Math.max(0,2.1*brake*(r.length-h.half-t))))
+   if(cut&&h.speed===0){
+     h.idle=0;h.stop=true
+     pose(h)
+     return
+   }
    // Forward curvature preview. A bus must start slowing down before
    // the outer front corner reaches a tight right turn.
    let nose=members[0],{ux,uz}=nose
@@ -163,7 +180,7 @@ export function services(scene,d,m,player,traffic){
      let u=o.x-front.x,v=o.z-front.z,along=u*nose.ux+v*nose.uz
      if(along<.19||along>50||Math.abs(nose.ux*o.s.ux+nose.uz*o.s.uz)<.831)continue
      if(Math.abs(u*nose.uz-v*nose.ux)>o.s.w*.5+(rail?3.115:.739))continue
-     let state=signalAt(m.wind.value,o.axis)
+     let state=signalAt((m.signalClock||m.wind).value,o.axis)
      if(state===0||state===1&&along>h.speed*1.29+3.611){
         speed=Math.min(speed,Math.sqrt(Math.max(0,5.01*(along-2.415))))
      }
@@ -186,7 +203,7 @@ export function services(scene,d,m,player,traffic){
    // The end of a 12 m bus can sweep across an adjacent lane even
    // after the nose has cleared a stopped car. Preview the actual
    // moving boxes on the curved path, including every articulated section.
-   if(distance(player,h)<52+h.half&&Math.abs(player.y-h.y)<6.27){
+   if(!player.onFoot&&distance(player,h)<52+h.half&&Math.abs(player.y-h.y)<6.27){
      let f=frame(player),reach=4.2+h.speed*.71+h.speed*h.speed/(rail?4.5:6.48)
      for(let j=0;j<members.length;j++){
        let shell=members[j]
@@ -204,6 +221,7 @@ export function services(scene,d,m,player,traffic){
      }
    }
    avoid(player)
+   for(const q of neighbors)avoid(q)
    for(let car of bodies)if(car.group.visible)avoid(car)
    for(let car of traffic)if(car.group.visible)avoid(car)
    if(cut)speed=0
@@ -244,5 +262,5 @@ export function services(scene,d,m,player,traffic){
    let r=routes[id],h=pool.find(q=>q.rail===r.rail&&!q.active)||pool.find(q=>q.rail===r.rail)
    return start(h,r,t,speed)
  }
- return {update,routes,bodies,pool,deploy,setVisible,step,pose}
+ return {update,routes,bodies,pool,deploy,setVisible,step,pose,start}
 }

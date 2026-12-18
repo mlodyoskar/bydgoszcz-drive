@@ -16,31 +16,63 @@ export const fenestraGlazing = `
      vec2 edge=min(st,1.-st);
      float reveal=smoothstep(.001,.036,min(edge.x,edge.y))*(.62+.38*smoothstep(.0,.109,edge.y));
      // Intersection of a view ray with room depth, its sill and side walls.
-     vec2 delta=shift*vec2(.89,.73);
-     vec2 farPlane=mix(-st,1.-st,step(vec2(0.),delta))/(delta+vec2(.0001));
-     float back=min(.82,min(farPlane.x,farPlane.y));
+     vec2 delta=shift*vec2(.82,.74);
+     vec2 margin=vec2(.25,mix(.51,.28,step(0.,delta.y)));
+     vec2 farPlane=(mix(st,1.-st,step(vec2(0.),delta))+margin)/max(abs(delta),vec2(.0001));
+     float back=min(1.,min(farPlane.x,farPlane.y));
      vec2 wall=st+delta*back;
-     float ceiling=step(.994,wall.y);
-     float depthShade=.36+.64*back;
+     float ceiling=step(1.276,wall.y);
+     float depthShade=.47+.53*back;
      vec3 inside=vec3(.029,.025,.02)*depthShade*(.46+.47*seed);
      inside+=ceiling*vec3(.027,.023,.019);
      float away=smoothstep(.0,.4,back);
      if(kind<1.5){
-       // A voile just behind the glazing, or a partly lowered roller blind.
-       vec2 q=st+shift*vec2(.077,.058);
-       float roll=1.-s*.82;
-       if(kind>.5||seed>.77){
-         float shade=smoothstep(roll,roll+.012,q.y)*step(.32,seed);
-         float stripes=.73+.267*smoothstep(.055,.19,fract(q.y*48.))*max(0.,1.-range2*.0012);
-         inside=mix(inside,vec3(.135,.131,.118)*stripes,shade*.82);
-         inside+=vec3(.068,.056,.037)*step(roll-.012,q.y)*step(q.y,roll)*step(.32,seed);
-       }else{
-         float part=abs(q.x-.5)+.011*sin(q.y*5.6+s*6.28);
-         float draw=smoothstep(.085+s*.33,.117+s*.33,part)*step(.11,seed);
-         float wave=.7+.193*sin(q.x*83.+2.*q.y)+.118*cos(q.x*169.-.84*q.y);
-         vec3 cloth=mix(vec3(.084,.077,.068),vec3(.165,.16,.148),s);
-         inside=mix(inside,cloth*wave*(.51+.49*q.y),draw);
+       // A room extends beyond the four sides of the physical opening.
+       // Rear cabinets and a luminous ceiling fixture move with head parallax.
+       float decor=fract(seed*37.13);
+       vec3 paint=mix(vec3(.091,.077,.061),vec3(.052,.073,.082),decor);
+       inside+=paint*(.88-.68*back)*(.61+.39*ceiling);
+       float side=1.-step(.998,back);
+       float cabinetX=mix(wall.x,1.-wall.x,step(.49,decor));
+       float cabinet=step(.24,decor)*step(wall.y,.26+.46*s)*step(cabinetX,.19+decor*.125)*(1.-side);
+       inside*=1.-.73*cabinet;
+       float closeUp=1.-smoothstep(324.,1521.,range2);
+       float lamp=0.;
+       if(closeUp>.0&&kind<.5&&s>.61){
+         vec2 lightUV=(wall-vec2(.29+.47*decor,.84))*vec2(1.,1.24);
+         float shadeBox=max(abs(lightUV.x)-.087+.51*lightUV.y,abs(lightUV.y)-.049);
+         float shade=1.-smoothstep(.0,.012,shadeBox);
+         float wire=(1.-smoothstep(.006,.011,abs(lightUV.x)))*step(.0,lightUV.y);
+         lamp=max(shade,wire)*(1.-side)*closeUp;
+         inside=mix(inside,vec3(.034,.024,.016),lamp);
+         inside+=vec3(.037,.027,.014)*shade*lamp;
        }
+       float light=1.-cabinet*.68-lamp*.51;
+       vec2 q=st+shift*vec2(.101,.077);
+       // Venetian slats and translucent pleated curtains sit in front of
+       // the furniture. Soften their fine detail as the projected size falls.
+       if(kind>.5||seed>.74){
+         float roll=.076+s*.901;
+         float shade=smoothstep(roll,roll+.018,q.y)*step(.29,seed);
+         float slat=smoothstep(.055,.218,fract(q.y*49.));
+         float stripes=.94+(.32*slat-.26)*closeUp;
+         vec3 cloth=mix(vec3(.113,.122,.127),vec3(.287,.251,.199),decor);
+         inside=mix(inside,cloth*stripes*(.73+.27*st.y),shade*.89);
+         inside+=vec3(.092,.082,.061)*step(roll-.016,q.y)*step(q.y,roll)*step(.29,seed);
+         light=mix(light,.47-.29*decor,shade);
+       }else{
+         float tie=1.-smoothstep(.0,.46,abs(q.y-.268));
+         float part=abs(q.x-.497+(decor-.5)*.136)-tie*.093*s;
+         float opening=.022+s*.414;
+         float draw=smoothstep(opening,opening+.021,part)*step(.066,seed);
+         float fold=q.x*(79.+26.*s)+q.y*2.7+tie*2.17;
+         float wave=.792+(.255*sin(fold)+.108*cos(fold*2.05))*(.48+.52*closeUp);
+         vec3 cloth=mix(vec3(.181,.157,.128),vec3(.312,.30,.264),decor);
+         if(seed<.2)cloth*=vec3(.67,.75,.811);
+         inside=mix(inside,cloth*wave*(.51+.49*q.y),draw);
+         light=mix(light,.21+.36*wave,draw*.86);
+       }
+       roomTransmission=mix(1.,light,fade);
      }else if(kind<3.5){
        // Deep shopfront and lobby glass. The recessed shelves, doorframes,
        // projecting signs, shades and merchandise are modelled separately.
@@ -55,8 +87,10 @@ export const fenestraGlazing = `
        inside*=.24;
        inside+=mix(vec3(.011,.026,.057),vec3(.061,.019,.016),step(.58,fract(st.x*3.+s)))*lattice;
      }
-     float reflections=(.71+.29*sky)*(.91+.09*seed);
-     vec3 filtered=outgoingLight*reflections+inside*(1.-.84*f)*(.97-.44*cityNight);
+     float reflections=(.65+.35*sky)*(.76+.31*seed);
+     vec3 neutral=vec3(dot(outgoingLight,vec3(.22,.7,.08)));
+     vec3 reflected=mix(outgoingLight,neutral,.211)*reflections;
+     vec3 filtered=reflected+inside*(1.-.86*f)*(1.02-.79*cityNight);
      filtered*=.48+.52*reveal;
      outgoingLight=mix(outgoingLight,filtered,fade);
    }

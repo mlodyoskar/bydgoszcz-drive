@@ -1,19 +1,14 @@
+import {bobolaRoof} from "./bobolaProfile.js"
+import {panels,removed} from "./breakLines.js"
 import {padAt} from "./helipads.js"
 import {Vector3} from 'three'
 import {clamp,contains,near} from './util.js'
 import {filled} from './portals.js'
 import {plane} from './shell.js'
 
-// Local runway coordinates in metres. u increases eastbound along RWY 08,
-// v to the right of that course. Geometry and relief are the game's survey.
-const x=-2732.76,z=3311.77,X=-257.89,Z=2965.52
-const length=Math.hypot(X-x,Z-z),dx=(X-x)/length,dz=(Z-z)/length
-const a=Math.atan2(dx,-dz)
-export const runway={
- x,z,X,Z,a,length,width:60,
- position(u,v=0){return {x:x+u*dx-v*dz,z:z+u*dz+v*dx,a}},
- local(X,Z){return {u:(X-x)*dx+(Z-z)*dz,v:(Z-z)*dx-(X-x)*dz}}
-}
+import {runway} from "./strip.js"
+export {runway}
+const {a,dx,dz,length}=runway
 export function approachTrack(p){
  const {u,v}=runway.local(p.x,p.z)
  const reverse=Math.cos(p.a-a)<0
@@ -46,6 +41,7 @@ function objectHeight(o){
 }
 function roofSurface(d,b){
  if(b.roofSurface)return b.roofSurface
+ if(b.index===2782)return bobolaRoof(d)
  let h=b[1]*.1+(b.rise||0)
  let origin=b.origin??b.datum
  if(!origin)origin=d.ground(b[3][0],b[3][1])
@@ -135,7 +131,11 @@ export function aerodrome(d){
     if(near(x,z,o.x,o.z,o.X,o.Z).d>R*R)continue
    }else if(Math.abs(o.x-x)>R||(o.x-x)**2+(o.z-z)**2>R*R)continue
    let base=o.y??d.ground(x,z)
-   if(y<=base+objectHeight(o)&&y>base-2.661)return o.kind||'przeszkoda'
+   if(y<=base+objectHeight(o)&&y>base-2.661){
+    const pieces=d.broken?.size&&panels(o)
+    if(pieces&&!pieces.some(t=>!removed(d,t)&&near(x,z,t.x,t.z,t.X,t.Z).d<=(r+t.r)**2))continue
+    return o.kind||'przeszkoda'
+   }
   }
   return null
  }
@@ -232,7 +232,15 @@ export function aerodrome(d){
      }
      if(Math.abs(x-X)>5.22+o.r||Math.abs(z-Z)>5.22+o.r)continue
      const h=o.y??d.ground(X,Z)
-     if(delta(X,Z,o.r,h,objectHeight(o))){hit=o.kind||"przeszkoda";return}
+     if(delta(X,Z,o.r,h,objectHeight(o))){
+      const pieces=d.broken?.size&&panels(o)
+      if(pieces&&!pieces.some(t=>{
+        if(removed(d,t))return false
+        const u=near(x,z,t.x,t.z,t.X,t.Z)
+        return delta(u.x,u.z,t.r,d.ground(u.x,u.z),objectHeight(t))
+      }))continue
+      hit=o.kind||"przeszkoda";return
+     }
     }
    })
    return hit

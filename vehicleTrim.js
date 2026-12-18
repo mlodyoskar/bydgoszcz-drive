@@ -64,7 +64,8 @@ export function trimKit(body, m) {
         ring(m.trim, X, y, z - 0.006, r - 0.011, 0.0046, body, "z", 24)
       }
   }
-  function mirror(s, trail) {
+  function mirror(s, trail, parent = body) {
+    const { tube, box } = tools(parent)
     tube(
       m.trim,
       [
@@ -75,9 +76,9 @@ export function trimKit(body, m) {
       0.024,
     )
     const h = trail ? 0.171 : 0.119
-    box(m.trim, s * 1.014, 0.996, -0.715, 0.243, h, 0.131, 0.05, body, 3)
-    box(trail ? m.trim : m.paint, s * 1.014, 1.027, -0.736, 0.252, h * 0.73, 0.123, 0.049, body, 2)
-    box(m.mirror, s * 1.012, 0.998, -0.645, 0.21, h * 0.769, 0.022, 0.011, body, 2)
+    box(m.trim, s * 1.014, 0.996, -0.715, 0.243, h, 0.131, 0.05, parent, 3)
+    box(trail ? m.trim : m.paint, s * 1.014, 1.027, -0.736, 0.252, h * 0.73, 0.123, 0.049, parent, 2)
+    box(m.mirror, s * 1.012, 0.998, -0.645, 0.21, h * 0.769, 0.022, 0.011, parent, 2)
     tube(
       m.alloy,
       [

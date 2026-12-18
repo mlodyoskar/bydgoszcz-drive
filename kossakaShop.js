@@ -1,3 +1,4 @@
+import {fittedFence} from './fittedFence.js'
 import {frame} from "./masonry.js"
 import {plaque} from "./gorzHomeNumber.js"
 import {storefront,climateRack} from "./commercial.js"
@@ -33,7 +34,7 @@ export function shopAttach(d){
  wall(12.365,-2.36,15.413,-2.36,.428,'stoisko',1.281)
  wall(.24,-.56,.992,-.542,.359,'bankomat',2.47)
  wall(-17.26,-5.43,-16.61,-5.405,.295,'kosz',.96,'bin')
- wall(-27.55,-28.19,-27.55,-10.51,.075,'ogrodzenie',1.62)
+ yardFence(null,d,f,false)
 }
 export function label(F,d,x,y,z,w,h,top,bottom){
  if(!d.kossaka)return
@@ -250,6 +251,19 @@ function cashpoint(g,d,F,detail){
  box(.44,1.178,.486,.106,.08,.157,0x417456)
  for(let x of [-.567,.567])box(x,.084,.307,.063,1.672,.286,0x1a3664)
 }
+function yardFence(g,d,F,detail){
+ const x=-27.55
+ fittedFence(g,d,F,x,-28.191,x,-10.551,7,1.66,i=>{
+   const z=-28.191+i*2.52,[X,,Z]=F.P(x,0,z),y=d.ground(X,Z)-g.base
+   F.pole(x,y-.222,z,1.926,.039,.039,0x5c6460,5)
+   if(i===6)F.pole(x,y-.222,z+2.52,1.926,.039,.039,0x5c6460,5)
+   for(let h of [.196,1.521])F.box(x,y+h,z+1.26,.036,.042,2.52,0x57534f)
+   if(detail)for(let k=1;k<16;k++){
+      const v=z+k*2.52/16
+      F.box(x,y+.168,v,.024,1.442,.023,0x4c5352)
+   }
+ },{strength:.74})
+}
 function sam(g,d,F,detail){
  const R=F.compose(-25.124,-6.274,.0286)
  const {box}=R
@@ -279,6 +293,7 @@ function sam(g,d,F,detail){
  bin.box(0,.875,.328,.553,.069,.024,0x142525)
  for(let i of [-.324,.324])bin.disk(i,.159,.217,.108,iron,8)
  markPart(g,k,F,-16.935,-5.417,'bin',null,g.base+.162)
+ yardFence(g,d,F,detail)
  if(!detail)return
  for(let k=0;k<21;k++)box(k*.603-.071,3.802,.539,.039,.096,.958,0x735a48)
  condenser(R.compose(-.147,-4.556,Math.PI*.5),0,2.479,.264,true)
@@ -286,12 +301,6 @@ function sam(g,d,F,detail){
  R.tube([-.31,3.416,-3.414],[-.31,3.544,-4.653],.024,sour)
  const unit=F.compose(-25.73,-8.245,Math.PI*.5+.03)
  parcel(g,d,unit,detail)
- const x=-27.55
- for(let i=0;i<=7;i++){
-  let z=-28.191+i*2.52
-  F.pole(x,-.222,z,1.926,.039,.039,0x5c6460,5)
-  if(i)for(let y of [.196,1.521])F.box(x,y,z-1.26,.036,.042,2.535,0x57534f)
- }
 }
 function warehouse(F,detail){
  const R=F.compose(-19.07,-17.287,.033)

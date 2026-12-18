@@ -1,3 +1,4 @@
+import {recordPart} from "./fittings.js"
 import {clamp} from "./util.js"
 // Index by streamed city tile. Expand the packed 32-bit records into local
 // physics coordinates only when a cell enters the rendering/physics radius.
@@ -46,10 +47,27 @@ export function tuft(f,x,y,z,width,height,kind,angle,m=0xffffff,lean=0,tilt=0){
  const [l,b,r,t]=plantUV[kind]
  f.quad([x-u,y,z-v],[x+u,y,z+v],[x+u+dx,y+height,z+v+dz],[x-u+dx,y+height,z-v+dz],19,m,r-l,t-b,b,l)
 }
-export function bush(f,x,y,z,w,h,kind=4,c=0xdbdfc1,seed=0){
+export function sprays(f,x,y,z,w,h,kind=4,c=0xdbdfc1,seed=0){
  let phi=hash(x*54+seed,z*41)*.0001
  for(let j=0;j<3;j++)tuft(f,x,y,z,w,h,kind,phi+Math.PI*j/3,c,0,kind===6?0:.19)
 }
+// Ground-level ornamental shrubs are placed by many independent building
+// and street generators. The vegetation batch gives them temporary physics
+// proxies. Window boxes, balcony plants and crowns stay out of this index.
+export function bush(f,x,y,z,w,h,kind=4,c=0xdbdfc1,seed=0){
+ const start=f.count
+ sprays(f,x,y,z,w,h,kind,c,seed)
+ if(!f.grade||h<.4||w<.52)return
+ const floor=f.grade(x,z)
+ if(Math.abs(y-floor)>.321)return
+ const part=recordPart(f,start,x,z,"bush",null,floor)
+ if(part&&f.local){
+   part.stem={x,z,y:floor,kind:"krzew",r:brushRadius(w),height:h,fragile:"bush",
+     resistance:brushStrength(w,h),key:part.id}
+ }
+}
+export const brushRadius=w=>clamp(w*.274,.134,1.121)
+export const brushStrength=(w,h)=>clamp(.19+w*.176+h*.247,.32,1.36)
 export function grow(cell,g,leaf,f,shade,d,detail){
  const trees=cell.trees
  // Four offsets per tree, including a sentinel, regardless of polygon

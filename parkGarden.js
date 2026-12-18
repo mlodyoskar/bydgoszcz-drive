@@ -5,7 +5,7 @@ import {pavers} from './villaShop.js'
 import {lettering} from './villaText.js'
 import {rng,TAU} from './util.js'
 import {bush} from './wood.js'
-import {entrancePoints,monoliths} from './parkPlots.js'
+import {entrancePoints,monoliths,gardenFence} from './parkPlots.js'
 import {cascade} from './parkCascade.js'
 const pine=0x304737,lichen=0x799147
 function height(d,F,x,z){
@@ -50,20 +50,7 @@ function gateway(g,d,f,p,detail){
   }
   return
  }
- for(let s of [-1,1]){
-  let x=2.636*s,Y=height(d,F,x,0)
-  box(x,Y-.251,0,.205,2.091,.204,pine)
-  box(x,Y+1.804,0,.256,.077,.247,metal)
-  let W=F.compose(2.753*s,-1.31,-s*1.479)
-  for(let h of [.119,1.512])W.box(0,Y+h,0,2.652,.061,.052,pine)
-  for(let j=0;j<=16;j++)W.box(-1.28+.16*j,Y+.091,0,.025,1.484,.025,pine)
-  for(let j=0;j<6;j++){
-   let a=s*(2.695+2.104*j),b=a+s*2.104,A=height(d,F,a,0),B=height(d,F,b,0)
-   box(b,B-.167,0,.061,1.519,.061,pine)
-   for(let h of [.165,1.25])F.tube([a,A+h,0],[b,B+h,0],.032,pine,4)
-   if(detail)for(let k=1;k<11;k++)box(a+(b-a)*k/11,A+(B-A)*k/11+.13,0,.019,1.16,.025,pine)
-  }
- }
+ gardenFence(g,d,F,detail)
  if(!detail)return
  board(g,d,F,-4.331,4.306,1.699,detail,false)
  board(g,d,F,-4.331,8.179,2.072,detail,true)

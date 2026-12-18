@@ -42,7 +42,7 @@ function ridge(s, z, t) {
     z,
   ]
 }
-export function rsBody(body, glazing, m) {
+export function rsBody(body, glazing, m, doors) {
   const { black, seal, trim, alloy, led, white, red, reverse, brushed, carbon, paint, sideGlass } = m
   const { shell, tube, box, disc } = tools(body)
   const { plates, sign, pipes, mirror } = trimKit(body, m)
@@ -81,18 +81,11 @@ export function rsBody(body, glazing, m) {
     return shift(wall(s, 0.35 + r * Math.sin(q), a + r * Math.cos(q)), s * d)
   }
   for (let s of [-1, 1]) {
-    shell(
-      paint,
-      13,
-      zs.length - 1,
-      (u, v) => {
-        let z = zs[Math.round(v * (zs.length - 1))]
-        return wall(s, lerp(form(z)[1], bottom(z), u ** 1.21), z)
-      },
-      body,
-      s === 1,
-    )
-    shell(paint, 16, 92, (u, t) => ridge(s, lerp(nose, tail, t), u), body, s === 1)
+    const leaf=doors.cut(s,{
+      stations:zs, low:bottom, waist:z=>form(z)[1], flank:(z,y)=>wall(s,y,z),
+      shoulder:(z,u)=>ridge(s,z,u), front:nose, back:tail,
+    })
+    const door=tools(leaf.body)
     for (let a of [-1.405, 1.405]) {
       disc(black, s * 0.678, 0.358, a, 0.394, 0.021, body, "x", 44)
       shell(black, 3, 42, (u, v) => arch(s, a, v, 0.403, -u * 0.238))
@@ -120,21 +113,15 @@ export function rsBody(body, glazing, m) {
       const q = blend(sill, rail, v)
       return [q[0] + s * (0.017 * Math.sin(Math.PI * v)), q[1], q[2]]
     }
-    for (let [l, r, mat] of [
-      [0, 0.018, trim],
-      [0.018, 0.633, sideGlass],
-      [0.633, 0.679, seal],
-      [0.679, 0.811, sideGlass],
-      [0.811, 1, paint],
+    const a=(leaf.rail[0]+1.022)/1.933,b=(leaf.rail[1]+1.022)/1.933
+    for (const [l,r,mat] of [
+      [0,a,trim], [a,b,sideGlass], [b,b+.042,seal], [b+.042,.851,sideGlass], [.851,1,paint],
     ]) {
-      shell(mat, 11, 9, (u, v) => side(lerp(l, r, u), v), mat === sideGlass ? glazing : body, s < 0)
+      const p=mat===sideGlass?l===a?leaf.glazing:glazing:body
+      shell(mat,11,9,(u,v)=>side(lerp(l,r,u),v),p,s<0)
+      tube(trim,span(12,t=>side(lerp(l,r,t),0)),.014,l===a?leaf.body:body)
     }
-    shell(paint, 2, 14, (u, v) => blend(pane(key, v), side(0, v), u))
-    tube(
-      trim,
-      span(34, (t) => side(t, 0)),
-      0.014,
-    )
+    shell(paint,2,14,(u,v)=>blend(pane(key,v),side(0,v),u))
     tube(
       carbon,
       span(32, (t) => side(t, 1)),
@@ -142,7 +129,7 @@ export function rsBody(body, glazing, m) {
     )
     tube(
       seal,
-      span(10, (t) => side(0.642, t)),
+      span(10, (t) => side(b+.015, t)),
       0.012,
     )
     shell(
@@ -163,28 +150,12 @@ export function rsBody(body, glazing, m) {
       span(21, (t) => crown(key, lerp(0.633, 1.701, t))),
       0.026,
     )
-    // Door shut lines, blade in the rear fender inlet and side splitters.
-    for (let [z, e] of [
-      [-0.875, 0],
-      [0.589, 1],
-    ]) {
-      const f = span(12, (t) => shift(ridge(s, z, t), 0.002 * s, 0.002))
-      const q = span(14, (t) => {
-        let h = lerp(form(z)[1], 0.203, t)
-        return shift(wall(s, h, z + (e ? -0.161 : 0.021) * t), s * 0.004)
-      })
-      tube(seal, [...f, ...q], 0.0042, body, 5, 34)
-    }
-    tube(
-      seal,
-      span(24, (t) => shift(wall(s, 0.201, lerp(-0.854, 0.428, t)), s * 0.003)),
-      0.004,
-    )
+    // Side inlet and splitters remain on the rear quarter.
     const handle = wall(s, 0.729, 0.398)
-    box(black, handle[0] + s * 0.011, 0.719, 0.382, 0.023, 0.039, 0.159, 0.011).rotation.x = 0.117
-    box(brushed, handle[0] + s * 0.025, 0.721, 0.381, 0.012, 0.014, 0.137, 0.005).rotation.x = 0.117
+    door.box(black, handle[0] + s * 0.011, 0.719, 0.382, 0.023, 0.039, 0.159, 0.011).rotation.x = 0.117
+    door.box(brushed, handle[0] + s * 0.025, 0.721, 0.381, 0.012, 0.014, 0.137, 0.005).rotation.x = 0.117
     const intake = (u, v, d = 0.013) => {
-      let z = lerp(0.183 + 0.497 * v, 0.833 + 0.108 * v, u),
+      let z = lerp(0.273 + 0.415 * v, 0.833 + 0.108 * v, u),
         y = 0.204 + 0.577 * v
       return shift(wall(s, y, z), d * s)
     }
@@ -229,7 +200,7 @@ export function rsBody(body, glazing, m) {
         6,
         11,
       )
-    mirror(s, false)
+    mirror(s, false, leaf.body)
   }
   // Crown in forged carbon and the glazed engine hatch between flying buttresses.
   shell(carbon, 28, 21, (u, v) => crown(u, lerp(-0.262, 0.608, v)), body, true)

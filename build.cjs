@@ -1,4 +1,6 @@
 const fs=require("fs"),path=require('path'),esbuild=require("esbuild"),zlib=require("zlib"),sharp=require("sharp")
+const portal=process.argv.includes('--portal')
+const server=portal?require('./server/pack.cjs'):null
 const crypto=require('node:crypto')
 const cache='node_modules/.cache/drive'
 fs.mkdirSync(cache,{recursive:true})
@@ -21,19 +23,37 @@ async function encode(source,format){
  return fs.readFileSync(name).toString('base64')
 }
 async function build(){
- const js=esbuild.buildSync({entryPoints:['main.js'],bundle:true,format:'iife',target:'es2021',minify:true,write:false,legalComments:'inline'}).outputFiles[0].text
+ const compile=guest=>esbuild.buildSync({define:{__BRDA_LOCAL__:String(!portal),...(portal?server.network(guest):{__BRDA_ORIGIN__:'""',__BRDA_CREATE__:'""'})},entryPoints:['main.js'],bundle:true,format:'iife',target:'es2021',minify:true,write:false,legalComments:'inline'}).outputFiles[0].text
  const files=['world.json','addresses.json','relief.bin','cover.bin','district.bin','undergrowth.bin','panorama.bin','roofs.bin','wood.bin','furniture.bin','curbs.bin','props.bin'].filter(f=>fs.existsSync(f))
- const images=fs.readdirSync('art').filter(f=>f.endsWith('.png')).map(f=>'art/'+f)
- const payload=await Promise.all([...files,...images].map(async f=>{
-   let image=f.endsWith('.png'),id=path.parse(f).name
-   return '<script type="application/octet-stream" class="pack" id="file-'+id+'" data-type="'+(image?'webp':path.extname(f).slice(1))+'">'+await encode(f,image?'webp':'gz')+'</script>'
+ const isTexture=f=>/\.(?:png|jpg)$/.test(f)
+ const images=fs.readdirSync('art').filter(isTexture).map(f=>'art/'+f)
+ const packed=await Promise.all([...files,...images].map(async f=>{
+   let image=isTexture(f),id=path.parse(f).name
+   return {id,format:image?'webp':path.extname(f).slice(1),data:await encode(f,image?'webp':'gz')}
  }))
- const html=fs.readFileSync('index.html','utf8')
-  .replace('/*CSS*/',()=>fs.readFileSync('style.css','utf8'))
-  .replace('/*SCRIPT*/',()=>js.replace(/<\/script/gi,'<\\/script'))
-  .replace('/*PAYLOAD*/',()=>payload.join('\n'))
+ const payload=guest=>packed.map(({id,format,data})=>'<script type="application/octet-stream" class="pack" id="file-'+id+'" data-type="'+format+'">'+(guest?'':data)+'</script>').join('\n')
+ const lang={
+   MP_TITLE:['Gra lokalna','Gra online'],MP_LABEL:['Lokalnie','Online'],MP_OPEN:['Pokój lokalny','Graj online'],
+   MP_SUB:['Do 16 graczy w tej samej przeglądarce','Prywatny pokój dla maksymalnie 16 osób'],
+   MP_SEP:['lub dołącz z drugiego okna','lub dołącz do znajomych'],
+   MP_CODE:['Kod lokalnego pokoju','Kod pokoju lub link'],
+   MP_NOTE:['Gra działa lokalnie. Otwórz drugie okno z menu pokoju i zostaw otwarte okno gospodarza.','Znajomi w pokoju widzą Twój pseudonim i położenie na mapie. W grze solo połączenie z serwerem jest wyłączone.'],
+   MP_ACTION:['Drugie okno','Kopiuj link'],MP_HINT:['Drugie okno na tym komputerze','Kopiuj link z zaproszeniem'],
+   MP_COPY:['Wybierz „Drugie okno”, aby zagrać na tym komputerze. Pokój działa do zamknięcia okna gospodarza.','Wyślij link tylko znajomym. Otworzy grę w przeglądarce bez instalacji.']
+ }
+ const template=fs.readFileSync('index.html','utf8')
+  .replace('/*PAD*/',()=>fs.readFileSync('pad/panel.html','utf8'))
+  .replace('/*ONLINE*/',()=>fs.readFileSync('net/panel.html','utf8'))
+  .replace(/{{(MP_\w+)}}/g,(_,key)=>lang[key][Number(portal)])
+  .replace('/*CSS*/',()=>fs.readFileSync('style.css','utf8')+'\n'+fs.readFileSync('net/panel.css','utf8')+'\n'+fs.readFileSync('pad/guide.css','utf8'))
   .replace('/*LICENSE*/',()=>['three','earcut'].map(m=>fs.readFileSync('node_modules/'+m+'/LICENSE','utf8')).join('\n'))
+ if(portal){
+   const markup=template.replace('<script>/*SCRIPT*/</script>','').replace('/*PAYLOAD*/',()=>payload(true))
+   server.packGuest(markup,compile(true),packed)
+ }
+ const js=compile(false)
+ const html=template.replace('/*SCRIPT*/',()=>js.replace(/<\/script/gi,'<\\/script')).replace('/*PAYLOAD*/',()=>payload())
  fs.writeFileSync('Bydgoszcz-Drive.html',html)
- console.log('HTML',html.length,'JS',js.length)
+ console.log('HTML',Buffer.byteLength(html),'JS',Buffer.byteLength(js))
 }
 build().catch(e=>{console.error(e);process.exit(1)})

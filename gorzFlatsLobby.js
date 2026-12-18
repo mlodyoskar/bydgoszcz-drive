@@ -9,7 +9,7 @@ function canopy(f, l, r, y) {
     w = r - l,
     shade = 0x53504b,
     m = s.modern ? s.iron : 0x696964
-  if (s.walk || s.attic) {
+  if (s.walk || s.attic || s.estate?.style === 'crest' || s.estate?.style === 'band') {
     const c = (l + r) * 0.5,
       h = y + Math.min(0.5, w * 0.185),
       tile = s.walk ? -32 : 54,

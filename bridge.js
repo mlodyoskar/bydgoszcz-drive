@@ -1,9 +1,9 @@
+import {recordPart} from "./fittings.js"
 import {lowerDeck} from "./viaduct.js"
 import {bridgeToOpera} from "./opera.js"
-import {bush} from "./wood.js"
-import {near,clamp,lerp,hash,rng} from './util.js'
-import {lamp} from './street.js'
-const rail=0x383c3b,iron=0x22292c,stone=0xc4b9a7
+import {near,lerp} from './util.js'
+import {bridgeLight,flowerBox,riverRail} from './oldBridge.js'
+const rail=0x383c3b
 function frame(s){
  let {ux,uz,x,z,X,Z,len,prev,next}=s
  function bisector(other){
@@ -38,42 +38,12 @@ function merge(d,s,p,margin){
  return false
 }
 export function planter(g,x,y,z,angle,d,register=true,seed=0,f){
- const r=rng(hash(x*23,z*17)+seed),tx=Math.cos(angle),tz=Math.sin(angle)
- let m=0x474b4c
- g.block(x,y,z,1.16,.33,.648,m,19,angle)
- g.block(x,y+.31,z,1.22,.065,.704,0x353d40,19,angle)
- g.block(x,y+.367,z,1.09,.036,.565,0x282316,19,angle)
- if(register)d.obstacle({x:x-.343*tx,z:z-.343*tz,X:x+.343*tx,Z:z+.343*tz,y,r:.292,kind:"donica"})
- if(f)for(let k=-1;k<=1;k++){
-   let c=0xe6e5ca
-   bush(f,x+tx*k*.37,y+.309,z+tz*k*.37,.56+r()*.156,.311+r()*.163,k===0?4:5,c,k)
- }
-
-}
-function wrought(g,P,a,e,w,side,rich){
- const at=(u,h,off=0)=>P(u,h,w+side*off)
- let color=0x222726
- g.bar(at(a,.315),at(e,.315),.032,color,5)
- g.bar(at(a,1.085),at(e,1.085),.02,color,5)
- g.bar(at(a,1.182),at(e,1.182),.052,color,6)
- const n=rich?9:5
- for(let i=1;i<n;i++){
-  let t=lerp(a,e,i/n)
-  g.bar(at(t,.304),at(t,1.15),rich?.014:.016,color,4)
- }
- if(rich){
-  let mid=(a+e)/2
-  for(let sign of [-1,1]){
-   let pt=at(mid,.666)
-   for(let j=1;j<=7;j++){
-    let t=j/7
-    let q=at(mid+sign*(e-a)*t*.5,.668+Math.sin(t*5.12)*.317)
-    g.bar(pt,q,.015,color,4);pt=q
-   }
-  }
-  g.bar(at(a,.34),at(e,1.064),.021,color,4)
-  g.bar(at(e,.34),at(a,1.064),.021,color,4)
- }
+ const tx=Math.cos(angle),tz=Math.sin(angle)
+ const first=g.count,leaf=f?.count
+ flowerBox(g,f,x,y,z,angle,seed)
+ if(register)d.obstacle({x:x-.343*tx,z:z-.343*tz,X:x+.343*tx,Z:z+.343*tz,y,r:.292,kind:"donica",fragile:"planter",height:.735})
+ recordPart(g,first,x,z,"planter",null,y)
+ if(f)recordPart(f,leaf,x,z,"planter",null,y)
 }
 export function bridge(g,s,detail,world,f){
  let {x,z,X,Z,ux,uz,len,w,cl,flags}=s
@@ -86,11 +56,11 @@ export function bridge(g,s,detail,world,f){
  if(foot&&merge(world,s,P(len*.5,0),2.1))return
  g.drape=null;g.base=0
  const R=s.radius,r=w/2,step=old?1.26:cl<5?2.45:3.34,n=Math.max(1,Math.ceil(len/step))
- const main=old?49:foot?50:flags&4?49:flags&8?52:48
+ const main=old?-64:foot?50:flags&4?49:flags&8?52:48
  const panel=(a,e,left,right,height,tile,color,size=4)=>{
   g.quad(P(a,height,left),P(e,height,left),P(e,height,right),P(a,height,right),tile,color,(e-a)/size,(right-left)/size,(left+R)/size,(s.offset+a)/size)
  }
- const shade=old?0xe2dfd8:0xbfc2cb
+ const shade=old?0xfffaf3:0xbfc2cb
  // The end fan stays tangent to the grade of its approach. A flat disc on a
  // steep ramp poked through the asphalt and looked like a patch of sidewalk.
  function apron(t){
@@ -107,7 +77,7 @@ export function bridge(g,s,detail,world,f){
  const opened=[false,false]
  for(let k=0;k<n;k++){
   const a=len*k/n,e=len*(k+1)/n
-  panel(a,e,-r,r,.004,main,shade,old?4.18:4.7)
+  panel(a,e,-r,r,.004,main,shade,old?2.54:4.7)
   panel(a,e,-R,R,-.8,53,0x928e85,5)
   if(s.r.university){
    panel(a,e,r-.253,r-.137,.019,19,0xf1eddf)
@@ -129,19 +99,19 @@ export function bridge(g,s,detail,world,f){
    let open=s.r.university&&side<0||!old&&merge(world,s,P((a+e)*.5,0,off),.78)
    let left=Math.min(r*side,off),right=Math.max(r*side,off)
    if(R>r+.001){
-    panel(a,e,left,right,open?-.016:.109,open?main:old||s.r.university?53:50,open?shade:old||s.r.university?0x9ba1a7:0xd9d3ca,old?3.5:3.29)
+    panel(a,e,left,right,open?-.016:.109,open?main:old?-63:s.r.university?53:50,open?shade:old?0xfefdfa:s.r.university?0x9ba1a7:0xd9d3ca,old?2.796:3.29)
     if(!open){
      let v=side*r
      g.quad(P(a,-.08,v),P(e,-.08,v),P(e,.115,v),P(a,.115,v),53,0xddd4c8,(e-a)*.52,.118)
      panel(a,e,Math.min(v,v+.25*side),Math.max(v,v+.25*side),.116,53,0xf7ebd8,1.55)
      if(old){
-      panel(a,e,Math.min(v,v-.23*side),Math.max(v,v-.23*side),.011,49,0x999994,3.46)
-      for(let j=1;j<5;j++){
-       let v1=v+side*(.4+j*.98)
-       if(Math.abs(v1)>R)continue
-       panel(a,e,v1-.009,v1+.009,.121,19,0x656060,1)
+      // Iron gutter grate flush against the pale granite kerb.
+      panel(a,e,Math.min(v,v-.241*side),Math.max(v,v-.241*side),.011,19,0x4c423c)
+      if(detail)for(let l=0;l<15;l++){
+       const t=a+l*(e-a)/15
+       panel(t,t+.033,Math.min(v-.018*side,v-.227*side),Math.max(v-.018*side,v-.227*side),.015,19,0x8c8170)
       }
-      if(k%2===0)panel(a,a+.025,left,right,.12,19,0x777777)
+      if(k%3===0)panel(a,a+.015,left,right,.113,19,0x78736d)
      }
     }
    }
@@ -149,13 +119,18 @@ export function bridge(g,s,detail,world,f){
    g.quad(P(a,-.8,off),P(e,-.8,off),P(e,.167,off),P(a,.167,off),53,0xc0b29d,(e-a)/3,.38)
    panel(a,e,Math.min(off,off-side*.244),Math.max(off,off-side*.244),.166,53,0xe6ded1,1.7)
    let A=P(a,0,off),E=P(e,0,off)
+   if(!s.rails&&foot){
+    const dx=E[0]-A[0],dz=E[2]-A[2],len=Math.hypot(dx,dz)
+    if(len>.01)(s.footRails??=[]).push({x:A[0],z:A[2],ax:dx/len,az:dz/len,len,
+     low:A[1]-.08,top:A[1]+1.15,end:E[1]+1.15,width:.051})
+   }
    if(!s.rails&&!foot){
     world.obstacle({x:A[0],z:A[2],X:E[0],Z:E[2],r:.116,kind:'bariera',y:A[1],Y:E[1]})
    }
    if(!detail)continue
    let angle=Math.atan2(uz,ux)
    g.block(A[0],A[1]+.081,A[2],.109,1.11,.092,rail,19,angle)
-   if(old)wrought(g,P,a,e,off,side,true)
+   if(old)riverRail(g,P,a,e,off,side)
    else{
     g.bar(P(a,.571,off),P(e,.571,off),.035,rail,5)
     g.bar(P(a,1.15,off),P(e,1.15,off),.051,rail,5)
@@ -170,14 +145,14 @@ export function bridge(g,s,detail,world,f){
  if(!s.rails)s.rails=true
  if(old&&detail){
   for(let sign of [-1,1]){
-   for(let t of [.034,.956]){
-    let [u,y,v]=P(t*len,0,sign*R)
-    g.block(u,y,v,.66,.94,.66,stone,19,Math.atan2(uz,ux))
-    g.base=y;lamp(g,u,v,ux,uz,true);g.base=0
-   }
-   for(let t=3.03;t<len-1.6;t+=6.38){
-    let [u,y,v]=P(t,.109,sign*(r+.79))
-    planter(g,u,y,v,Math.atan2(uz,ux),world,!s.decorated,0,f)
+   const angle=Math.atan2(uz,ux)
+   for(let t of [.034,.492,.956])bridgeLight(g,P,t*len,sign*(R-.282),angle,world,!s.decorated)
+   // Six planters on one span and five on the other, reversed across
+   // the deck so the three lamp bases on either edge stay clear.
+   for(let j=0;j<11;j++){
+    const t=j<6?.081+j*.073:.55+(j-6)*.09
+    const [u,y,v]=P((sign>0?t:1-t)*len,.109,sign*(r+.79))
+    planter(g,u,y,v,angle,world,!s.decorated,j+sign,f)
    }
   }
   s.decorated=true

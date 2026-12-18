@@ -9,6 +9,7 @@ import {support} from './gorzHistoryAeroHangar.js'
 import {line,ground,paving,mass,underside,steps,flagStaff} from './gorzHistoryLot.js'
 import {pipe,schoolLamp,lowBench} from './gorzHistoryOutdoors.js'
 import {bikeStand,door} from './gorzHistorySchools.js'
+import {cafePart} from './cafeFurniture.js'
 import {markPart} from './fittings.js'
 import {overhead,surfacePatch,parking} from './gorzHistoryMzkYard.js'
 const PI=Math.PI,R=PI/2
@@ -68,7 +69,8 @@ export function attachClub(d,F){
  for(let a of [-3.521,3.521])for(let t of [-3.312,3.312]){
     b.supports.push(support(A,a-.122,t-.122,a+.122,t+.122))
  }
- for(let a of [-2.428,2.428])line(d,A,a,-.997,a,.997,.705,'stół')
+ // The two long seats bolt to the picnic table's trestle frame.
+ for(const x of [-2.424,2.424])cafePart(d,A.compose(x,0,R),"bench",.713,.849,.761,"stół",.61)
  for(let site of [9060,9062])fixtures(null,d,F,site)
 }
 function windowBand(g,A,l,r,n,detail,wall){
@@ -231,6 +233,7 @@ export function club(g,d,F,b,detail){
  fixtures(g,d,F,b.index,detail)
 }
 function picnicTable(A,x,detail){
+ const first=A.g.count
  A.box(x,.757,0,.739,.091,2.573,wood)
  for(let s of [-1,1]){
     A.box(x+s*.636,.427,0,.292,.073,2.49,wood)
@@ -238,6 +241,7 @@ function picnicTable(A,x,detail){
     for(let i of [-1,1])A.tube([x+i*.477,-.084,s*.851],[x+i*.211,.772,s*.851],.071,wood,4)
  }
  if(detail)for(let s of [-1,1])A.box(x+s*.136,.846,0,.011,.008,2.567,ridge)
+ markPart(A.g,first,A,x,0,"bench")
 }
 export function gazebo(g,d,F,b,detail){
  let A=shelter(F)

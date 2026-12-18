@@ -1,3 +1,4 @@
+import {fittedFence} from './fittedFence.js'
 // The masonry service building west of the tank has a tall hall toward
 // Filarecka and a lower return along the park path.
 import {along} from "./masonry.js"
@@ -6,28 +7,26 @@ const brick=0xffe6da, cream=0xe0ded2, green=0x295a47, gate=0x5e2e25,
       blue=0x2e5e8e, metal=0x6a6b6b, steel=0xbbbaba
 const side=-15.731,front=.569,back=-16.127
 export function attachPump(d){
- let A=along(null,...d.buildings[50][3])
- for(let [u,v,U,V] of [[side,front,13.859,front],[side,front,side,back],[13.861,front,13.861,-.658]]){
-    let [x,,z]=A.P(u,0,v),[X,,Z]=A.P(U,0,V)
-    d.obstacle({x,z,X,Z,kind:"ogrodzenie",r:.076})
- }
+ pumpFence(null,d,along(null,...d.buildings[50][3]),false)
 }
-function fence(A,d,h,detail){
- let post=0x335844
- const point=x=>{let [u,,v]=A.P(x,0,0);return d.ground(u,v)-70.471}
- let n=Math.ceil(h/2.293)
- for(let j=0;j<=n;j++){
-    let x=j*h/n,y=point(x)
+function pumpFence(g,d,F,detail){
+ const post=0x335844
+ for(const [A,h] of [[F.compose(side,front),13.859-side],
+                    [F.compose(side,front,-Math.PI*.5),front-back],
+                    [F.compose(13.861,front,-Math.PI*.5),front+.658]]){
+  const point=x=>{let [u,,v]=A.P(x,0,0);return d.ground(u,v)-70.471}
+  fittedFence(g,d,A,0,0,h,0,Math.ceil(h/2.293),1.47,(j,a,b)=>{
+    const x=b*h,y=point(x),l=a*h,H=point(l)
+    if(!j)A.box(l,H-.111,0,.074,1.581,.07,post)
     A.box(x,y-.111,0,.074,1.581,.07,post)
-    if(!j)continue
-    let l=x-h/n,H=point(l)
     for(let b of [.131,1.381])A.tube([x,y+b,0],[l,H+b,0],.024,post,4)
-    if(!detail)continue
+    if(!detail)return
     let m=Math.ceil((x-l)/.155)
     for(let i=1;i<m;i++){
        let u=l+i*(x-l)/m,v=H+i*(y-H)/m
        A.tube([u,v+.129,0],[u,v+1.381,0],.009,green,3)
     }
+  },{radius:.076,strength:.79})
  }
 }
 function valve(g,A){
@@ -88,6 +87,7 @@ export function pump(g,d,b,detail){
  F.box(5.196,-1.24,-13.513,17.245,5.229,3.986,brick,-31)
  F.box(-8.606,3.96,-14.872,10.58,.133,6.916,metal,53)
  F.box(5.196,3.96,-13.513,17.391,.133,4.121,metal,53)
+ pumpFence(g,d,F,detail)
  if(!detail)return
  for(let G of [F,east,west]){
    let w=G===F?r*2:h
@@ -111,7 +111,5 @@ export function pump(g,d,b,detail){
     F.pole(u,y+.804,v,.052,.25,.021,steel,10)
  }
  F.box(-2.127,6.101,-9.376,21.816,.123,.139,metal)
- fence(F.compose(side,front),d,13.859-side,true)
- fence(F.compose(side,front,-Math.PI*.5),d,front-back,true)
  valve(g,F)
 }

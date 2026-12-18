@@ -109,7 +109,7 @@ export function setupArrivals(d){
     if(x<-8995.9||x>14195.9||z<-9895.9||z>8895.9)return false
     const sf=surface(x,z,p.s)
     if(d.blocking(x,z)||(!sf.bridge&&d.submerged(x,z)&&!d.onCrossing?.(x,z,sf.y)))return false
-    if(probe.hit({x,z,a:p.a,...sf}))return false
+    if(probe.hit({x,z,a:p.a,vehicle:p.vehicle,...sf}))return false
   }
   return true
  }
@@ -140,7 +140,8 @@ export function setupArrivals(d){
       if(delta&&Math.abs(t-p.t)*s.len<1.6)continue
       for(let off of side?[facing*side,0]:[0]){
        const X=s.x+s.ux*t*s.len-s.uz*off, Z=s.z+s.uz*t*s.len+s.ux*off
-       const q={x:X,z:Z,a:az+(facing<0?Math.PI:0),s,t}
+       if(opt.allowed&&!opt.allowed(X,Z))continue
+       const q={x:X,z:Z,a:az+(facing<0?Math.PI:0),s,t,vehicle:opt.vehicle}
        if(clearPose(q))return q
        if(!fallback&&clearPose(q,0))fallback=q
       }

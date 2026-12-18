@@ -49,6 +49,8 @@ function metric(id, surface, hz) {
   drive(4, "wn", hz)
   const boost = p.v
   for (let second = 4; second < 60; second++) {
+    // The test strip is shorter than a full KX minute at maximum boost.
+    if(p.z < -9000) p.z = 7500
     drive(1, "n", hz)
     assert(p.injecting && p.boost > .999 && p.nitro === 1 && p.v >= boost - .01)
   }
@@ -60,7 +62,9 @@ function metric(id, surface, hz) {
   return [four, top, boost]
 }
 for (const hz of [30, 60, 120, 144]) {
-  const [gt, trail, rs] = models.map((spec) => metric(spec.id, 0, hz))
+  const [gt, trail, rs, kx] = models.map((spec) => metric(spec.id, 0, hz))
+  assert(kx[1] > rs[2] && kx[2] > kx[1])
+  console.log("KX cruise / nitro", kx.slice(1).map(n=>(3.6*n).toFixed(2)))
   const [slow, quick] = [0, 1].map((id) => metric(id, 3, hz))
   for (let i = 0; i < 3; i++) assert(Math.abs(rs[i] - 2 * gt[i]) < 0.000001)
   assert(quick[0] > 2.5 * slow[0] && quick[1] > 4 * slow[1] && quick[1] > 36)

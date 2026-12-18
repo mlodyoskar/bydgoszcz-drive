@@ -1,3 +1,4 @@
+import {fittedFence} from './fittedFence.js'
 import {flag} from './masonry.js'
 import {grade,facade} from './parkSite.js'
 import {lettering} from './villaText.js'
@@ -5,8 +6,8 @@ import {approach,runnerStops} from './zawiszaSprint.js'
 
 const navy=0x22334b,steel=0x637581,white=0xe6e5db,tan=0xcca178,silver=0xb6b8bf,sand=0xc6b49a
 const gateX=135.072,gateZ=-2.164
-export function plazaStops(stop){
- stop(gateX,-43.273,gateX,43.691,.232,'ogrodzenie')
+export function plazaStops(stop,d,F){
+ entrance(null,d,F,false)
  for(let x of [-16.432,16.432,32.433])for(let k of [-1,0,1]){
   let s=gateX-2.014,t=gateZ-x-k*1.643
   stop(s,t,s,t,.119,'maszt')
@@ -17,22 +18,25 @@ function entrance(g,d,F,detail){
  const W=F.compose(gateX,gateZ,-Math.PI*.5)
  const {box,panel,tube,pole}=W
  const yAt=x=>grade(g,d,W,x,0)
- function railing(a,b){
-  let n=Math.ceil((b-a)/2.236)
-  for(let i=0;i<=n;i++){
-   let x=a+(b-a)*i/n,y=yAt(x)
+ function railing(a,b,central=false){
+  const n=Math.ceil((b-a)/2.236)
+  fittedFence(g,d,W,a,0,b,0,n,2.55,(i,t0,t1)=>{
+   const c=a+(b-a)*t0,x=a+(b-a)*t1,y=yAt(x),Y=yAt(c)
+   if(!i)box(c,Y-.133,0,.084,2.669,.086,navy)
    box(x,y-.133,0,.084,2.669,.086,navy)
-   if(!i)continue
-   let c=x-(b-a)/n,Y=yAt(c)
-   for(let h of [.162,2.468])tube([c,Y+h,0],[x,y+h,0],.053,navy,4)
-   if(detail){
-    for(let h of [.563,1.311,2.017])tube([c,Y+h,0],[x,y+h,0],.024,steel,4)
-    for(let j=1;j<=9;j++){
-     let h=c+(x-c)*j/10
-     panel(h,yAt(h)+.147,.01,.021,2.337,steel)
-    }
+   for(const h of [.162,2.468])tube([c,Y+h,0],[x,y+h,0],.053,navy,4)
+   if(!detail)return
+   for(const h of [.563,1.311,2.017])tube([c,Y+h,0],[x,y+h,0],.024,steel,4)
+   for(let j=1;j<=9;j++){
+    const u=c+(x-c)*j/10
+    panel(u,yAt(u)+.147,.01,.021,2.337,steel)
    }
-  }
+   if(central&&i===Math.floor(n/2)){
+    box(0,yAt(0)+2.611,.03,3.951,.541,.226,white)
+    lettering(g,W,'TRYBUNA B',0,yAt(0)+2.755,.158,.24,navy,0)
+    for(const s of [-1,1])box(s*1.686,yAt(s*1.686)+2.332,0,.052,.378,.087,steel)
+   }
+  },{radius:.082,strength:1.28})
  }
  // The paired turnstiles have a full-height revolving rotor in each
  // lane, a ribbed drum and a bronze panel on the central post.
@@ -65,12 +69,19 @@ function entrance(g,d,F,detail){
   W.disk(x,y+1.822,.755,.161,0xe7bd85,12)
   for(let j=0;j<5;j++)panel(x,y+.493+.114*j,.751,j%2?.411:.524,.025,0x855539)
  }
- railing(-4.782,4.782)
+ railing(-4.782,4.782,true)
  for(let s of [-1,1]){
   let last=4.782
   for(let [mid,count] of [[8.061,3],[16.452,2],[24.817,3],[33.161,2]]){
    let a=mid-1.088*count,b=mid+1.088*count
    if(a>last+.101)railing(Math.min(a*s,last*s),Math.max(a*s,last*s))
+   if(!g){
+    // The full-depth steel drums are anchored independently of the rails.
+    const [x,,z]=W.P(s*a,0),[X,,Z]=W.P(s*b,0)
+    d.obstacle({x,z,X,Z,r:.477,kind:'kołowrót',height:2.647})
+    last=b
+    continue
+   }
    for(let j=0;j<count;j++){
     let x=s*(mid+(j+.5-count*.5)*2.176)
     rotors(x,yAt(x))
@@ -88,9 +99,6 @@ function entrance(g,d,F,detail){
   railing(Math.min(s*last,s>0?41.041:-45.855),Math.max(s*last,s>0?41.041:-45.855))
  }
  if(!detail)return
- box(0,yAt(0)+2.611,.03,3.951,.541,.226,white)
- lettering(g,W,'TRYBUNA B',0,yAt(0)+2.755,.158,.24,navy,0)
- for(let i of [-1,1])box(i*1.686,yAt(i*1.686)+2.332,0,.052,.378,.087,steel)
  for(let x of [-16.432,16.432,32.433]){
   for(let j of [-1,0,1]){
    let p=x+j*1.643,y=grade(g,d,W,p,-2.014)

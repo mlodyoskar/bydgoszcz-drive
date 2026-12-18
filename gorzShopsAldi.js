@@ -85,8 +85,8 @@ function solar(f) {
   condenser(f, 5.846, -52.897, roof(5.846) - 0.038, 1.772, 0.689, 0.919)
 }
 export function aldi(f, setup) {
+  cartBay(f.turn(15.519, -1.23, 1), 0, 0, 2, 14, blue, setup)
   if (setup) return
-  cartBay(f.turn(15.519, -1.23, 1), 0, 0, 2, 14, blue, false)
   for (let q of [0.433, 23.123, 28.147]) column(f, q, -0.459, 4.123, false, 0.16, 0x8d8982)
   sides(f)
   solar(f)

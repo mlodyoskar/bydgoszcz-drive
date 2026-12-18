@@ -1,3 +1,5 @@
+import {panels} from "./breakLines.js"
+import {nearbyShrubs} from "./districtGarden.js"
 import {shear,identify,propType} from "./fittings.js"
 import {radius} from "./wood.js"
 /* Contact solver in metres. Car axes: f is forward and r points right.
@@ -8,14 +10,16 @@ export const halfLength=2.225, halfWidth=.949, inertia=1.94;
 const H=halfLength,W=halfWidth;
 export function frame(p){
  const fx=Math.sin(p.a),fz=-Math.cos(p.a);
- return {x:p.x,z:p.z,fx,fz,rx:-fz,rz:fx}
+ const crawler=p.vehicle===3
+ return {x:p.x,z:p.z,fx,fz,rx:-fz,rz:fx,h:crawler?2.36:H,w:crawler?1.196:W}
 }
 function record(f,nx,nz,depth,dx,dz,kind,other=null){
  return {nx,nz,depth,dx,dz,kind,other};
 }
 export function post(f,x,z,r,kind="słup"){
+ const H=f.h??halfLength,W=f.w??halfWidth
  let dx=x-f.x,dz=z-f.z;
- if(Math.abs(dx)>2.49+r||Math.abs(dz)>2.49+r) return;
+ if(Math.abs(dx)>2.73+r||Math.abs(dz)>2.73+r) return;
  const a=dx*f.fx+dz*f.fz, b=dx*f.rx+dz*f.rz;
  const u=clamp(a,-H,H),v=clamp(b,-W,W);
  const da=u-a, db=v-b, d2=da*da+db*db;
@@ -29,7 +33,7 @@ export function post(f,x,z,r,kind="słup"){
 }
 export function boundary(f,x,z,X,Z,r=0,kind="ściana"){
  x-=f.x;X-=f.x;z-=f.z;Z-=f.z;
- const m=2.48+r;
+ const H=f.h??halfLength,W=f.w??halfWidth,m=2.73+r;
  if((x>m&&X>m)||(x< -m&&X< -m)||(z>m&&Z>m)||(z< -m&&Z< -m))return;
  let dx=X-x,dz=Z-z,l=Math.sqrt(dx*dx+dz*dz);
  if(l<1e-6)return post(f,x+f.x,z+f.z,r||.06,kind);
@@ -62,6 +66,7 @@ export function boundary(f,x,z,X,Z,r=0,kind="ściana"){
  return record(f,nx,nz,depth,u*f.fx+v*f.rx,u*f.fz+v*f.rz,kind)
 }
 export function box(f,o,other=null){
+ const H=f.h??halfLength,W=f.w??halfWidth
  let x=o.x-f.x,z=o.z-f.z;if(x*x+z*z>((o.halfLength??2.108)+3.42)**2)return;
  const h=o.halfLength??2.108,w=o.halfWidth??.91;
  let ux=o.ux,uz=o.uz,depth=Infinity,nx,nz;
@@ -88,10 +93,11 @@ function polygon(f,pts,kind,best,from=0,to=pts.length){
 }
 export function collisions(d,flow,fracture){
  let posts=[],walls=[],parked=[],buildings=[],water=[],anchorX=Infinity,anchorZ=Infinity;
+ let gardenRevision
  function invalidate(){anchorX=Infinity}
  function gather(x,z){
   posts.length=walls.length=parked.length=buildings.length=water.length=0;
-  let c=d.at(x,z);anchorX=x;anchorZ=z;
+  let c=d.at(x,z);anchorX=x;anchorZ=z;gardenRevision=d.gardenRevision
   for(let b of c.houses){
    let [l,t,r,q]=b.bounds;
    if(x+5>=l&&x-5<=r&&z+5>=t&&z-5<=q)buildings.push(b)
@@ -101,26 +107,38 @@ export function collisions(d,flow,fracture){
    let [l,t,r,q]=a.bounds;
    if(x+5>=l&&x-5<=r&&z+5>=t&&z-5<=q)water.push(a)
   }
-  d.cover(x-5,z-5,x+5,z+5,cell=>{
+  d.cover(x-5.4,z-5.4,x+5.4,z+5.4,cell=>{
+   if(cell.planting)nearbyShrubs(cell.planting,x,z,posts)
+   if(cell.shrubs)for(const o of cell.shrubs){
+     if(!o.broken&&Math.abs(o.x-x)<5.4&&Math.abs(o.z-z)<5.4)posts.push(o)
+   }
    let a=cell.trees
    for(let i=0;i<a.length;i+=3)if(Math.abs(a[i]-x)<5&&Math.abs(a[i+1]-z)<5&&!cell.felled?.has(i)){
      posts.push({x:a[i],z:a[i+1],r:radius(a[i+2]),kind:"drzewo",height:a[i+2],treeIndex:i,cell})
    }
   });
   for(let o of c.solid||[]){
-   if(o.X!=null)walls.push(o)
-   else if(Math.abs(o.x-x)<5&&Math.abs(o.z-z)<5)posts.push(o)
+   const r=4+(o.r||0)
+   if(o.X!=null){
+    if(x<Math.min(o.x,o.X)-r||x>Math.max(o.x,o.X)+r||z<Math.min(o.z,o.Z)-r||z>Math.max(o.z,o.Z)+r)continue
+    if(o.broken||o.hidden)continue
+    const parts=panels(o)
+    if(parts)for(const q of parts){
+      if(x>=Math.min(q.x,q.X)-r&&x<=Math.max(q.x,q.X)+r&&z>=Math.min(q.z,q.Z)-r&&z<=Math.max(q.z,q.Z)+r)walls.push(q)
+    }
+    else walls.push(o)
+   }else if(Math.abs(o.x-x)<r&&Math.abs(o.z-z)<r)posts.push(o)
   }
  }
- function hit(p){
+ function hit(p,ignore,moving=false){
   let {x,z,y}=p;
-  if(Math.abs(x-anchorX)>1.15||Math.abs(z-anchorZ)>1.15)gather(x,z);
+  if(gardenRevision!==d.gardenRevision||Math.abs(x-anchorX)>1.15||Math.abs(z-anchorZ)>1.15)gather(x,z);
   let f=frame(p),best;
   function take(h){if(h&&(!best||h.depth>best.depth))best=h}
   for(let b of buildings){
    if(b.pass&&!b.supports&&b.pass>1.8)continue;
    let [l,t,r,q]=b.bounds;
-   if(x+2.55<l||x-2.55>r||z+2.55<t||z-2.55>q)continue;
+   if(x+2.75<l||x-2.75>r||z+2.75<t||z-2.75>q)continue;
    if(b.supports){
     for(let poly of b.supports)for(let loop of poly)best=polygon(f,loop,'ściana przejazdu',best)
     continue
@@ -131,12 +149,15 @@ export function collisions(d,flow,fracture){
   function fixture(h,o){
    if(!h||o.broken||o.hidden)return
    if(propType(o)){
-      if(d.broken?.has(identify(o)))return
+      if(ignore===true||ignore?.has(o)||d.broken?.has(identify(o)))return
       h.fixture=o
    }
    take(h)
   }
   for(let o of posts){
+   // A grass verge or low ground cover does not invalidate a parking
+   // position. It still folds under a moving bumper when driving there.
+   if(!moving&&o.fragile==="bush"&&o.height<.68)continue
    if(p.air&&y>(o.y??d.ground(o.x,o.z))+(o.height??(o.kind==="latarnia"?8.7:2.16)))continue
    if(p.bridge&&o.y==null&&o.kind!=="drzewo"&&Math.abs(d.ground(x,z)-y)>2.38)continue
    if(p.air||o.y==null||Math.abs(y-o.y)<2.9)fixture(post(f,o.x,o.z,o.r,o.kind),o)
@@ -174,11 +195,15 @@ export function collisions(d,flow,fracture){
   return best
  }
  function solve(p){
-  let peak,broken=0;
+  let peak,broken=0,ignored
   for(let it=0;it<4;it++){
-   let h=hit(p);if(!h)break;
-   if(h.fixture&&broken<16&&shear(d,p,h,fracture)){
-      broken++;it--;continue
+   let h=hit(p,broken>=32||ignored,true);if(!h)break
+   // An unloaded stem, a tangential brush and a very dense patch must
+   // never fall through into the rigid solver or mask a real wall.
+   if(h.fixture){
+      if(shear(d,p,h,fracture))broken++
+      else (ignored??=new Set()).add(h.fixture)
+      it--;continue
    }
    let {nx,nz,depth,dx,dz,other}=h;
    const shift=depth+.001;

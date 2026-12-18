@@ -1,3 +1,5 @@
+import { estateAwning } from './gorzFlatsEstate.js'
+import { balconyLife } from './fenestraDomestic.js'
 import { bush } from './wood.js'
 import { cedarCorner } from './gorzFlatsCorner.js'
 import { darken } from './fenestraForm.js'
@@ -77,7 +79,7 @@ export function balcony(f, plants, span, bottom, top, level, count) {
     light = s.modern ? 0xf9f8f6 : 0xddd9cd
   const canopy = theme === 'box' && (level + span.index) % 2 === 1
   const opaque = theme === 'wood' && level > 0 && level < count - 1 && (s.site !== 'timber' || f.face === 0)
-  const boxed = s.panel && w > 2.98 && theme !== 'iron'
+  const boxed = s.estate ? s.estate.style === 'box' : s.panel && w > 2.98 && theme !== 'iron'
   const under = s.site === 'gerson' ? 0xc59b53 : darken(light, 0.67)
   const slab = s.site === 'orla' ? 0x454244 : opaque ? 0xc68a62 : s.panel ? darken(s.accent, 0.94) : light
   f.block(a, e, bottom - 0.148, y, -0.021, d, slab, light, under)
@@ -104,6 +106,7 @@ export function balcony(f, plants, span, bottom, top, level, count) {
   const glass = smoked || theme === 'box' || theme === 'clear'
   const frosted = theme === 'frosted'
   const cross = theme === 'cross'
+  if (s.estate && level === count - 1 && s.estate.style !== 'crest') estateAwning(f, a, e, top, d)
   if (canopy) {
     f.block(a - 0.01, a + 0.153, y, top, 0.02, d + 0.019, light)
     f.block(e - 0.153, e + 0.01, y, top, 0.02, d + 0.019, light)
@@ -166,6 +169,18 @@ export function balcony(f, plants, span, bottom, top, level, count) {
     if (glass) {
       clear(f, L, R, y + 0.078, t - 0.05, edge - 0.019, smoked ? 0x3a4855 : 0x90a7ac)
       if (smoked) f.flat(L, R, y + 0.107, t - 0.034, edge - 0.028, 0x48515a)
+    } else if (s.estate && theme === 'panel') {
+      if (s.estate.style === 'box' && (span.index % 2 ? j < pieces / 2 : j >= pieces / 2)) {
+        const bars = Math.max(2, Math.floor((R - L) / 0.146))
+        for (let k = 1; k < bars; k++) {
+          const u = L + ((R - L) * k) / bars
+          f.flat(u - 0.012, u + 0.012, y + 0.088, t - 0.04, edge, line)
+        }
+      } else {
+        const paint = f.b.index === 4751 && span.index % 3 === 2 ? 0xb33832 : s.estate.rail
+        f.fill(L, R, y + 0.073, t - 0.103, paint, -37, edge + 0.038)
+        f.course(L, R, t - 0.105, t - 0.074, edge, edge + 0.052, line)
+      }
     } else if (frosted || theme === 'panel') {
       f.flat(
         L,
@@ -210,5 +225,8 @@ export function balcony(f, plants, span, bottom, top, level, count) {
     for (let z = y + 0.137; z < top - 0.161; z += 0.163)
       f.flat(x - 0.531, x + 0.531, z, z + 0.016, d + 0.051, 0x77523c)
   }
-  if (w > 1.68 && level <= 5) furniture(f, plants, l, r, y, edge, seed)
+  if (w > 1.68 && level <= 5) {
+    furniture(f, plants, l, r, y, edge, seed)
+    if (level && !canopy) balconyLife(f, l, r, y, edge, seed)
+  }
 }

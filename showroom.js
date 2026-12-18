@@ -1,9 +1,11 @@
 import {canvas,rng,TAU} from "./util.js"
+import {art} from "./assets.js"
 // Original tyre moulds, polished faces, chromed headlamp bowls, stamped
-// number plates and a perforated grille. No external images or fonts.
+// number plates and a perforated grille. The last row holds cast street fittings.
 export function coachwork(){
  const rand=rng(5920)
- return canvas(2048,2048,c=>{
+ return canvas(2048,2560,c=>{
+   c.drawImage(art.osprzet,0,2048,2048,512)
    function circle(x,y,r,fill,line=0){
      c.beginPath();c.arc(x,y,r,0,TAU)
      if(line){c.lineWidth=line;c.strokeStyle=fill;c.stroke()}
@@ -105,6 +107,56 @@ export function coachwork(){
       c.restore()
       box(k%3?177:211,194,12,164,'#b5bcbd')
    }
+   // A single housing wraps from the grille to the wing. Lamps use
+   // the whole width of the atlas cell, including the side reflector.
+   function headlamps(red,blade){
+     box(0,0,512,512,red?fade(0,0,0,512,'#20070a','#a51216','#570214','#26060c'):
+       fade(0,0,0,512,'#16212e','#566374','#141c24','#405163','#101922'))
+     box(0,0,512,31,'#15141c')
+     box(0,469,512,43,red?'#35090c':'#18232b')
+     if(red){
+       for(let j=0;j<20;j++){
+         const x=8+j*25,h=j%2?184:176
+         box(x,73,23,h,fade(x,70,x,320,'#651217','#f12d23','#8b0e12'))
+         box(x+1,79,20,19,'#ffb29c')
+         box(x,274,21,111,fade(x,274,x,399,'#53040a','#ae0e19','#f94d4c'))
+       }
+       poly([[0,119],[371,119],[512,63],[512,121],[371,181],[0,181]],'#ff776a')
+       box(35,283,150,81,fade(0,280,0,377,'#832f30','#ffdbc3','#ad6761','#310d18'))
+       for(let k=0;k<8;k++)box(37+k*19,285,4,79,'#51131799')
+     }else{
+       c.save();c.scale(1,3.54)
+       function projector(x,y,r){
+        circle(x,y,r,'#0e1118')
+        circle(x,y,r-3,fade(x,18,x,113,'#425160','#bcc6d4','#243543','#d5d9de'))
+        circle(x,y,r*.78,'#0b1720')
+        const glass=c.createRadialGradient(x+5,y+5,3,x,y,r*.76)
+        ;['#89acc8','#546477','#2c4354','#101d26','#6a8197'].forEach((col,i)=>glass.addColorStop(i*.25,col))
+        circle(x,y,r*.65,glass)
+        circle(x-r*.2,y-r*.22,r*.28,'#e1f3ffd1')
+        circle(x+r*.26,y+r*.08,r*.116,'#e0f6ffaf')
+        circle(x,y,r*.704,'#b2c7d4',1.33)
+       }
+       if(!blade){projector(80,76,45);projector(203,73,48)}
+       else for(let j=0;j<6;j++){
+        const x=26+j*43
+        poly([[x,36],[x+40,32],[x+34,99],[x+4,102]],fade(x,29,x,112,'#999da1','#39454c','#0b141d','#b2c3cf'))
+        box(x+5,44,31,9,'#d7e9f5')
+        box(x+8,56,22,22,'#1f3849')
+        box(x+9,69,18,3,'#c7eafa')
+       }
+       c.restore()
+       for(let k=0;k<31;k++){
+        let x=272+k*7
+        box(x,94,5,316,fade(x,95,x,399,'#435769','#a6b0bd','#4d5964','#212733'))
+       }
+       poly([[12,64],[307,44],[492,120],[481,157],[312,103],[15,114]],'#e4f2ff')
+       poly([[30,382],[288,368],[479,206],[456,270],[285,426],[35,423]],'#b2ccda')
+       poly([[389,161],[472,168],[468,264],[412,251]],'#c68131')
+     }
+     poly([[0,40],[502,21],[406,110],[230,117],[76,272]],'#ffffff25')
+     box(0,18,512,10,'#c1cad688')
+   }
    for(let id=0;id<16;id++){
      c.save();c.translate((id%4)*512,Math.floor(id*.25)*512)
      if(id<4)alloy(id)
@@ -116,24 +168,7 @@ export function coachwork(){
          poly([[x-12,y],[x,y-8],[x+13,y],[x,y+6]],"#36373a")
          poly([[x-10,y],[x,y-4],[x+10,y],[x,y+4]],"#09090b")
        }
-     }else{
-       let red=id===14
-       box(0,0,512,512,red?fade(0,0,0,512,'#260810','#ac1720','#460108','#a71214'):fade(0,0,0,512,'#1c212a','#d2dae0','#303c49','#a0b6c4'))
-       if(id===15){
-         for(let j=0;j<20;j++)box(0,j*26,512,2,'#30303944')
-       }else{
-         c.save();c.scale(1,3.55)
-         for(let j=0;j<3;j++){
-           let x=94+161*j
-           circle(x,70,69,red?'#d32528':'#1f272c')
-           circle(x,70,58,red?fade(x,46,x,120,'#570311','#cd1b1b','#fb633c'):fade(x,21,x,120,'#181e26','#ebf1fa','#70797e'))
-           circle(x,70,38,red?'#ed3127':'#4c6578')
-           circle(x,61,24,red?'#f5544c':'#ccdeef')
-           circle(x-10,52,15,red?'#ff8b67':'#e9f9ff')
-         }
-         c.restore()
-       }
-     }
+     }else headlamps(id===14,id===15)
      c.restore()
    }
  })

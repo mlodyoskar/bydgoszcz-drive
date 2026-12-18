@@ -96,7 +96,7 @@ export function tools(parent){
  return {mesh,box,tube,shell,ellipsoid,ring,disc,parent}
 }
 export const colorways=[
- ['Karmin',0xb8181f],['Bałtyk',0x1c5878],['Bursztyn',0xf39423],['Grafit',0x363b43],['Perła',0xf3efe7],['Bór',0x155848],['Śliwka',0x623960]
+ ['Karmin',0xb8181f],['Bałtyk',0x1c5878],['Bursztyn',0xf39423],['Grafit',0x363b43],['Perła',0xf3efe7],['Bór',0x155848],['Śliwka',0x623960],['Maszynowy',0xffb513]
 ]
 export function finishes(env){
  const mat=(color,metalness=0,roughness=.53,extra={})=>new T.MeshStandardMaterial({color,metalness,roughness,side:T.DoubleSide,...extra})

@@ -1,3 +1,4 @@
+import {helicopterDoors} from './aircraftAccess.js'
 import {batch} from './helicopterModelParts.js'
 import {Vector3,Group} from 'three'
 import {group} from './coach.js'
@@ -25,12 +26,12 @@ export function createHelicopter(scene,env,d){
  root.rotation.order='YXZ'
  scene?.add(root)
  const body=group(root),hull=group(body),m=heliFinishes(env)
- pressureHull(hull,m)
+ const panels=pressureHull(hull,m)
  cowling(hull,m)
  const skids=undercarriage(hull,m)
  empennage(hull,m)
  const drive=rotors(body,m,heliShape,hull),deck=cabin(body,m,d),pulse=beacons(body,m,hull)
- batch(hull)
+ const doors=helicopterDoors(hull,panels,batch)
  return {
   root,body,...heliShape,
   step(p,dt,time,cam=0,photo=false){
@@ -38,6 +39,7 @@ export function createHelicopter(scene,env,d){
    body.visible=!!photo||cam!==3
    m.clear.opacity=inside?.046:.478
    m.tint.opacity=inside?.162:.581
+   doors(p)
    drive(p,dt,time)
    deck(p,dt,time,inside,photo)
    pulse(p,time)

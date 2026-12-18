@@ -1,3 +1,4 @@
+import {cafePart} from './cafeFurniture.js'
 import {recordPart,markPart} from "./fittings.js"
 import {aircraftParking,attachAircraft} from "./apron.js"
 import {frame,lay} from './masonry.js'
@@ -5,7 +6,7 @@ import {TAU,lerp,clamp} from './util.js'
 import {lettering} from './villaText.js'
 import {storefront,illuminated,climateRack} from './commercial.js'
 import {bench} from './outdoors.js'
-import {bush} from './wood.js'
+import {sprays} from './wood.js'
 // Paderewski passenger terminal. Local +z is the kerb, -z the apron.
 // The two bows are concentric but cover unequal spans. A ruled barrel
 // roof flares out from the 30 m apron front to the 49 m landside façade.
@@ -377,6 +378,8 @@ function control(g,P,detail){
  }
 }
 const posts=[-13.462,-11.598,-9.821,-5.015,-3.22,-1.429,.349,2.138,3.918,5.71,7.498,9.276,13.191,14.971]
+const forecourtSeats=[-18.881,19.689]
+const baggageTrucks=Array.from({length:5},(_,i)=>4.426+i*.573)
 function court(g,P,detail,d,f){
  // Passenger drop-off apron, wheels on luggage trolleys and bollards.
  const p=(u,v)=>{let [x,,z]=P.P(u,0,v);return [x,z]}
@@ -398,18 +401,26 @@ function court(g,P,detail,d,f){
     }
     markPart(g,first,P,x,z,"post",null,g.base+Y)
  }
- for(let x of [-18.881,19.689]){
-   let z=23.321,y=above(x,z)
-   const L=P.compose(x,z,-x*.009)
-   if(detail)bench(L,true,3.412,lead)
-   L.box(2.621,y,z-z,1.281,.683,1.262,0x988b7e,-34)
-   L.box(2.621,y+.679,0,1.169,.048,1.171,0x504537)
-   let [X,,Z]=L.P(2.621,0,0)
-   if(f&&detail)bush(f,X,y+level+.629,Z,1.48,1.394,4,0xabbe7e)
+ for(const x of forecourtSeats){
+   const z=23.321,L=P.compose(x,z,-x*.009),first=g.count
+   g.base=level+above(x,z)+.041
+   bench(L,detail,3.412,lead)
+   markPart(g,first,L,0,0,"bench")
+   const pot=g.count,[X,,Z]=L.P(2.621,0,0)
+   g.base=d.drawY(X,Z)+.041
+   L.box(2.621,0,0,1.281,.683,1.262,0x988b7e,-34)
+   L.box(2.621,.679,0,1.169,.048,1.171,0x504537)
+   markPart(g,pot,L,2.621,0,"planter")
+   if(f&&detail){
+     const leaves=f.count
+     sprays(f,X,g.base+.629,Z,1.48,1.394,4,0xabbe7e)
+     markPart(f,leaves,L,2.621,0,"planter",null,g.base)
+   }
+   g.base=level
  }
  if(!detail)return
- for(let i=0;i<5;i++){
-    let x=4.426+i*.573,z=23.714,y=above(x,z)+.086
+ for(const x of baggageTrucks){
+    const first=g.count,z=23.714,y=above(x,z)+.086
     let F=P.compose(x,z,-.087)
     F.box(0,y+.112,0,.936,.063,.583,alloy,-25)
     F.box(0,y+.682,0,.83,.051,.568,alloy,-25)
@@ -419,6 +430,7 @@ function court(g,P,detail,d,f){
       for(let u of [-.358,.382])F.tube([u,y,s*.181],[u,y,s*.263],.079,coal,7)
     }
     F.box(.348,y+.844,0,.072,.089,.571,blue)
+    markPart(g,first,F,0,0,"rack",null,g.base+y)
  }
 }
 const ids=new Set([1855,1856,32,37474,37475,37476])
@@ -440,6 +452,12 @@ export function terminal(g,shade,d,b,detail,f){
 export function attachAirfield(d){
  const P=hub(null)
  attachAircraft(d,P)
+ for(const x of forecourtSeats){
+   const L=P.compose(x,23.321,-x*.009)
+   cafePart(d,L,"bench",.264,.914,1.459,"ławka")
+   cafePart(d,L.compose(2.621,0),"planter",.642,2.038,0,"donica",1.17)
+ }
+ for(const x of baggageTrucks)cafePart(d,P.compose(x,23.714,-.087),"rack",.278,.976,.177,"wózek",.21)
  for(let u of posts){
    let [x,,z]=P.P(u,0,25.898-.00363*(u-1.11)**2)
    d.obstacle({x,z,r:.089,kind:"słupek"})

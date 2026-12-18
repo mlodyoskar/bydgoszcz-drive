@@ -1,8 +1,9 @@
+import {roadScans,streetTexture,bridgeStone} from "./roadScans.js"
 import {bayPaving} from "./districtBays.js"
 import {fenestraGlazing,fenestraPatina} from "./fenestraGlazing.js"
 import {coachwork} from "./showroom.js"
 import {climate,commonWeather} from "./weather.js"
-import {surfacing} from "./surfacing.js"
+import {surfacing,masonryColor,masonryNormal} from "./surfacing.js"
 import {legends} from "./legends.js"
 import {river} from "./water.js"
 import {art} from "./assets.js"
@@ -20,9 +21,9 @@ export function materials(env,d) {
   const tiles = atlas();
   const mat = new T.MeshLambertMaterial({ ...common, map: tiles });
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms,climate)
+    Object.assign(shader.uniforms,climate,roadScans())
     shader.uniforms.cityEnv=glazing;shader.uniforms.autoAtlas={value:vanities};shader.uniforms.probeEye=eye;
-    shader.uniforms.surfaces={value:finishes};shader.uniforms.panels={value:panels};shader.uniforms.signalClock=wind;
+    shader.uniforms.surfaces={value:finishes};shader.uniforms.panels={value:panels};shader.uniforms.signalClock=signalClock;
     shader.vertexShader =
       "attribute float tile; varying float cell; varying vec3 panePt;\n" +
       shader.vertexShader.replace(
@@ -30,15 +31,17 @@ export function materials(env,d) {
         "#include <begin_vertex>\n cell=tile; panePt=(modelMatrix*vec4(position,1.)).xyz;",
       );
     shader.fragmentShader =
-      commonWeather+"uniform sampler2D autoAtlas;uniform samplerCube cityEnv; varying vec3 panePt; uniform vec3 probeEye; uniform sampler2D panels; uniform sampler2D surfaces; uniform float signalClock; varying float cell;\n" +
+      commonWeather+streetTexture+"uniform sampler2D autoAtlas;uniform samplerCube cityEnv; varying vec3 panePt; uniform vec3 probeEye; uniform sampler2D panels; uniform sampler2D surfaces; uniform float signalClock; varying float cell;\n" +
       shader.fragmentShader.replace(
         "#include <map_fragment>",
         `
  float idx=floor(cell+.5);
+ vec2 wallSlope=vec2(0.);
+ vec3 deckSlope=vec3(0.);
  vec2 orig=vMapUv;
  vec2 at=(vec2(mod(idx,8.),7.-floor(idx/8.))+.016+fract(orig)*.968)/8.;
  vec2 dx=dFdx(orig)/8.; vec2 dy=dFdy(orig)/8.;
- ${bayPaving}if(idx==-60.||idx==-61.){
+ ${bridgeStone}${bayPaving}if(idx==-60.||idx==-61.){
    vec2 surfaceUV=(vec2(5.,1.)+.016+fract(orig)*.968)/8.;
    vec3 slab=textureGrad(map,surfaceUV,dx,dy).rgb;
    vec2 a=vec2(5.,1.);
@@ -47,12 +50,10 @@ export function materials(env,d) {
    diffuseColor.rgb*=idx==-60.?vec3(.392,.381,.373)+slab*.28+old*.317:vec3(.777)+slab*.497;
  }else if(idx<=-40.){
    float p=-idx-40.;
-   vec2 atlasUV=(vec2(mod(p,4.),3.-floor(p*.25))+.004+fract(orig)*.992)*.25;
-   diffuseColor*=textureGrad(autoAtlas,atlasUV,clamp(dx*2.,vec2(-.024),vec2(.024)),clamp(dy*2.,vec2(-.024),vec2(.024)));
+   vec2 atlasUV=(vec2(mod(p,4.),4.-floor(p*.25))+(p>=16.?orig:.004+fract(orig)*.992))/vec2(4.,5.);
+   diffuseColor*=textureGrad(autoAtlas,atlasUV,clamp(dx*vec2(2.,1.6),vec2(-.024),vec2(.024)),clamp(dy*vec2(2.,1.6),vec2(-.024),vec2(.024)));
  }else if(idx<=-30.){
-   float p=-idx-30.;
-   vec2 surfaceUV=(vec2(mod(p,4.),1.-floor(p*.25))+.004+fract(orig)*.992)/vec2(4.,2.);
-   diffuseColor*=textureGrad(surfaces,surfaceUV,dx*vec2(2.,4.),dy*vec2(2.,4.));
+   ${masonryColor}
    ${fenestraPatina}
  }else if(idx<0.){}else if(idx>63.5){
    float p=idx-64.;
@@ -69,6 +70,7 @@ export function materials(env,d) {
  }
  `,
       );
+    shader.fragmentShader=shader.fragmentShader.replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n"+masonryNormal+"\n if(dot(deckSlope,deckSlope)>.0)normal=normalize(normal+mat3(viewMatrix)*deckSlope*(1.-wetness*.54));")
     shader.fragmentShader=shader.fragmentShader.replace("#include <opaque_fragment>",`
      outgoingLight+=diffuseColor.rgb*localLamps(panePt);
      // Local specular probe, parallax corrected with a finite room proxy.
@@ -77,6 +79,7 @@ export function materials(env,d) {
        vec3 E=normalize(vViewPosition);
        float f=pow(clamp(1.-abs(dot(E,normal)),.0,1.),3.);
        vec3 R=inverseTransformDirection(reflect(-E,normal),viewMatrix);
+       float roomTransmission=1.;
        vec2 grid=floor(orig);
        float jitter=fract(sin(dot(grid,vec2(23.4,64.04)))*483.7)-.5;
        R.y+=.018*jitter+.014*sin(orig.x*3.14159);
@@ -107,7 +110,7 @@ export function materials(env,d) {
         float lit=smoothstep(.636,.669,lampSeed);
         vec3 amber=mix(vec3(1.7,.74,.24),vec3(1.2,1.14,.91),smoothstep(.86,.95,lampSeed));
         vec3 inside=amber*(.48+.92*diffuseColor.rgb)*(.28+.73*st.y);
-        outgoingLight+=pane*lit*inside*cityNight*cityNight;
+        outgoingLight+=pane*lit*inside*cityNight*cityNight*roomTransmission;
        }
      }
      if(idx==-26.){
@@ -142,7 +145,7 @@ export function materials(env,d) {
        float on=1.-step(.3,abs(phase-mod(n,3.)));
        outgoingLight=diffuseColor.rgb*(.034+on*3.1)+vec3(.01);
      }
-     bool isDeck=(idx==-62.||idx==-60.||idx==-61.||idx==48.||idx==49.||idx==50.||idx==13.||idx==17.);
+     bool isDeck=(idx==-64.||idx==-63.||idx==-62.||idx==-60.||idx==-61.||idx==48.||idx==49.||idx==50.||idx==13.||idx==17.);
      float roadWater=0.;
      if(isDeck&&wetness>.0){
        vec3 face=inverseTransformDirection(normal,viewMatrix);
@@ -154,7 +157,7 @@ export function materials(env,d) {
 
     `)
   };
-  const wind={value:0},focus={value:vec()},rotorDraft={value:new T.Vector4(0,0,0,0)}
+  const wind={value:0},signalClock={value:0},focus={value:vec()},rotorDraft={value:new T.Vector4(0,0,0,0)}
   function canopy(texture,branch=false){
    const shaderMat=new T.MeshLambertMaterial({
       ...common,
@@ -176,11 +179,19 @@ export function materials(env,d) {
        float gust=sin(position.x*.29+position.z*.232+wind*1.27)+.46*sin(position.z*.78-wind*1.63+position.y*1.7);
        transformed.x+=.029*gust*smoothstep(.08,.75,uv.y);
        transformed.z+=.013*gust*smoothstep(.08,.75,uv.y);
-       if(rotorDraft.w>.001){
+       if(abs(rotorDraft.w)>.001){
          vec3 delta=worldPos-rotorDraft.xyz;
          float radial=length(delta.xz),below=-delta.y;
-         float plume=rotorDraft.w*(1.-smoothstep(6.,21.,below))*smoothstep(-2.,1.4,below);
-         plume*=1.-smoothstep(3.,11.5+.24*max(0.,below),radial);
+         // Negative power denotes the narrow jetpack wake. A rotor disk
+         // and two nozzles have very different ground footprints.
+         float plume;
+         if(rotorDraft.w<0.){
+           plume=(-rotorDraft.w)*.81*(1.-smoothstep(1.7,8.,below))*smoothstep(-.4,.85,below);
+           plume*=1.-smoothstep(.72,2.1+.2*max(0.,below),radial);
+         }else{
+           plume=rotorDraft.w*(1.-smoothstep(6.,21.,below))*smoothstep(-2.,1.4,below);
+           plume*=1.-smoothstep(3.,11.5+.24*max(0.,below),radial);
+         }
          if(plume>.0001){
            float spring=smoothstep(.09,.85,fract(uv.y*2.));
            float pulse=.91+.115*sin(wind*20.-radial*1.468)+.113*sin(wind*29.1+position.z*2.37);
@@ -217,7 +228,7 @@ export function materials(env,d) {
     ...common,
   });
   const water=river(env)
-  return {mat,leaf,plant,shadow,water,wind,focus,rotorDraft,glazing,eye};
+  return {mat,leaf,plant,shadow,water,wind,signalClock,focus,rotorDraft,glazing,eye};
 }
 // A small slab pool avoids growing ordinary numeric arrays into tens of
 // megabytes. Batches interleave the coordinates and UVs, and transfer a
@@ -233,6 +244,32 @@ function release(pool){
  if(!list)slabs.set(pool.n,list=[])
  if(list.length<(pool.n<8192?9:pool.n<32768?3:1))list.push(pool)
 }
+// Reserve an entire primitive in one step. Vertex offsets are stable
+// because damage, curved normals and vegetation use the original order.
+function point(dst,i,x,y,z,u,v){
+ const k=i*5
+ dst[k]=x;dst[k+1]=y;dst[k+2]=z;dst[k+3]=u;dst[k+4]=v
+}
+function face(dst,i,x,z,X,Z,y,h,Y,H,u,v){
+ point(dst,i,x,y,z,0,0)
+ point(dst,i+1,X,Y,Z,u,0)
+ point(dst,i+2,X,H,Z,u,v)
+ point(dst,i+3,x,y,z,0,0)
+ point(dst,i+4,X,H,Z,u,v)
+ point(dst,i+5,x,h,z,0,v)
+}
+const circles=[]
+function ring(n){
+ let a=circles[n]
+ if(a)return a
+ a=circles[n]=new Float64Array(2*n+2)
+ a[0]=1
+ for(let i=1;i<=n;i++){
+  const t=(i*TAU)/n
+  a[2*i]=Math.cos(t);a[2*i+1]=Math.sin(t)
+ }
+ return a
+}
 export class Batch {
   constructor() {
     this.base=0;
@@ -240,37 +277,55 @@ export class Batch {
     this.buffer=acquire(384)
     this.count=0
   }
-  v(p,u,v,m,k) {
-    let a=this.buffer,i=this.count++
-    if(i===a.n){
-      let b=acquire(a.n*2)
+  reserve(n,m,k) {
+    const start=this.count,end=start+n
+    let a=this.buffer
+    if(end>a.n){
+      const b=acquire(a.n*2)
       b.xyz.set(a.xyz);b.ink.set(a.ink);b.idx.set(a.idx)
       release(a);a=this.buffer=b
     }
-    const coords=a.xyz,colors=a.ink,c=color(m)
-    coords[5*i]=p[0];coords[5*i+1]=p[1]+(this.drape?this.drape(p[0],p[2]):this.base)
-    coords[5*i+2]=p[2];coords[5*i+3]=u;coords[5*i+4]=v
-    colors[3*i]=Math.round(c.r*65535);colors[3*i+1]=Math.round(c.g*65535);colors[3*i+2]=Math.round(c.b*65535)
-    a.idx[i]=k
+    const colors=a.ink,tiles=a.idx,c=color(m)
+    const r=Math.round(c.r*65535),g=Math.round(c.g*65535),b=Math.round(c.b*65535)
+    for(let i=start,j=3*start;i<end;i++,j+=3){
+      colors[j]=r;colors[j+1]=g;colors[j+2]=b;tiles[i]=k
+    }
+    this.count=end
+    return a.xyz
   }
-  tri(a, b, c, k = 19, m = 0xffffff, u = 1, v = 1) {
-    this.v(a, 0, 0, m, k);
-    this.v(b, u, 0, m, k);
-    this.v(c, u * 0.5, v, m, k);
+  height(p){
+    return p[1]+(this.drape?this.drape(p[0],p[2]):this.base)
   }
-  quad(a, b, c, d, k = 19, m = 0xffffff, u = 1, v = 1, v0 = 0, u0 = 0) {
-    this.v(a, u0, v0, m, k);
-    this.v(b, u + u0, v0, m, k);
-    this.v(c, u + u0, v + v0, m, k);
-    this.v(a, u0, v0, m, k);
-    this.v(c, u + u0, v + v0, m, k);
-    this.v(d, u0, v + v0, m, k);
+  v(p,u,v,m,k) {
+    const i=this.count,a=this.reserve(1,m,k)
+    point(a,i,p[0],this.height(p),p[2],u,v)
+  }
+  tri(a,b,c,k=19,m=0xffffff,u=1,v=1){
+    const i=this.count,t=this.reserve(3,m,k)
+    point(t,i,a[0],this.height(a),a[2],0,0)
+    point(t,i+1,b[0],this.height(b),b[2],u,0)
+    point(t,i+2,c[0],this.height(c),c[2],u*.5,v)
+  }
+  quad(a,b,c,d,k=19,m=0xffffff,u=1,v=1,v0=0,u0=0){
+    const i=this.count,t=this.reserve(6,m,k)
+    const y=this.height(a),Y=this.height(c),U=u+u0,V=v+v0
+    point(t,i,a[0],y,a[2],u0,v0)
+    point(t,i+1,b[0],this.height(b),b[2],U,v0)
+    point(t,i+2,c[0],Y,c[2],U,V)
+    point(t,i+3,a[0],y,a[2],u0,v0)
+    point(t,i+4,c[0],Y,c[2],U,V)
+    point(t,i+5,d[0],this.height(d),d[2],u0,V)
   }
   wall(x, z, X, Z, y, h, k = 19, m = 0xffffff, u = 1, v = 1) {
-    this.quad([x, y, z], [X, y, Z], [X, h, Z], [x, h, z], k, m, u, v);
+    const i=this.count,t=this.reserve(6,m,k)
+    const a=this.drape?this.drape(x,z):this.base,b=this.drape?this.drape(X,Z):this.base
+    face(t,i,x,z,X,Z,y+a,h+a,y+b,h+b,u,v)
   }
-  floor(a, b, c, k, m, s) {
-    for (let q of [a, b, c]) this.v(q, q[0] / s, q[2] / s, m, k);
+  floor(a,b,c,k,m,s){
+    const i=this.count,t=this.reserve(3,m,k)
+    point(t,i,a[0],this.height(a),a[2],a[0]/s,a[2]/s)
+    point(t,i+1,b[0],this.height(b),b[2],b[0]/s,b[2]/s)
+    point(t,i+2,c[0],this.height(c),c[2],c[0]/s,c[2]/s)
   }
   path(x, z, X, Z, y, w, k, m = 0xffffff, s = 6) {
     let l = Math.hypot(X - x, Z - z);
@@ -285,70 +340,62 @@ export class Batch {
     this.floor(a, c, d, k, m, s);
   }
   circle(x, z, y, r, k, m = 0xffffff, s = 6, n = 12) {
+    const arc=ring(n)
     let a = [x + r, y, z];
     for (let j = 1; j <= n; j++) {
-      let t = (j * TAU) / n,
-        b = [x + r * Math.cos(t), y, z + r * Math.sin(t)];
+      const b=[x+r*arc[2*j],y,z+r*arc[2*j+1]]
       this.floor([x, y, z], a, b, k, m, s);
       a = b;
     }
   }
-  block(x, y, z, w, h, d, m, k = 19, a = 0) {
-    const u = Math.cos(a) * w * 0.5,
-      v = Math.sin(a) * w * 0.5,
-      U = -Math.sin(a) * d * 0.5,
-      V = Math.cos(a) * d * 0.5;
-    let A = [x - u - U, y + h, z - v - V],
-      B = [x + u - U, y + h, z + v - V],
-      C = [x + u + U, y + h, z + v + V],
-      D = [x - u + U, y + h, z - v + V];
-    this.quad(A, B, C, D, k, m);
-    for (let [s, t] of [
-      [A, B],
-      [B, C],
-      [C, D],
-      [D, A],
-    ])
-      this.wall(s[0], s[2], t[0], t[2], y, y + h, k, m);
+  block(x,y,z,w,h,d,m=0xffffff,k=19,a=0){
+    // All five faces share the same four terrain samples. Keep each
+    // vertex in its original slot for normals and destructible parts.
+    const i=this.count,t=this.reserve(30,m,k)
+    const c=Math.cos(a),s=Math.sin(a)
+    const u=c*w*.5,v=s*w*.5,U=-s*d*.5,V=c*d*.5
+    const ax=x-u-U,az=z-v-V,bx=x+u-U,bz=z+v-V
+    const cx=x+u+U,cz=z+v+V,dx=x-u+U,dz=z-v+V
+    const A=this.drape?this.drape(ax,az):this.base,B=this.drape?this.drape(bx,bz):this.base
+    const C=this.drape?this.drape(cx,cz):this.base,D=this.drape?this.drape(dx,dz):this.base
+    const H=y+h
+    point(t,i,ax,H+A,az,0,0)
+    point(t,i+1,bx,H+B,bz,1,0)
+    point(t,i+2,cx,H+C,cz,1,1)
+    point(t,i+3,ax,H+A,az,0,0)
+    point(t,i+4,cx,H+C,cz,1,1)
+    point(t,i+5,dx,H+D,dz,0,1)
+    face(t,i+6,ax,az,bx,bz,y+A,H+A,y+B,H+B,1,1)
+    face(t,i+12,bx,bz,cx,cz,y+B,H+B,y+C,H+C,1,1)
+    face(t,i+18,cx,cz,dx,dz,y+C,H+C,y+D,H+D,1,1)
+    face(t,i+24,dx,dz,ax,az,y+D,H+D,y+A,H+A,1,1)
   }
-  pole(x, z, y, h, r, R, m, n = 7, k = 19) {
-    let a = [x + r, y, z],
-      b = [x + R, h, z];
-    for (let i = 1; i <= n; i++) {
-      let u = Math.cos((i * TAU) / n),
-        v = Math.sin((i * TAU) / n),
-        c = [x + r * u, y, z + r * v],
-        d = [x + R * u, h, z + R * v];
-      this.quad(a, c, d, b, k, m);
-      a = c;
-      b = d;
+  pole(x,z,y,h,r,R,m,n=7,k=19){
+    const arc=ring(n)
+    let a=[x+r,y,z],b=[x+R,h,z]
+    for(let i=1;i<=n;i++){
+      const u=arc[2*i],v=arc[2*i+1],c=[x+r*u,y,z+r*v],d=[x+R*u,h,z+R*v]
+      this.quad(a,c,d,b,k,m)
+      a=c;b=d
     }
   }
-  bar(a, b, r, m, n = 5) {
-    let p = vec(...a),
-      q = vec(...b),
-      dir = q.clone().sub(p).normalize(),
-      u = vec(0, 1, 0).cross(dir).normalize().multiplyScalar(r);
-    if (!u.lengthSq()) u.set(r, 0, 0);
-    let v = dir.clone().cross(u),
-      last = u;
-    for (let i = 1; i <= n; i++) {
-      let w = u
-        .clone()
-        .multiplyScalar(Math.cos((i * TAU) / n))
-        .addScaledVector(v, Math.sin((i * TAU) / n));
-      this.quad(
-        p.clone().add(last).toArray(),
-        q.clone().add(last).toArray(),
-        q.clone().add(w).toArray(),
-        p.clone().add(w).toArray(),
-        19,
-        m,
-      );
-      last = w;
+  bar(a,b,r,m,n=5){
+    // Build the same orthonormal frame as the old per-face vector
+    // products, without cloning four vectors for each side of the bar.
+    const arc=ring(n),dir=vec(b[0]-a[0],b[1]-a[1],b[2]-a[2]).normalize()
+    const u=vec(0,1,0).cross(dir).normalize().multiplyScalar(r)
+    if(!u.lengthSq())u.set(r,0,0)
+    const v=dir.clone().cross(u)
+    let p=[a[0]+u.x,a[1]+u.y,a[2]+u.z],q=[b[0]+u.x,b[1]+u.y,b[2]+u.z]
+    for(let i=1;i<=n;i++){
+      const c=arc[i*2],s=arc[i*2+1]
+      const x=u.x*c+v.x*s,y=u.y*c+v.y*s,z=u.z*c+v.z*s
+      const P=[a[0]+x,a[1]+y,a[2]+z],Q=[b[0]+x,b[1]+y,b[2]+z]
+      this.quad(p,q,Q,P,19,m)
+      p=P;q=Q
     }
   }
-  build(material, group, cast = true, receive = true) {
+  build(material, group, cast = true, receive = true, prepare = null) {
     let n=this.count,data=this.buffer
     if(!n){release(data);return}
     const geo=new T.BufferGeometry(),a=data.xyz.slice(0,n*5)
@@ -370,12 +417,13 @@ export class Batch {
     }
     for(let [from,to] of this.curves||[])smoothNormals(ns,a,geo.attributes.tile.array,from,to)
     geo.setAttribute("normal",new T.BufferAttribute(ns,3,true))
-    geo.computeBoundingSphere();
+    if(!prepare)geo.computeBoundingSphere();
     let o = new T.Mesh(geo, material);
     if(this.parts?.length)o.userData.fittings=this.parts
     o.castShadow = cast;
     o.receiveShadow = receive;
     group.add(o);
+    if(prepare)prepare(o)
     return o;
   }
 }
@@ -386,7 +434,7 @@ function smoothNormals(ns,xyz,tiles,from,to){
  const slots=new Map()
  for(let i=from;i<to;i++){
    let k=tiles[i]
-   if(k!==-25&&k!==-22)continue
+   if(k!==-25&&k!==-22&&(k>-56||k<-59))continue
    let x=Math.round(xyz[i*5]*1000),y=Math.round(xyz[i*5+1]*1000),z=Math.round(xyz[i*5+2]*1000)
    let h=(Math.imul(x,2166136261)^Math.imul(y,374761393)^Math.imul(z,92837111))^k
    let slot=slots.get(h)

@@ -1,3 +1,5 @@
+import {section as fencePanel,panels} from "./breakLines.js"
+import {recordPart} from "./fittings.js"
 import {fronts} from './gorzHomeSurvey.js'
 import {frame,lay} from './masonry.js'
 import {hash,rng,lerp,clamp} from './util.js'
@@ -30,7 +32,7 @@ export function bind(d){
    if(!reverse&&!(ax===x&&az===z&&bx===X&&bz===Z))continue
    let L=Math.hypot(x-X,z-Z)*.1,a=Math.atan2(z-Z,x-X)
    let t=(o.gate-1)/254
-   let entry={x:X*.1,z:Z*.1,a,L,style:o.flags&15,gate:o.gate?(reverse?t:1-t)*L:0}
+   let entry={boundary:o,x:X*.1,z:Z*.1,a,L,style:o.flags&15,gate:o.gate?(reverse?t:1-t)*L:0}
    if(i===14896)entry.gate=4.321
    ;(b.gorzFronts??=[]).push(entry)
    o.gorzHome=true;edited.add(c);break
@@ -155,14 +157,33 @@ function section(q,o){
  if(idx===14896)h=1.31
  if(idx===62732||idx===15153)h=.853
  const height=t=>{let [u,,v]=P(t,0,0);return d.drawY(u,v)-g.base}
+ // The survey collision and both meshes use the same individually named
+ // bays, including the driveway gate and pedestrian entry.
+ const boundary=o.boundary
+ function attach(first,segment){
+  const u=(segment.x+segment.X)*.5,v=(segment.z+segment.Z)*.5
+  recordPart(g,first,u,v,"fence",null,d.drawY(u,v))
+ }
  if(!detail){
-  const l=height(0),r=height(L)
-  g.quad(P(0,l-.165,0),P(L,r-.165,0),P(L,r+h*.474,0),P(0,l+h*.474,0),tile,masonry,L/2,.427)
-  for(let k=0;k<3;k++){
-   let t=h*(.572+.179*k)
-   g.quad(P(0,l+t,0),P(L,r+t,0),P(L,r+t+.067,0),P(0,l+t+.067,0),19,steel)
+  for(const segment of panels(boundary)){
+   const a=(segment.x-x)*Math.cos(o.a)+(segment.z-z)*Math.sin(o.a)
+   const b=(segment.X-x)*Math.cos(o.a)+(segment.Z-z)*Math.sin(o.a)
+   const l=height(a),r=height(b),first=g.count
+   g.quad(P(a,l-.165,0),P(b,r-.165,0),P(b,r+h*.474,0),P(a,l+h*.474,0),tile,masonry,Math.abs(b-a)/2,.427)
+   for(let k=0;k<3;k++){
+    let t=h*(.572+.179*k)
+    g.quad(P(a,l+t,0),P(b,r+t,0),P(b,r+t+.067,0),P(a,l+t+.067,0),19,steel)
+   }
+   attach(first,segment)
   }
   return
+ }
+ const parts=[]
+ function capture(first,a,b,door=false){
+  const [u,,v]=P(a,0),[U,,V]=P(b,0)
+  const segment=fencePanel(boundary,u,v,U,V,door,h)
+  parts.push(segment)
+  attach(first,segment)
  }
  const pillar=(t,y,r=column)=>{
   if(t<-.01||t>L+.01)return
@@ -200,11 +221,12 @@ function section(q,o){
   for(let j=0;j<n;j++){
    const a=lo+w*j/n,b=lo+w*(j+1)/n,y=height(a),Y=height(b),k=Math.max(y,Y)
    let width=b-a
-   const m=(a+b)/2
+   const m=(a+b)/2,first=g.count
    if(j)pillar(a,y)
    box(m,Math.min(y,Y)-.284,0,width,Math.abs(y-Y)+.536,.186,masonry,tile)
    box(m,k+.232,0,width,.054,.216,cap)
    grille(q,F,pattern,wood,steel,a+column*.514,b-column*.514,k+.292,k+h-.042,0,j>0,R)
+   capture(first,a,b)
   }
   if(!q.shop&&idx!==14896)garden(q,F,gate,0,lo,hi,R)
  }
@@ -213,12 +235,13 @@ function section(q,o){
  for(let [l,r,kind] of doors){
   bank(end,l)
   let mid=(l+r)*.5,y=Math.max(height(l),height(r)),w=r-l
-  const p=Math.max(.194,column)
+  const p=Math.max(.194,column),first=g.count
   if(l>column*.91)pillar(l,y,p)
   if(r<L-column*.91)pillar(r,y,p)
   if(kind===1){
    grille(q,F,pattern,wood,steel,l+p*.524,mid-.023,y+.081,y+h-.062,1,false,R)
    grille(q,F,pattern,wood,steel,mid+.023,r-p*.524,y+.081,y+h-.062,-1,false,R)
+   capture(first,l,r,true)
    let D=Math.min(7.411,Math.max(1.11,q.depth-.421))
    for(let v=.823;v<D;v+=.81){
     const [u,,k]=P(mid,0,-v)
@@ -235,10 +258,12 @@ function section(q,o){
    panel(l,y+1.123,p*.5+.096,.176,.027,zinc)
    panel(l,y+1.021,p*.5+.096,.072,.036,brass)
    if(!q.tagged)plaque(q,F,r,y+1.191,p*.5+.019)
+   capture(first,l,r,true)
   }
   end=r
  }
  bank(end,L)
+ if(!boundary.panels){boundary.panels=parts;d.gardenRevision=(d.gardenRevision||0)+1}
  if(pedestrian>0)route(q,F,gate,L,pedestrian)
 }
 export function parcel(ctx){for(let o of ctx.b.gorzFronts)section(ctx,o)}

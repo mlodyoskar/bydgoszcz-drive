@@ -1,3 +1,4 @@
+import {looseBelts} from './aircraftAccess.js'
 import {batch} from './helicopterModelParts.js'
 import {group,tools,span} from './coach.js'
 import {clamp,lerp} from './util.js'
@@ -32,6 +33,7 @@ function chair(o,m,x,z,rear=false){
 }
 function pilot(o,m){
  const crew=group(o,.438,0,-.637)
+ crew.name='BH-03 · pilot'
  const head=group(crew,0,.457,-.054)
  const {ellipsoid,tube,box}=tools(crew)
  const suit=m.mat(0x1f3840,.117,.702),padded=m.mat(0x3e5a56,.084,.72)
@@ -77,17 +79,19 @@ export function cabin(parent,m,d){
  box(m.trim,0,.218,1.093,.912,.449,.102,.049)
  box(m.trim,0,.797,.3,.708,.143,1.281,.046)
  for(let s of [-1,1]){
-  tube(m.trim,[[s*.625,-.527,-1.701],[s*.896,-.406,-.994],[s*.921,-.409,.52],[s*.664,-.441,1.257]],.056)
-  box(m.dash,s*.882,-.339,-.179,.093,.119,1.512,.036)
-  box(m.brushed,s*.872,-.277,-.331,.031,.027,.207,.012)
+  tube(m.trim,[[s*.625,-.54,-1.701],[s*.738,-.571,-.994],[s*.751,-.541,-.143],[s*.921,-.409,.52],[s*.664,-.441,1.257]],.056)
+  box(m.dash,s*.882,-.339,.231,.093,.119,.69,.036)
+  box(m.brushed,s*.872,-.277,.131,.031,.027,.207,.012)
   tube(m.trim,[[s*.691,-.419,.984],[s*.833,-.089,.984],[s*.8,.473,.979],[s*.576,.743,.989]],.038)
   chair(deck,m,s*.438,-.584)
  }
  chair(deck,m,0,.668,true)
+ const loose=looseBelts(deck,m,.438,-.187,-.641,m.spice,batch)
  const crew=pilot(deck,m),panel=instruments(deck,m,d)
  batch(deck,false)
  return (p,dt,time,inside,photo)=>{
-  crew(p.flight||{},inside)
+  crew(p.flight||{},inside||p.vacant)
+  loose.visible=!!p.vacant&&!inside
   panel(p,dt,time,inside||photo)
  }
 }

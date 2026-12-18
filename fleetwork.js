@@ -2,6 +2,7 @@ import * as T from "three"
 import {clamp,lerp,TAU} from "./util.js"
 import {frame} from "./masonry.js"
 import {Batch} from "./geo.js"
+import {tileChanges} from "./indicators.js"
 // All dimensions in metres. The leading end is on the negative Z axis.
 // A five-part low-floor tram and a two-axle 12-metre city bus share a
 // window section, but differ in underframe, door placement and cab shape.
@@ -142,13 +143,17 @@ function side(q,signum,w,start,end,doors,axles){
    for(let u of [lo,hi])box(u,.168,-.072,.061,2.404,.182,black)
    box((lo+hi)/2,.258,-.224,hi-lo+.094,.09,.587,black)
    box((lo+hi)/2,.299,-.013,hi-lo,.077,.081,yellow)
-   const leafWidth=(hi-lo)*.5
-   for(let k of [-1,1])leaf(q,F,(lo+hi)*.5+leafWidth*.5*k,leafWidth,k,rail)
    F.disk(lo-.091,1.061,.043,.073,0xc0ad57,10)
    F.disk(lo-.091,1.061,.053,.041,0x6da841,8,-19)
    p=hi
  }
  glazing(p,right)
+ // Pack the moving leaves together so a whole side can be updated by
+ // one small GPU upload for the frames and one for the glazing.
+ for(const [lo,hi] of gaps){
+   const leafWidth=(hi-lo)*.5
+   for(const k of [-1,1])leaf(q,F,(lo+hi)*.5+leafWidth*.5*k,leafWidth,k,rail)
+ }
  let mid=(left+right)*.5,depth=right-left
  if(rail){
    panel(mid,2.512,.003,depth,.296,azure,-25)
@@ -317,17 +322,31 @@ function pantograph(q){
  q.object.add(cap);q.cap=cap
 }
 function moveDoor(mesh,which,sliding){
- let buffer=mesh.geometry.attributes.position.data
- let origin=buffer.array.slice()
+ if(!sliding.length)return ()=>{}
+ const buffer=mesh.geometry.attributes.position.data
+ const {array,stride}=buffer
+ const start=sliding[0][which][0]*stride
+ const count=sliding[sliding.length-1][which][1]*stride-start
+ // Only X/Z of a sliding leaf change. Retain the closed coordinates of
+ // those vertices alone, and never resend the rest of the vehicle.
+ const parts=sliding.map(span=>{
+   const [a,b]=span[which],origin=new Float32Array((b-a)*2)
+   for(let j=0,k=a*stride;k<b*stride;k+=stride){
+     origin[j++]=array[k];origin[j++]=array[k+2]
+   }
+   return {offset:a*stride,origin,travel:span.direction*span.w*.912}
+ })
  return u=>{
-   for(let span of sliding){
-     let [a,b]=span[which],L=span.direction*span.w*.912*u
-     let lift=.108*Math.min(1,u*7.38)
-     for(let k=a*5;k<b*5;k+=5){
-       buffer.array[k]=origin[k]+lift
-       buffer.array[k+2]=origin[k+2]-L
+   const lift=.108*Math.min(1,u*7.38)
+   buffer.clearUpdateRanges()
+   for(const {offset,origin,travel} of parts){
+     const L=travel*u
+     for(let j=0,k=offset;j<origin.length;k+=stride){
+       array[k]=origin[j++]+lift
+       array[k+2]=origin[j++]-L
      }
    }
+   buffer.addUpdateRange(start,count)
    buffer.needsUpdate=true
  }
 }
@@ -371,10 +390,11 @@ export function assembly(material,rail,index=0){
    if(k===-18)matrix.push(i)
  }
  let oldDoor=0,lit=false
+ const upload=tileChanges(tiles,brakes.concat(matrix).sort((a,b)=>a-b))
  return {object,cap:q.cap,length:L,halfLength:L*.5-.043,halfWidth:w-.013,
    service(tile){
      for(let j of matrix)tiles.array[j]=tile??96
-     tiles.needsUpdate=true
+     if(matrix.length)upload()
    },
    update(open,stop,distance,turn){
      if(oldDoor!==open){
@@ -382,7 +402,7 @@ export function assembly(material,rail,index=0){
      }
      if(stop!==lit){
        for(let j of brakes)tiles.array[j]=stop?-29:-28
-       lit=stop;tiles.needsUpdate=true
+       lit=stop;if(brakes.length)upload()
      }
      for(let {g,a,z} of q.wheels){
         g.rotation.z=a*distance/.47;g.rotation.y=a*A-(z<0?turn:0)

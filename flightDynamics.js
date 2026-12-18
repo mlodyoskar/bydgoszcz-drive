@@ -98,13 +98,15 @@ export function flightModel(d,p,{toast=idle,impact=idle}={}){
   }
   return false
  }
- function collision(kind){
+ function collision(kind,event){
   if(s.crashed)return
   let speed=p.v
   s.crashed=true;s.onGround=false;s.approach=false;s.kind=kind
   p.damage=1;spool=power=0;p.boost=0
   p.v=p.vx=p.vy=p.vz=0;s.acceleration=0;s.brake=0;s.g=0
-  impact({kind,fragile:false,x:p.x,z:p.z,y:p.y,speed,nx:-f.x,nz:-f.z,dx:0,dz:0})
+  p.injecting=false;p.throttle=0;s.ias=s.climb=s.thrust=0
+  instruments()
+  impact(event||{kind,fragile:false,x:p.x,z:p.z,y:p.y,speed,nx:-f.x,nz:-f.z,dx:0,dz:0})
   toast('Kolizja · '+kind+' · R uruchamia ponownie na pasie')
  }
  function boundary(){
@@ -302,13 +304,18 @@ export function flightModel(d,p,{toast=idle,impact=idle}={}){
    }
   }
  }
- function step(dt,keys){
+ function step(dt,keys,pad){
   if(!p.flying||s.crashed||dt<=0)return distance
   let has=k=>keys.has(k)
   const c={up:+has('KeyW'),down:+has('KeyS'),turn:+has('KeyD')-has('KeyA'),
    yaw:+has('KeyE')-has('KeyQ'),pitch:+has('ArrowDown')-has('ArrowUp'),roll:+has('ArrowRight')-has('ArrowLeft'),
    level:has('ControlLeft')||has('ControlRight'),brake:has('Space'),
    boost:has('ShiftLeft')||has('ShiftRight')||has('Nitro')}
+  if(pad){
+   c.up=Math.max(c.up,pad.rt);c.down=Math.max(c.down,pad.lt)
+   c.pitch||=pad.y;c.turn||=pad.x;c.yaw||=pad.shoulder
+   c.brake||=pad.a;c.boost||=pad.fast;c.level||=pad.a&&!s.onGround
+  }
   dt=clamp(dt,0,.25)
   let count=Math.max(1,Math.ceil(dt*120-1e-8)),h=dt/count
   for(let i=0;i<count&&!s.crashed;i++){
@@ -328,5 +335,26 @@ export function flightModel(d,p,{toast=idle,impact=idle}={}){
   instruments()
   return distance
  }
- return {start,step,key,stop,q,field}
+ function deflect(h){
+  s.approach=false;trim=0
+  if(s.onGround){
+   p.v=clamp(p.vx*f.x+p.vz*f.z,0,95)
+   const a=p.a+clamp(h.twist*.114,-.34,.34)
+   euler(a,p.pitch)
+   p.x+=h.nx*Math.min(.44,h.impulse*.045)
+   p.z+=h.nz*Math.min(.44,h.impulse*.045)
+   p.y=field.deck(p,q)
+   p.vx=p.v*f.x;p.vz=p.v*f.z;p.vy=0
+  }else{
+   const flat=Math.hypot(p.vx,p.vz)
+   const a=flat>.1?Math.atan2(p.vx,-p.vz):p.a
+   const pitch=clamp(Math.atan2(p.vy,flat),-1.566,1.566)
+   p.v=clamp(Math.hypot(flat,p.vy),14,maxSpeed)
+   euler(a,pitch,p.bank+clamp(h.twist*.118,-.27,.27))
+   az=clamp(az+h.twist*.52,-3.15,3.15)
+   ax=clamp(ax+h.ny*h.impulse*.017,-.75,.75)
+  }
+  instruments()
+ }
+ return {start,step,key,stop,q,field,deflect,collision}
 }

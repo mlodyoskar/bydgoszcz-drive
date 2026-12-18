@@ -37,6 +37,10 @@ export function sides(d, b) {
         caps.push(rings)
         continue
       }
+      // The short eastern wing of Kossaka 51 meets the long courtyard
+      // wall about 3 m below its roof. That lower junction is an extra
+      // vertex on the end edge, not the eaves of the whole elevation.
+      if (b.index === 4771 && r - l > 35 && r - l < 36 && Y - y > 2.8) y = Y
       list.push([a[0], a[2], e[0], e[2], y])
       if (Y - y > 0.003) caps.push([ring.map((p) => (p[1] < y ? [p[0], y, p[2]] : p))])
     }

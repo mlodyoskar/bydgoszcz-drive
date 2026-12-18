@@ -1,3 +1,5 @@
+import {replacesKerb} from './mostowa.js'
+import {ironCover} from "./ironwork.js"
 import {lotKerb} from "./kossakaStreet.js"
 import {clamp,lerp,near,hash,rng,TAU} from "./util.js"
 import {tuft,bush} from "./wood.js"
@@ -76,16 +78,35 @@ export function kerbs(d,bytes){
    const trim=flags&16?.65:flags&2048?.29:cl===5?.5:inOld?1.87:cl===4?1.278:1.55
    const rise=flags&16?.123:inOld?.088:cl===5?.069:.113
    let f={x,z,X,Z,ux:dx/L,uz:dz/L,L,trim,rise,old:inOld,flags,cl}
+   if(inOld&&replacesKerb(x,z))f.mostowa=true
    edges.push(f)
    d.cover(Math.min(x,X)-2.4,Math.min(z,Z)-2.4,Math.max(x,X)+2.4,Math.max(z,Z)+2.4,c=>(c.lips??=[]).push(f))
   }
  }
  if(k!==bytes.length)throw Error('Niekompletny indeks krawężników')
- d.kerb=(x,z)=>{
-  let edges=d.at(x,z).lips
+ // Wheel samples only need kerbs. Keep a bounded 1 km window around
+ // moving traffic, without indexing all the other scenery for each tyre.
+ const wheelTiles=new Array(4096)
+ function kerbEdges(x,z){
+  const edges=d.at(x,z).lips
+  if(!edges||edges.length<8)return edges
+  const i=Math.floor(x/16),j=Math.floor(z/16),key=(i&63)|((j&63)<<6)
+  let t=wheelTiles[key]
+  if(t&&t.i===i&&t.j===j&&t.source===edges&&t.n===edges.length)return t.local
+  const a=i*16,b=j*16,local=[]
+  for(const f of edges){
+    const r=f.trim+.38
+    if(Math.max(f.x,f.X)>=a-r&&Math.min(f.x,f.X)<=a+16+r&&
+       Math.max(f.z,f.Z)>=b-r&&Math.min(f.z,f.Z)<=b+16+r)local.push(f)
+  }
+  wheelTiles[key]={i,j,source:edges,n:edges.length,local}
+  return local
+ }
+ d.kerb=(x,z,edges=kerbEdges(x,z))=>{
   if(!edges)return 0
   let h=0
   for(let f of edges){
+   if(f.mostowa)continue
    let u=x-f.x,v=z-f.z
    let normal=v*f.ux-u*f.uz
    if(normal<-.089||normal>f.trim+.28)continue
@@ -101,6 +122,7 @@ const concrete=0xefe9df
 export function curbSection(d,cell,g,marks){
  g.base=0;g.drape=null
  for(let f of cell.kerbs||[]){
+  if(f.mostowa)continue
   let {x,z,ux,uz,L,flags,old,trim,rise,cl}=f
   const p=(u,v,h=0)=>{
     let a=x+ux*u-uz*v,b=z+uz*u+ux*v
@@ -153,13 +175,7 @@ export function curbSection(d,cell,g,marks){
     // Cast iron access covers with grooves and a dark repair rim.
     let [a,,b]=p(L*(.316+.54*random()),-1.42),angle=Math.atan2(uz,ux)
     marks.drape=d.drawY
-    marks.circle(a,b,.012,.426,19,0x43423f,1,13)
-    marks.circle(a,b,.018,.347,19,0x232526,1,16)
-    marks.circle(a,b,.023,.31,19,0x454746,1,15)
-    for(let j=-2;j<3;j++){
-     let h=.261-.018*j*j
-     marks.path(a-ux*h-uz*j*.09,b-uz*h+ux*j*.09,a+ux*h-uz*j*.09,b+uz*h+ux*j*.09,.027,.02,19,0x262626)
-    }
+    ironCover(marks,a,b,angle)
     marks.drape=null
   }
  }

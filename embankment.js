@@ -1,27 +1,57 @@
 import {clamp,lerp,TAU,rng} from './util.js'
-const X=92.4,Z=200.29,tx=.927771,tz=.37315
-const P=(u,y,v)=>[X+u*tx-v*tz,y,Z+u*tz+v*tx]
-const local=(x,z)=>[(x-X)*tx+(z-Z)*tz,(z-Z)*tx-(x-X)*tz]
-const top=v=>39.267-.0361*v
-const start=v=>2.13+v*.104+Math.pow(Math.max(0,v-23)*.17,2)*.84
-const lip=v=>16.18+v*.032
-function steps(u,v){
- let t=clamp((u-start(v))/(lip(v)-start(v)),0,1)
- let floor=top(v)-t*1.41
- return Math.max(34.56,floor-clamp((u-lip(v))*.69,0,3))
+import {quay as P,toQuay as local,first as start,lip,upper,mostowa,approachHeight,underMostowa} from './mostowa.js'
+const tx=.927771,tz=.37315
+const top=v=>upper(v)-.14
+const broad=8,lowerCount=14
+function steps(u,v,stepped=false){
+ const a=start(v),b=lip(v)
+ const run=clamp((u-a)/(b-a),0,1),base=top(v)
+ if(v<5)return base-1.41*run
+ const frac=(t,n)=>stepped?Math.floor(n*t+1e-8)/n:t
+ return base-1.41*frac(run,broad)-2.26*frac(clamp((u-b)/3.27,0,1),lowerCount)
 }
-// Two levels of pavement and a lower service walk. This small continuous
-// height function also gives the suspension an envelope for the stairs.
+// Only the foundation is depressed below the stair mesh. On foot the
+// tread itself supports each sole. Suspension follows the continuous grade.
+export function oldTownFloor(x,z,stepped=true){
+ const road=approachHeight(x,z,stepped)
+ if(road!=null)return road
+ if(x<76||x>115||z<197||z>241)return
+ const [u,v]=local(x,z)
+ if(v<0||v>=32||u<start(v)||u>(v<5?18.31:21.56))return
+ return steps(u,v,stepped)+.14
+}
 export function landing(x,z,y,render=false){
+ if(x<64||x>115||z<193||z>244)return y
+ if(!render){
+   const h=oldTownFloor(x,z,false)
+   if(h!=null)return h
+ }else y=underMostowa(x,z,y)
  if(x<76||x>115||z<197||z>241)return y
  let [u,v]=local(x,z)
  if(u<-.7||v<-.65||u>22.8||v>36)return y
- let fade=clamp(Math.min((u+.7)/2,(v+.65)/1.3,(22.8-u)/2,(36-v)/4),0,1)
+ if(v<5&&u>18.35){
+  // The existing riverside path passes under the viewing platform.
+  // Grade an exit to the wharf instead of a sharp terrain peak.
+  const path=34.567+Math.max(0,v+1)*.111
+  if(render||u>18.56)return Math.min(y,path)
+ }
+ const fade=clamp(Math.min((u+.7)/2,(v+.65)/1.3,(22.8-u)/(render?.42:2),(36-v)/4),0,1)
  let h=steps(u,v)
- if(render)h-=clamp(Math.min((u-.4)*.7,(v+1)*.52,(19.3-u)*1.3,(32.2-v)*.87),0,1)*.69
+ if(render){
+  // The receiving walk stays below the long run of steps even where
+  // the survey abruptly picks up the granary next door.
+  if(u>14.68&&u<22.74&&v>3.62&&v<33.53){
+   const b=lip(v)
+   const flight=Math.max(0,Math.min(1,(u-b+.27)/3.27))
+   h=Math.min(h,top(v)-1.41*clamp((u-start(v))/(b-start(v)),0,1)-2.26*flight-.188)
+  }
+  h-=clamp(Math.min((u-.4)*.7,(v+1)*.52,(19.3-u)*1.3,(32.2-v)*.87),0,1)*.69
+  if(u<start(v)||v<0||v>=32)h=Math.min(h,y)
+ }
  return lerp(y,h,fade)
 }
 export function stairs(g,d){
+ mostowa(g,d)
  const plaster=0xfff9eb,ivory=0xfaf3e4,stone=0xbeb8aa,granite=0x9f968a,iron=0x333735
  const angle=Math.atan2(tz,tx)
  const box=(u,y,v,w,h,l,m,k=19)=>{let [x,,z]=P(u,y,v);g.block(x,y,z,w,h,l,m,k,angle)}
@@ -93,12 +123,29 @@ export function stairs(g,d){
    let t=j/15
    g.bar(P(16.14+t*2.02,38.17,t*1.8),P(16.14+t*2.02,39.03,t*1.8),.019,iron)
  }
+ // Close off both ends of the run and connect the bottom tread to the
+ // service walkway. Hide the support below the finish, not in the air.
+ function riser(A,B,drop=2.16){
+   g.quad(A,B,[B[0],B[1]-drop,B[2]],[A[0],A[1]-drop,A[2]],53,granite,Math.hypot(A[0]-B[0],A[2]-B[2])*.34,drop*.35)
+ }
  // Landing above the lower stairs.
  for(let v=0;v<5;v++){
-  for(let i=0;i<13;i++){
-   let u=i*1.37,U=u+1.37
-   const pt=(a,b)=>P(a,steps(a,b)+.117,b)
-   g.quad(pt(u,v),pt(U,v),pt(U,v+1),pt(u,v+1),50,0xf5ebd9,(U-u)/3,.33,v/3,u/3)
+  const h=upper(v)-1.41,H=upper(v+1)-1.41
+  const p=P(lip(v),h,v),q=P(18.31,h,v),r=P(18.31,H,v+1),t=P(lip(v+1),H,v+1)
+  g.quad(p,q,r,t,53,0xebe6de,.66,.33,v/3)
+  riser(q,r,4.2)
+  if(v===4)riser(r,t,3.8)
+  for(let i=0;i<broad;i++){
+   const pt=(i,V)=>{
+    const u=lerp(start(V),lip(V),i/broad)
+    return P(u,upper(V)-1.41*i/broad,V)
+   }
+   const A=pt(i,v),B=pt(i+1,v),C=pt(i+1,v+1),D=pt(i,v+1)
+   g.quad(A,B,C,D,53,0xebe6de,.48,.33,v/3,i*.48)
+   if(v===4){
+    const y=upper(5)-1.41*i/broad
+    g.quad(D,C,[C[0],y,C[2]],[D[0],y,D[2]],53,granite,.481,.062)
+   }
   }
  }
  function strip(v,V,index,n,lower=false){
@@ -116,6 +163,8 @@ export function stairs(g,d){
   let w=at(s,v)-at(k,v)
   g.quad(A,B,C,D,53,lower?0xe7dcd0:0xf0e7dc,(V-v)*.361,w*.39,k*3,v*.361)
   g.quad(C,D,[D[0],D[1]-.94,D[2]],[C[0],C[1]-.94,C[2]],53,granite,(V-v)*.46,.31)
+  if(V===32)riser(B,C)
+  if(v===5&&lower)riser(A,D)
   if(!lower){
    for(let i of [-1,1]){
     let mid=(at(k,v)+at(s,v))*.5
@@ -128,11 +177,15 @@ export function stairs(g,d){
  }
  for(let v=5;v<32;v++){
   let V=v+1
-  const p=(u,v)=>P(u,steps(u,v)+.109,v)
-  g.quad(p(.03,v),p(start(v),v),p(start(V),V),p(.03,V),50,0xd4cab8,start(v)/3,.33,v*.33)
-  for(let j=0;j<6;j++)strip(v,V,j,6)
-  for(let j=0;j<14;j++)strip(v,V,j,14,true)
-  if((v<9||v>28))continue
+  for(let j=0;j<broad;j++)strip(v,V,j,broad)
+  for(let j=0;j<lowerCount;j++)strip(v,V,j,lowerCount,true)
+  const h=upper(v)-3.67,H=upper(V)-3.67
+  const p=P(lip(v)+3.27,h,v),q=P(21.56,h,v),r=P(21.56,H,V),t=P(lip(V)+3.27,H,V)
+  g.quad(p,q,r,t,53,0xf0e7dc,.62,.33,v/3)
+  riser(q,r)
+  if(v===5)riser(p,q)
+  if(V===32)riser(r,t)
+  if(v<9||v>28)continue
   let U=lip(v)+.11,W=lip(V)+.11
   let a=P(U,steps(U,v)+.61,v),b=P(W,steps(W,V)+.61,V)
   for(let t of [0,.5]){
@@ -145,8 +198,21 @@ export function stairs(g,d){
  solid(lip(29),29,lip(31.99),31.99)
  solid(lip(5),5,18.28,5.4)
  for(let v of [4.76,31.9])solid(start(v),v,lip(v),v,.126)
- const points=[[-.055,0],[.039,6],[.031,14],[.04,22],[.055,29],[.1,32]]
- // Lamps on the stone piers and a pair of flower beds.
+ // Cast iron grate around the mapped tree. It remains at the foot of
+ // the planter if the trunk breaks. Keep it clear of the last riser.
+ const root=15.48,vTree=7.79
+ function plate(u,v,U,V,h,color){
+   const point=(u,v)=>P(u,steps(u,v,true)+.14+h,v)
+   g.quad(point(u,v),point(U,v),point(U,V),point(u,V),19,color)
+ }
+ plate(root-.711,vTree-.79,root+.613,vTree+.79,.009,0x48413a)
+ for(let i=0;i<=22;i++){
+   const v=vTree-.755+i*.068
+   plate(root-.697,v,root+.599,v+.032,.016,0x6a645c)
+ }
+ for(let u of [root-.691,root-.25,root+.13,root+.55])
+  plate(u,vTree-.78,u+.05,vTree+.78,.019,0x58534b)
+ // Lamps on the stone piers.
  for(let v of [5.1,29.3]){
   let u=start(v)+.06,y=steps(u,v)
   box(u,y-.21,v,.468,.764,.445,stone,53)

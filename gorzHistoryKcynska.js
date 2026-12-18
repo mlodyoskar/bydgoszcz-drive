@@ -14,13 +14,15 @@ const wall=0xc6c7cb,lower=0x9ea0aa,corn=0xe6e4dd,slate=0x565762,steel=0x979fa6,i
 const facade=12.947,main=g=>frame(g,-1847,1004,2.697)
 export const twelve=main
 const railsAt=[[-47.067,-2.066],[4.624,46.134]]
+function boundary(g,d,F,detail){
+ for(let [l,r] of [...railsAt,[-.241,2.867]])schoolFence(g,d,F,l,25.376+.008*l,r,25.376+.008*r,detail,iron,1.463)
+}
 export function attachKcynska(d){
  const F=main(null)
  attachPitch(d,F.compose(12.872,-88.112,Math.PI*.5-.011),61.41,30.493)
  attachPitch(d,F.compose(-32.115,-87.762,-.007),31.357,18.614,true)
  open(d,F,74,(u,v)=>u>-47.311&&u<46.399&&v>=24.87&&v<25.831||u>11.1&&u<22&&v< -8.557&&v>-16.771)
- for(let [l,r] of railsAt)line(d,F,l,25.376+.008*l,r,25.376+.008*r,.076)
- line(d,F,-.241,25.373,2.867,25.401,.062)
+ boundary(null,d,F,false)
  line(d,F,-6.212,13.878,-2.989,13.878,3.825,'podjazd')
  line(d,F,.336,10.793,.339,13.091,1.848,'schody')
  line(d,F,17.428,-8.522,17.428,-17.618,3.337,'budynek')
@@ -142,7 +144,7 @@ function ramp(g,F,d,f){
  }
 }
 function forecourt(g,F,d,detail,f){
- for(let [l,r] of [...railsAt,[-.241,2.867]])schoolFence(g,d,F,l,25.376+.008*l,r,25.376+.008*r,detail,iron,1.463)
+ boundary(g,d,F,detail)
  if(!detail)return
  for(let [u,v,U,V,w] of [[-10.446,14.407,11.081,14.407,13.763],[-18.996,20.937,25.862,20.937,4.279],[.933,19.987,1.012,26.197,6.984],[-19.632,-4.428,28.739,-4.428,5.197]])paving(g,d,F,u,v,U,V,w,50,0xd9d3ca,.039,1.858)
  ramp(g,F,d,f)

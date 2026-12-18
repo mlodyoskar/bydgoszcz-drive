@@ -1,14 +1,147 @@
-# Bydgoszcz Drive
+# Bydgoszcz Drive 3.4 · wydanie lokalne
 
-**[Pobierz grę z prywatnego wydania](https://github.com/mlodyoskar/bydgoszcz-drive/releases/latest)** · [Rozwój realizmu](REALIZM.md) · [Źródła i materiały odniesienia](REFERENCJE.md)
+Otwórz **Bydgoszcz-Drive-Pieszo.html** w Chrome z akceleracją grafiki i WebGL 2. Gra zawiera miasto, ruch uliczny, modele, tekstury i dźwięk. Działa bez serwera i bez dostępu do internetu. Do przebudowania pliku służy archiwum kodu źródłowego.
 
-Swobodna jazda po Bydgoszczy i Niemczu w trzech samochodach oraz loty odrzutowcem i helikopterem. Na mapie jest 98 wyróżnionych miejsc i 42 081 punktów adresowych. Wśród 71 228 obrysów budynków są zarówno modele z indywidualnie opracowanymi detalami, jak i modele tworzone według reguł. Układ ulic i bryły są przybliżeniem rzeczywistości.
+![Wyjście z Brdy GT na moście Staromiejskim](docs/wyjscie34.jpg)
 
-![Przejazd przez centrum Bydgoszczy](docs/bydgoszcz.jpg)
+## Pierwszy spacer
 
-## Uruchomienie
+1. Naciśnij **F** i poczekaj na zamknięcie drzwi. Kiedy jedziesz, pierwsze wciśnięcie F uruchamia hamowanie przed wyjściem. Drugie je anuluje.
+2. Przytrzymaj **W**. Skręcaj klawiszami **A** i **D**, a **S** pozwoli zawrócić. Samo A lub D oznacza odejście w wybraną stronę. Kamera automatycznie podąża za plecami postaci. Zatrzymaj się i przeciągnij myszą, żeby się rozejrzeć. Klawisz **C** zmienia odległość kamery.
+3. **Shift** pozwala biec. **Spacja** uruchamia skok. Na ekranie dotykowym przesuń drążek poza obwód, żeby biec, i dotknij przycisku skoku.
+4. Zaparkowany pojazd znajdziesz na mapie pod żółtym **P**. Podejdź do drzwi i naciśnij **F**, żeby wrócić za kierownicę. Postać podejdzie do drzwi swojego pojazdu. Przy koparce podejdź do stopni po lewej stronie, przy helikopterze do drzwi po prawej. Na wstecznym biegu kamera zewnętrzna obraca się w kierunku jazdy. Po teleportacji pieszo albo po wyskoczeniu z lecącej maszyny użyj **R**, żeby wrócić na drogę.
 
-Z sekcji **Assets** w wydaniu pobierz plik **Bydgoszcz-Drive.html**. Otwórz go w aktualnej przeglądarce z włączonym WebGL 2 i akceleracją grafiki. Pierwsze uruchomienie może potrwać kilka sekund, bo gra rozpakowuje mapę. Wszystkie dane, dźwięki i modele są dostępne lokalnie. Podczas gry nie trzeba łączyć się z internetem.
+## Woda, lot i upadek
+
+| Cel | Jak go sprawdzić |
+| --- | --- |
+| Brodzenie | Wybierz **M → Spacery → Wysepka na Brdzie → Pieszo**. Idź przed siebie. Na płyciźnie zobaczysz głębokość wody. Głębiej postać zacznie płynąć. |
+| Prąd i fale | Wybierz **G → Nad Brdę** i puść sterowanie. Prąd zniesie Cię w dół rzeki. Płyń pod mostem lub wzdłuż barki. Shift przyspiesza pływanie. |
+| Wyjście na ląd | Przy niskim brzegu płyń w stronę lądu. Przy większym uskoku spróbuj Spacji. Na mapie wybierz **Spacery → Kładka nad Młynówką**, podpłyń do poręczy i naciśnij Spację. |
+| Skok z mostu | Z zakładki **Spacery** wybierz **Skok z mostu → Pieszo**. Rozpędź się klawiszami W i Shift. Skocz z chodnika tuż przed barierką. |
+| Skok z 1000 m | Na mapie **M** kliknij dowolny punkt albo wybierz go z listy i użyj **Skok z 1000 m**. Od razu spadasz. Złoty celownik oznacza wybrane miejsce, a odległość u góry jest pozioma. Wysokość nad terenem lub dachem widać w prawym dolnym rogu. Po lądowaniu zobaczysz wynik w metrach. |
+| Skok ze spadochronem | **G → Spadochron** ustawia helikopter nad centrum. Naciśnij **F**, następnie **Spację**. Poczekaj na rozwinięcie czaszy. Wciśnij **Spację** ponownie, żeby zwinąć spadochron i przyspieszyć opadanie. Kolejna **Spacja** znów rozwija czaszę. Możesz powtarzać ten manewr. Na dotyku służy do tego przycisk w lewym górnym rogu. A i D zmieniają kierunek, W wydłuża lot, S hamuje. W powietrzu możesz też wyskoczyć z odrzutowca lub ze skrzydlatej koparki. |
+| Zderzenie w grze solo | Wybierz **G → Próba zderzenia**. Poczekaj na samochód, żeby zobaczyć upadek i wstawanie. Powtórz próbę i odskocz w bok. |
+
+![Pływanie pod mostem](docs/plywanie34.jpg)
+
+Nurt i płycizny są przybliżone na podstawie przebiegu kanałów i wysokości brzegów. Mapa nie zawiera pomiarów dna ani chwilowych przepływów. Przy pionowych nabrzeżach poszukaj niższego odcinka. Po wyskoku z helikoptera mechanizm czeka na prześwit pod wirnikiem. Pomarańczowy przycisk i dwa krótkie sygnały przy włączonym dźwięku (V) ostrzegają o małej wysokości. Spadochron otwierasz samodzielnie. Otwarcie tuż nad ziemią może skończyć się twardym lądowaniem.
+
+![Lot na spadochronie nad Starym Miastem](docs/lot34.jpg)
+
+## Co sprawdzić w wersji 3.3
+
+Naciśnij **M**, przejdź do **Przejazdów**, wybierz miejsce i kliknij **Teleportuj**. W 15 punktach przytrzymaj **W**, żeby przetestować przeszkodę. Na telefonie dotknij minimapy i użyj pedału gazu. Przy oknie na Rynku zostań przez chwilę na postoju.
+
+| Wpisz w wyszukiwarce | Co zobaczysz |
+|---|---|
+| Bistro | Wschodnią stronę Starego Rynku. Krzesła i stoliki odsuwają się osobno, a parasol ugina przy kontakcie z autem. |
+| Mistrz Twardowski | Pokaz w oknie poddasza przy Starym Rynku 15. Po teleportacji kamera zbliża się do okna. Ruszenie autem, przeciągnięcie myszą albo klawisz C przerywa zbliżenie. |
+| Molo | Rząd czterech parasoli i stolików nad jeziorem w Myślęcinku. Za ostatnim zestawem zaczyna się woda. |
+| Wiata | Przystanek przy Rutkiewicza w Niemczu. Możesz trafić w ławkę i tylną ramę, zostawiając obie boczne szyby. |
+| Krzyszkowiaka | Przejazd pod kątem przez wiatę, także przez boczne szyby. |
+| Płot, brama lub żywopłot | Przęsła ustępują pojedynczo, sztachety się rozdzielają, a rośliny uginają i zostają przy ziemi. |
+| Hydrant albo kosz | Dwa miejsca na Górzyskowie z nowymi modelami. Uderzenie w hydrant wywołuje strugę wody. |
+| Latarnia | Przejazd wzdłuż Gersona. Klawiszem L wybierz zmierzch i uderz w latarnię. Zgaśnie światło w oprawie oraz na jezdni. |
+| Ogródek nad Brdą, Café Niemczyk lub Kossaka | Każdy z ogródków ma oddzielne stoły, krzesła i obiekty przy wejściu. Przy fasadzie zatrzyma Cię ściana. |
+| Tuja | Krzew między zaparkowanymi autami. Powtórz przejazd, żeby zobaczyć, gdzie ugięły się gałęzie. |
+| Wózki | Rzędy wózków przy sklepie na Żwirki i Wigury przesuwają się osobno. |
+
+W zakładce **Przejazdy** jest 16 punktów. Zestaw 98 miejsc do odwiedzenia i punktacja pozostają bez zmian. Budynki, masywne mury, filary i część stałych podpór nadal zatrzymują pojazd. Po ponownej teleportacji do tego samego miejsca widać wcześniejsze zniszczenia. W trybie solo odświeżenie strony przywraca całe otoczenie.
+
+![Stary Rynek po uderzeniu w parasol](docs/bistro.jpg)
+
+### Most, Rynek i Górzyskowo
+
+Na moście Staromiejskim obejrzyj balustrady, sześć latarń i 22 donice. Po lewej widać trzy spichrze i wieżę kościoła św. Andrzeja Boboli. Przejedź Mostową w stronę Rynku. Na placu zmieniły się ratusz, dachy i witryny kamienic po wschodniej stronie oraz 18 opraw latarń.
+
+![Pokaz w oknie kamienicy nr 15](docs/twardowski.jpg)
+
+W oknie przy Starym Rynku 15 można obejrzeć 22-sekundową animację. Pokaz rusza przy podjeździe i po wybraniu miejsca na mapie. W godzinach 13.13 i 21.13 czasu Bydgoszczy pierwszeństwo ma [zwykła pora występu](https://www.visitbydgoszcz.pl/odkryj/ciekawostki/legenda-o-panu-twardowskim), którą gra wylicza z zegara urządzenia. Przy zwykłym przejeździe kamera pozostaje pod kontrolą gracza.
+
+Na Górzyskowie odszukaj **Kossaka 51**. W budynku są cztery wejścia od ulicy i dwa od podwórka. Układ oparto na [planie spółdzielni](https://www.bsm.bydgoszcz.pl/wp-content/uploads/2022/03/gersona2-4-6_kossaka45-47-51_gr8.pdf). Barwy i część wykończeń są przybliżone. Przejdź do widoku z kabiny klawiszem **C**. Przy wolnym najeździe na krawężnik każde koło pracuje oddzielnie. Podczas mocnego hamowania przód auta opada. Przez szyby zaparkowanych samochodów widać fotele i kokpit.
+
+Kierowcy sygnalizują skręt, reagują na światła i pieszych, ustępują z prawej na skrzyżowaniach równorzędnych i próbują zostawić przejście wolne przy zatorze. W ruchu ulicznym mogą się jeszcze zdarzyć postoje oraz nałożenia obrysów przy ostrych kątach przecięcia.
+
+| Po uderzeniu w hydrant | Przejazd przez wiatę |
+| --- | --- |
+| ![Wypływ wody i mokry chodnik](docs/hydrant.jpg) | ![Uderzenie w ławkę i tylną szybę na przystanku Rutkiewicza](docs/wiata.jpg) |
+
+## Dwa okna na jednym komputerze
+
+Wybierz **O → Utwórz pokój → Drugie okno**. Okno gospodarza uruchamia lokalną logikę pokoju i musi pozostać otwarte. Pokój mieści do 16 miejsc. Kod działa w tym samym profilu przeglądarki, jeśli pozwala ona na komunikację pomiędzy kartami plików lokalnych. Najprościej skorzystać z przycisku **Drugie okno**. Przy grze w dwóch oknach ustaw je obok siebie.
+
+Aby sprawdzić uderzenie samochodu w gracza, w obu oknach wybierz **G → Próba zderzenia**. W pierwszym kliknij **Pieszy**, w drugim **Kierowca**. Wróć do okna kierowcy i przytrzymaj **W**. Kierowca zaczyna 24 m od pieszego. Po uderzeniu pojazd traci część prędkości, a pieszy odzyskuje sterowanie po upadku i animacji wstawania. Zamieńcie się rolami, żeby obejrzeć zdarzenie z drugiej perspektywy.
+
+Pozycje, animacje, drzwi, zaparkowany pojazd i spadochron są widoczne u innych uczestników. Przez lokalny pokój przechodzą także zdarzenia ruchu, zniszczenia, pogoda, czat i sprinty. Zamknięcie pokoju kończy tę sesję. Publiczna gra sieciowa działa niezależnie od tego pliku.
+
+### Piesi
+
+W wersji 3.3 zmieniły się rysy twarzy, włosy, warstwy ubioru i ruch stóp. Pieszy sprawdza tor samochodu oraz wolną przestrzeń na poboczu. Jeżeli ma dość czasu, zatrzyma się albo cofnie. Przy krótkim czasie do kontaktu nadal może dojść do zderzenia.
+
+Od wersji 3.2 na **Starym Rynku**, na **moście Staromiejskim** i przy **ulicy Kossaka** możesz zobaczyć przechodniów z bliska. Wybierz miejsce na mapie pod **M**. Klawiszem **C** przełącz kamerę do kabiny albo naciśnij **T**, żeby obejrzeć twarze i ubrania w trybie fotograficznym. Gdy użyjesz klaksonu **J**, osoby w pobliżu mogą odwrócić głowę lub przystanąć.
+
+W centrum gra symuluje do 60 osób w otoczeniu gracza, na Górzyskowie do 42, w Niemczu do 25. Przechodnie korzystają z chodników, placów, ścieżek i przejść. Przy oznaczonych światłach czekają na odpowiednią fazę. Kierowcy w ruchu ulicznym próbują wyhamować, a piesi mogą zrobić unik. Przejście i widoczność przeszkód zależą od dokładności lokalnych danych mapy.
+
+Włącz dźwięk klawiszem **V**. Przy postoju i wolnej jeździe słychać kroki przechodniów zależnie od strony, odległości i podłoża. W kabinie odgłosy z ulicy są cichsze.
+
+Klawiszem **L** wybierz **Deszcz**, także w trybie fotograficznym. W wersji 3.2.1 część przechodniów rozkłada parasole i mija się w większym odstępie. Inni niosą torby na zakupy. Uchwyty poruszają się razem z dłonią, a przy silnym zderzeniu przedmioty wypadają z rąk i przez chwilę pozostają na ziemi. Widać też ruch oczu i mruganie. Drobne animacje twarzy oraz ruch upuszczonych przedmiotów każda przeglądarka oblicza lokalnie.
+
+Przy lekkim kontakcie pieszy może się zachwiać i odsunąć. Przy mocniejszym gra symuluje upadek, kontakt z maską i podłożem, a po chwili powrót na nogi, o ile miejsce jest wolne. Impuls zależy od prędkości względnej, mas i miejsca kontaktu. Brda GT ma w tej symulacji masę 1460 kg. W próbie na płaskiej nawierzchni z nieruchomą postacią o masie 72 kg przy 72 km/h GT zwalnia o około 2,3 km/h, a cięższa KX o około 1,3 km/h. Bryły pojazdów, stawy i tarcie są uproszczone na potrzeby gry.
+
+![Przechodnie na Starym Rynku](docs/piesi.jpg)
+
+![Stary Rynek w deszczu w wersji 3.2.1](docs/piesi-deszcz.jpg)
+
+### Zderzenia z graczami
+
+Wolno jadąc, możesz popchnąć inny pojazd. Przy większej prędkości uderzenie wytrąca pojazd z toru jazdy, a trafienie poza środkiem może go obrócić. Ciężka koparka łatwiej przesuwa samochód. Pojazd gracza, który otworzył mapę lub włączył pauzę, pozostaje przeszkodą. Liczba wyświetlana po zderzeniu oznacza prędkość zbliżania się pojazdów w kierunku uderzenia.
+
+W locie liczą się wysokość, skrzydła, wirnik i rozłożenie koparki. Po rozbiciu naciśnij **R**. Odrzutowiec wróci na pas, helikopter na lądowisko lub do zawisu w pobliżu, a koparka na drogę. Jeśli dwa pojazdy po teleportacji zajmą to samo miejsce, gra poszuka wolnego punktu dla drugiego. Do rozdzielenia ich brył ta para nie zadaje sobie obrażeń.
+
+![Pełny pokój na lotnisku w teście z 15 symulowanymi uczestnikami](docs/16-graczy.jpg)
+
+### Sprint na pasie 08
+
+Wybierz pojazd, otwórz **O** i kliknij **Zapisz się** przy sprincie na 1 km. Wystarczą dwaj chętni, żeby gospodarz mógł kliknąć **Start**. Tylko zapisani trafiają na pas lotniska. Przy pełnej obsadzie każdy z 16 zawodników ma oddzielny tor na starcie. Przytrzymaj **W** i **Shift** już podczas odliczania. Zielone światła odblokują start. Serwer wyznacza kolejność na mecie i mierzy czas. Wyniki są widoczne w panelu **O**. Zmiana pojazdu, start w powietrze, teleport, wyjazd poza pas lub przekroczenie 90 sekund kończą próbę.
+
+![Sprint samochodu z koparką](docs/sprint.jpg)
+
+
+## Zasięg widoku
+
+W wersji 3.2 za szczegółowymi ulicami widać uproszczone bryły zabudowy, drzewa i dalszy teren. Orientacyjne zasięgi poszczególnych warstw w metrach zależą od położenia względem granic fragmentów mapy. Pogoda i przesłonięcie przez inne obiekty wpływają na widoczność.
+
+| Widok | Zabudowa | Drzewa | Teren |
+| --- | ---: | ---: | ---: |
+| Jazda | 1 580 | 1 230 | 1 820 |
+| Lot | 4 770 | 2 220 | 10 150 |
+
+Odległe obiekty mają prostszą geometrię. Silnik ogranicza rysowanie fragmentów poza kadrem. Bliski plan zachowuje szczegóły budynków, a detal postaci dopasowuje się do odległości od aparatu i ogniskowej.
+
+[Próby gry lokalnej 3.4](docs/testy-3.4.md) · [Pomiary i próby wersji 3.3](docs/testy-3.3.md) · [Pomiary wersji 3.2](docs/testy-3.2.md)
+
+## Koparka Brda KX
+
+Naciśnij **6** w trakcie jazdy albo wybierz **Koparka** w garażu. Żeby przetestować pełną prędkość, naciśnij **G** i wybierz **Jazda próbna · Pas 08**. Na płaskim asfalcie koparka osiąga około **589 km/h** bez nitro i **749 km/h** z nitro. Dla porównania Brda RS z nitro osiąga około **512 km/h** w tych samych warunkach.
+
+| Brda KX przy Gersona | Lot z rozłożonymi skrzydłami |
+| --- | --- |
+| ![Żółta koparka z gąsienicami w garażu na Górzyskowie](docs/koparka.jpg) | ![Ta sama koparka z rozłożonymi skrzydłami i włączonym nitro](docs/koparko-samolot.jpg) |
+
+| Klawisz | Działanie |
+| --- | --- |
+| W, S | Gaz i hamulec na ziemi, zwiększanie i zmniejszanie prędkości w powietrzu |
+| A, D | Skręt w obu trybach, na postoju obrót na gąsienicach |
+| Q, E | Opuszczanie i podnoszenie ramienia na ziemi |
+| Shift | Nitro na ziemi i w locie, w powietrzu do około 914 km/h |
+| X | Rozłożenie skrzydeł i start, w locie rozpoczęcie lub przerwanie automatycznego lądowania |
+| ↓, ↑ | Wznoszenie i zniżanie w locie |
+| Spacja | Wyhamowanie do zawisu w locie |
+| C | Zmiana widoku, również na kamerę w kabinie |
+| R | Naprawa i powrót na drogę |
+
+Możesz wystartować z miejsca lub w trakcie jazdy. Wyjedź spod zadaszenia i zostaw sobie miejsce na rozłożenie skrzydeł. Przed lądowaniem nad wybranym punktem przytrzymaj **Spację**, aż maszyna wyhamuje. Jeśli naciśniesz **X** przy dużej prędkości, koparka poszuka miejsca przed sobą. Gdy zabraknie wolnej przestrzeni, przeleć nad drogę i spróbuj ponownie. Na ekranie dotykowym użyj żółtych przycisków **Wystartuj** i **Wyląduj**.
 
 ## Szybki start na Górzyskowie
 
@@ -36,6 +169,9 @@ Na Górzyskowie wykorzystano m.in. zagęszczony opis podłoża, zmierzone poło�
 
 | Klawisz | Działanie |
 | --- | --- |
+| O | Utwórz lub otwórz pokój lokalny, dołącz z drugiego okna, ustaw zbiórkę, wystartuj w sprincie |
+| J | Klakson, w pokoju słyszą go też osoby w pobliżu |
+| Enter | Otwórz czat pokoju lub wyślij wiadomość |
 | W lub ↑ | Gaz |
 | S lub ↓ | Hamowanie, następnie cofanie |
 | A i D lub ← i → | Skręt |
@@ -45,6 +181,7 @@ Na Górzyskowie wykorzystano m.in. zagęszczony opis podłoża, zmierzone poło�
 | C | Widok zza auta, oddalony, za kierownicą lub z maski |
 | 1, 2, 3 | Wybór samochodu |
 | 4, 5 | Odrzutowiec, helikopter |
+| 6 | Koparka Brda KX, klawiszem X przełączasz jazdę i lot |
 | G lub Esc | Garaż, pauza, ustawienia jakości grafiki i jazdy próbne |
 | K | Zmiana lakieru |
 | L | Pora dnia i pogoda |
@@ -53,7 +190,8 @@ Na Górzyskowie wykorzystano m.in. zagęszczony opis podłoża, zmierzone poło�
 | V | Dźwięk silnika, nitro, uderzeń i otoczenia |
 | R | Naprawa i powrót na drogę |
 | H | Pomoc |
-| F | Pełny ekran w obsługiwanej przeglądarce |
+| F | Wyjście z pojazdu, powrót lub wyskok w locie |
+| U | Pełny ekran w obsługiwanej przeglądarce |
 
 Podczas driftu wciśnij spację na zakręcie i odpuść ją, gdy tył auta zaczyna się ślizgać. Skontruj kierownicą. Nitro daje gwałtowne przyspieszenie. Po ciężkim zderzeniu zwolnij i ponownie naciśnij Shift. Mokra nawierzchnia wydłuża drogę hamowania.
 
@@ -116,7 +254,7 @@ Granice naszego obszaru gry wynoszą około 23,2 × 18,8 km wokół punktu 53,12
 
 ## Powtórzenie kompilacji
 
-Sklonuj repozytorium lub rozpakuj archiwum źródeł. W katalogu z plikiem package.json przy użyciu Node.js 24 i npm wykonaj poniższe polecenia. Pobranie bibliotek podczas pierwszej instalacji wymaga internetu.
+Rozpakuj archiwum źródeł. W katalogu z plikiem package.json przy użyciu Node.js 24 i npm wykonaj poniższe polecenia. Pobranie bibliotek podczas pierwszej instalacji wymaga internetu.
 
 ```sh
 npm ci
@@ -124,20 +262,29 @@ npm test
 npm run build
 ```
 
-Wynikowy plik **Bydgoszcz-Drive.html** zawiera cały kod, skompresowane dane, tekstury i licencje bibliotek. Plik index.html jest szablonem. Nie służy do bezpośredniego uruchamiania. Dodatkowe testy pełnego świata wykonasz przez `npm run test:world`, transportu przez `npm run test:transport`, a samych lotów przez `npm run test:flight`.
+Wykonaj `npm run test:foot`, żeby osobno sprawdzić tryb pieszy, drzwi, rzeki, animacje, spadochron i zderzenia. Po zbudowaniu gry `npm run test:browser` uruchomi w Chrome próbę z dwoma oknami. Wynikowy plik **Bydgoszcz-Drive.html** zawiera cały kod, skompresowane dane, tekstury i licencje bibliotek. Plik index.html jest szablonem. Nie służy do bezpośredniego uruchamiania. Testy pieszych, zderzeń i wszystkich miejsc teleportacji wykonasz przez `npm run test:people`. Dodatkowe testy pełnego świata wykonasz przez `npm run test:world`, transportu przez `npm run test:transport`, a samych lotów przez `npm run test:flight`.
+
+Po kompilacji można powtórzyć test w zainstalowanym Chrome. Polecenie `npm run test:perf` obejmuje osiem scen w Full HD. Profil `npm run test:perf -- foot` obejmuje osiem scen pieszych, pływackich i lotniczych. Dodatkowe profile to `npm run test:perf -- small` w rozdzielczości 1152 × 720 i `npm run test:perf -- audio` w Full HD z dźwiękiem. Wynik w formacie JSON znajdziesz w folderze `reports`. Test korzysta z lokalnej gry. Nie zakłada pokoju i nie łączy się z serwerem gry.
 
 | Część gry | Pliki źródłowe |
 | --- | --- |
 | Uruchomienie, scena i ładowanie obszarów | main.js, world.js, assets.js, geo.js |
 | Pojazdy, wnętrza i kamery | models.js, car.js, coach.js, cockpit.js, photo.js |
-| Drift, nitro, zderzenia i wyłamywanie obiektów | physics.js, contact.js, nitro.js, fittings.js, falling.js, timber.js |
+| Drift, nitro, zderzenia i wyłamywanie obiektów | physics.js, suspension.js, contact.js, nitro.js, fittings.js, falling.js, timber.js, panelBreak.js, debrisContacts.js |
+| Koparka, gąsienice, hydraulika, składane skrzydła i lot | excavator.js, kx*.js, kxcheck.mjs |
 | Helikopter i podmuchy | helicopter*.js, rotor*.js, helipads.js, padPaint.js |
 | Odrzutowiec i lotnisko | jet*.js, flight*.js, runway.js, taxiways.js |
-| Widok z powietrza | panorama.js, skyline.js, horizon.js, panorama.bin |
+| Dalsza zabudowa, zieleń i horyzont | panorama.js, skyline.js, horizon.js, panorama.bin, range.js, rangecheck.mjs |
 | Ulice i zabudowa | architecture.js, gorz*.js, fenestra*.js, street.js, regulations.js |
 | Teren, cienie i odbicia | terrain.js, pavement.js, sun.js, optics.js, rainfall.js |
-| Mapa i trasy | data.js, map.js, address.js, spawn.js |
-| Ruch uliczny i komunikacja | traffic.js, transit.js, itinerary.js |
+| Mapa i trasy | data.js, map.js, address.js, spawn.js, approaches.js, drivecheck.mjs |
+| Most i Rynek | oldBridge.js, museumBay.js, bobola.js, rynekEast.js, twardowski.js, marketView.js, market.js |
+| Ruch uliczny i komunikacja | traffic.js, driving.js, indicators.js, streetCabin.js, transit.js, itinerary.js |
+| Pomiary w Chrome | perfcheck.cjs, docs/testy-3.4.md |
+| Przechodnie, animacja, zachowanie i kontakt z pojazdami | people/, pedestriancheck.mjs, net/walkers.js, net/walkWire.js |
+| Gra lokalna, synchronizacja, czat i sprint | net/, server/, strip.js |
+| Kierowca pieszo, sterowanie i widok | foot/, people/avatar*.js, doors.js, aircraftAccess.js, chase.js |
+| Woda i lot na spadochronie | water.js, river*.js, skydive/ |
 | Kompilacja i testy | build.cjs i pliki z rozszerzeniem .mjs |
 
 ## Materiały i pochodzenie danych
@@ -146,5 +293,6 @@ Wynikowy plik **Bydgoszcz-Drive.html** zawiera cały kod, skompresowane dane, te
 - [GUGiK, numeryczny model terenu](https://www.geoportal.gov.pl/pl/dane/numeryczny-model-terenu-nmt/), [model pokrycia terenu](https://www.geoportal.gov.pl/pl/dane/numeryczny-model-pokrycia-terenu-nmpt/), [modele 3D budynków](https://www.geoportal.gov.pl/pl/dane/inne-dane/modele-3d-budynkow/), [EGiB](https://www.geoportal.gov.pl/pl/dane/ewidencja-gruntow-i-budynkow-egib/), [ortofotomapa](https://www.geoportal.gov.pl/pl/dane/ortofotomapa-orto/) i [dane adresowe WFS](https://www.geoportal.gov.pl/pl/usluga/uslugi-pobierania-wfs/). Przeliczono układ współrzędnych, rozdzielczość, obrysy, wysokości i klasy materiałów. Numeracja adresowa uwzględnia również punkty z OSM.
 - [Modele 3D drzew © GUGiK](https://www.geoportal.gov.pl/pl/dane/inne-dane/modele-3d-drzew/) na licencji [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Do gry wykorzystano przetworzone lokalizacje i wysokości, autorskie bryły koron i pni oraz uzupełniono lasy.
 - [Urząd Miasta Bydgoszczy, granice rad osiedli](https://www.bydgoszcz.pl/apps/osiedla-mapa/). Geometrię przeliczono do układu mapy gry i uproszczono.
-- Cztery arkusze tekstur materiałowych i roślinnych wygenerowano od podstaw narzędziem ImageGen. W katalogu **art** są pliki PNG oraz odpowiadające im opisy generacji w plikach TXT. Własne wzory powierzchni, szyldy i znaki tworzy też kod silnika. Biblioteki Three.js i Earcut mają informacje licencyjne osadzone w gotowej grze.
+- Materiały CC0 wykorzystano przy [budynkach](licencje/architektura-elewacje.md), [nawierzchniach](licencje/nawierzchnie.md), [poboczach](licencje/pobocza.md), [ogrodzeniach](licencje/ogrodzenia.md) i [wyposażeniu ulic](licencje/wyposazenie.md).
+- Trzy wcześniejsze arkusze tekstur materiałowych i roślinnych wygenerowano od podstaw narzędziem ImageGen. W katalogu **art** są pliki PNG oraz odpowiadające im opisy generacji w plikach TXT. Własne wzory powierzchni, szyldy i znaki tworzy też kod silnika. Biblioteki Three.js i Earcut mają informacje licencyjne osadzone w gotowej grze.
 - Dalsze odnośniki do materiałów opisowych i fotograficznych znajdują się w pliku [Materiały odniesienia](REFERENCJE.md).

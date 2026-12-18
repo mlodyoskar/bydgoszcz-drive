@@ -83,7 +83,7 @@ export function trailWheels(root, m) {
     }
   return wheels
 }
-export function trailBody(body, glazing, m) {
+export function trailBody(body, glazing, m, doors) {
   const { paint, carbon, seal, trim, alloy, brushed, black, sideGlass, white, led, red, reverse, lamp } = m
   const { box, disc, ring, tube, shell, ellipsoid } = tools(body)
   const { sign, plates, pipes, mirror } = trimKit(body, m)
@@ -146,17 +146,12 @@ export function trailBody(body, glazing, m) {
     ]
   }
   for (let s of [-1, 1]) {
-    shell(
-      paint,
-      13,
-      zs.length - 1,
-      (u, v) => {
-        let z = zs[Math.round(v * (zs.length - 1))]
-        return side(s, z, lerp(waist(z)[1], low(z), u ** 1.25))
-      },
-      body,
-      s === 1,
-    )
+    const leaf = doors.cut(s, {
+      stations: zs, low, waist: z => waist(z)[1], flank: (z, y) => side(s, z, y),
+      shoulder: (z, u) => blend([s * .884, .863, z], side(s, z, waist(z)[1]), u),
+      front: -1.021, back: 1.983,
+    })
+    const door = tools(leaf.body)
     for (let a of [-1.405, 1.405]) {
       disc(black, s * 0.679, 0.135, a, 0.431, 0.036, body, "x", 44)
       function lip(r, t, dx = 0) {
@@ -196,77 +191,52 @@ export function trailBody(body, glazing, m) {
       17,
     )
     for (let j = 0; j < 20; j++) box(seal, s * 0.997, 0.092, -0.741 + 0.078 * j, 0.083, 0.012, 0.022)
-    for (let z of [-0.856, 0.249, 0.868]) {
-      const seam = span(19, (t) => {
-        let [x, y, z0] = side(s, z, 0.216 + 0.64 * t)
-        return [x + s * 0.004, y, z0]
-      })
-      tube(black, seam, 0.005)
-      if (z > 0) {
-        box(black, s * 0.947, 0.759, z - 0.14, 0.031, 0.051, 0.172, 0.022)
-        box(brushed, s * 0.97, 0.762, z - 0.14, 0.028, 0.024, 0.154, 0.008)
-      }
+    tube(black, span(19, t => {
+      const [x,y,z] = side(s, .868, .216+.64*t)
+      return [x+s*.004,y,z]
+    }), .005)
+    for (const [z, handle] of [[.239, door], [.868, tools(body)]]) {
+      handle.box(black, s * .947, .759, z - .14, .031, .051, .172, .022)
+      handle.box(brushed, s * .97, .762, z - .14, .028, .024, .154, .008)
     }
     for (let z of [-0.832, 0.281])
       for (let y of [0.413, 0.695]) {
-        box(trim, s * 0.953, y, z, 0.035, 0.057, 0.084, 0.013)
+        box(trim, s * 0.953, y, z, 0.035, 0.057, 0.084, 0.013, z < 0 ? leaf.body : body)
         disc(steel, s * 0.978, y, z, 0.013, 0.067, body, "y", 11)
       }
     for (let j = 0; j < 3; j++)
       box(trim, s * 0.949, 0.701, -1.301 + j * 0.091, 0.025, 0.089, 0.056, 0.008).rotation.x = 0.181
-    let line = span(56, (t) => {
-      let z = lerp(z0 + 0.117, z1 - 0.081, t)
-      let a = side(s, z, waist(z)[1] - 0.065)
-      a[0] += s * 0.005
-      return a
-    })
-    tube(stripes, line, 0.012, body, 6, 56)
+    for (const [a,b,parent] of [[z0+.117,-.847,body],[-.847,.239,leaf.body],[.239,z1-.081,body]]){
+      const steps=Math.ceil(14*(b-a))
+      tube(stripes,span(steps,t=>{
+        const z=lerp(a,b,t),p=side(s,z,waist(z)[1]-.065)
+        p[0]+=s*.005
+        return p
+      }),.012,parent,6,steps)
+    }
     // Window band with separate door frames, B and C pillars, and rear quarter glass.
     const band = (z, t) => [s * lerp(0.882, 0.787, t), lerp(0.862, 1.381, t), z]
-    for (let [l, r, mat] of [
-      [-0.992, 0.164, sideGlass],
-      [0.164, 0.266, seal],
-      [0.266, 0.954, sideGlass],
-      [0.954, 1.054, paint],
-      [1.054, 1.827, sideGlass],
-      [1.827, 1.955, paint],
+    const glass = (u, v) => band(lerp(lerp(leaf.rail[0], -.186, v), .197, u), v)
+    shell(paint, 3, 10, (u,v)=>blend(pane(s>0?1:0,v),glass(0,v),u))
+    shell(sideGlass, 6, 5, glass, leaf.glazing, s < 0)
+    for (const q of [0,1]) {
+      door.tube(trim,span(9,v=>glass(q,v)),.022)
+      door.tube(seal,span(12,u=>glass(u,q)),q?.021:.016)
+    }
+    for (const [l, r, mat] of [
+      [.197, .266, seal], [.266, .954, sideGlass], [.954, 1.054, paint],
+      [1.054, 1.827, sideGlass], [1.827, 1.955, paint],
     ]) {
-      const glass = mat === sideGlass
-      shell(
-        mat,
-        6,
-        3,
-        (u, v) => {
-          let a = band(lerp(l, r, u), v)
-          if (l < 0) a = blend(pane(s > 0 ? 1 : 0, v), band(r, v), u)
-          a[0] += s * (glass ? 0 : 0.012)
-          return a
-        },
-        glass ? glazing : body,
-        s < 0,
-      )
-      for (let edge of [0, 1]) {
-        let x = [l, r][edge]
-        if (x < -0.923) continue
-        tube(seal, [band(x, 0), band(x, 1)], 0.014)
-      }
+      const clear=mat===sideGlass
+      shell(mat,6,3,(u,v)=>{
+        const a=band(lerp(l,r,u),v)
+        a[0]+=s*(clear?0:.012)
+        return a
+      },clear?glazing:body,s<0)
+      tube(seal,[band(r,0),band(r,1)],.014)
     }
-    const top = (t, u) => {
-      let z = lerp(-1.021, 1.983, t),
-        y = waist(z)[1]
-      return blend(side(s, z, y), [s * 0.884, 0.863, z], u)
-    }
-    shell(paint, 30, 1, top)
-    tube(
-      seal,
-      [
-        [s * 0.819, 0.841, -1.015],
-        [s * 0.89, 0.862, -0.681],
-        [s * 0.889, 0.863, 1.874],
-        [s * 0.847, 0.865, 1.963],
-      ],
-      0.017,
-    )
+    tube(seal,[band(.205,0),band(.205,1)],.019)
+    tube(seal,[band(.197,0),band(1.874,0),band(1.963,0)],.017)
     tube(
       trim,
       [
@@ -277,7 +247,7 @@ export function trailBody(body, glazing, m) {
       0.021,
     )
     box(paint, s * 0.818, 1.119, 1.913, 0.149, 0.552, 0.152, 0.036).rotation.z = s * 0.121
-    mirror(s, true)
+    mirror(s, true, leaf.body)
   }
   // Bonnet centre with two ridges. Join the curved lower windscreen exactly.
   const bonnet = (u, v) => {

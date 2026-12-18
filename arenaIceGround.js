@@ -1,3 +1,4 @@
+import {markPart} from './fittings.js'
 import {pavers,parking} from './villaShop.js'
 import {white,zinc,steel,metal,graphite,concrete} from './arenaParts.js'
 
@@ -27,10 +28,12 @@ export function accessSpace(g,F,d,x,z,w=3.625){
   g.quad(pt(u+a,v+b),pt(U+a,V+b),pt(U-a,V-b),pt(u-a,v-b),19,white)
  }
 }
-export function iceStops(stop){
- for(let s of [-1,1]){
-  const x=-173.159+s*4.74
-  stop(x,18.779,x,18.779,.19,'słupek')
+export const iceEntrance=F=>F.compose(-173.159,0,.0027)
+export function iceStops(d,F){
+ const A=iceEntrance(F)
+ for(const x of [-4.742,4.742]){
+   const [u,,v]=A.P(x,0,18.779)
+   d.obstacle({x:u,z:v,r:.19,height:.824,kind:"słupek"})
  }
 }
 export function iceSquare(g,F,d){
@@ -39,11 +42,12 @@ export function iceSquare(g,F,d){
  // service road clear. All markings are part of the ordinary city batch.
  pavers(g,d,F,0,16.843,0,23.658,10.204,.096,-34,0xe5e5dd,1.603)
  for(let i of [-1,1]){
-  let x=i*4.742
+  const x=i*4.742,first=g.count
   const [u,,v]=P(x,0,18.779),h=d.drawY(u,v)-g.base
   pole(x,h-.046,18.779,.798,.19,.175,concrete,10,53)
   pole(x,h+.695,18.779,.108,.188,.186,paleGrey,10)
   pole(x,h+.798,18.779,.021,.185,.021,paleGrey,10)
+  markPart(g,first,F,x,18.779,"post",null,g.base+h)
   accessSpace(g,F,d,i*7.045,20.979)
   accessSpace(g,F,d,i*10.67,20.979)
   for(let j=0;j<=9;j++){

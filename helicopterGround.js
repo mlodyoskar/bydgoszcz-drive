@@ -78,3 +78,4 @@ export function heliField(d){
  }
  return {space,obstacle,contact,airStart,floor,choose}
 }
+export {hull as rotorFootprint}

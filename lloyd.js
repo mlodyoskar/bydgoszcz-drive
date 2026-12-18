@@ -1,3 +1,4 @@
+import {markPart} from "./fittings.js"
 import {bush} from "./wood.js"
 import {bench,planter} from "./outdoors.js"
 import {frame} from "./masonry.js"
@@ -295,21 +296,23 @@ function riverside(g,d,F,detail,f){
  if(detail)for(let [x,z,type] of sites){
    let [X,,Z]=F.P(x,0,z)
    g.base=d.drawY(X,Z)
-   let P=F.compose(x,z,.016)
+   let P=F.compose(x,z,.016),first=g.count,leaf=f.count
    if(type)planter(P,f,g.base,true,1.124,.495,7)
    else bench(P,true,2.184)
+   markPart(g,first,P,0,0,type?"planter":"bench")
+   if(type)markPart(f,leaf,P,0,0,"planter",null,g.base)
  }
  g.base=origin
 }
 export function attachLloyd(d){
  const F=frame(null,202.5,271.75,.383)
- function rail(u,v,U,V,r,kind="bariera"){
+ function rail(u,v,U,V,r,kind="bariera",fragile){
   let [x,,z]=F.P(u,0,v),[X,,Z]=F.P(U,0,V)
-  d.obstacle({x,z,X,Z,kind,r})
+  d.obstacle({x,z,X,Z,kind,r,fragile})
  }
  rail(-13.623,rim(-13.623),59.67,rim(59.67),.133)
  rail(-5.3,-1.065,-7.648,-1.065,.297,"schody")
  rail(-5.3,1.065,-7.648,1.065,.297,"schody")
  rail(-7.467,-1.043,-7.467,1.043,.298,"schody")
- for(let [x,z,t] of sites)rail(x-(t?.146:.8),z,x+(t?.146:.8),z,t?.487:.316,"mała architektura")
+ for(let [x,z,t] of sites)rail(x-(t?.146:.8),z,x+(t?.146:.8),z,t?.487:.316,"mała architektura",t?"planter":"bench")
 }

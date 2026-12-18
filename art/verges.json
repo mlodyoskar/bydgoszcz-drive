@@ -1,0 +1,21 @@
+{
+  "Grass002_AmbientOcclusion.jpg": "3c15d3e41a49cdc4bc8d6884e9a41394e41ae257fd4aceca9e596adcc5c042c6",
+  "Grass002_Displacement.jpg": "aa9ffef7cb45fb19d1186520d207b7a039712fc3b1b8f29618fcdacdb2c440ef",
+  "Grass002_NormalGL.jpg": "23ab371ce30f33f54fca8d4c9a0a35d7e70f54ad910e6e7eb5f747b989ab9889",
+  "Grass002_Roughness.jpg": "3fd5990ed6677e8dde54d4e56e99697a770ccafcedaea74bd538eeb6cef4cf6b",
+  "Grass002_diff.jpg": "9d6d920f27a38376747e0ac9458ee6449a94d382d2626b3d215d769231a023fd",
+  "Ground003_Displacement.jpg": "6e18e6cdea6a2188666ab6d654f41aedd259f62651b01a851b8dd09ea5ec405f",
+  "Ground003_NormalGL.jpg": "34a57939216340045f33d3337a38f1af588df8077914c70b0b186fe127271edf",
+  "Ground003_Roughness.jpg": "548d3a9c6dc73ad9938d4fdc36237c7cfe21bb2b7bf1ae7e4dc18e7a158a5986",
+  "Ground003_diff.jpg": "97849943ad98437d84fbb257a5d498134fbe52308ebb3985dab6577514a86037",
+  "grass_path_3_ao.jpg": "174f524d80eff89f4b55f113884ac31d572131c7f76dc3f62157dc338e1fe95b",
+  "grass_path_3_diff.jpg": "71b0a514bbb65a0ec2731e82b6bad0bb3a1e089cb671cf697bfe53f75f5da943",
+  "grass_path_3_disp.jpg": "bcd6dee758fab02eceb563c7d5ab2f92fe13f7c212175594f0ac5dc80fcbecb5",
+  "grass_path_3_nor_gl.jpg": "473bf439c266ffe357409fb0fb4758ed6cd1d6889df588f42e174b7cb6481cc5",
+  "grass_path_3_rough.jpg": "660682fb61634be28416f2a45adb54329d2e8ce743ef225e40ee9a7a999c17e7",
+  "park_dirt_ao.jpg": "ae9b50d4476491e99fde7be72f580d42ee707bae6a201624d4d67839dfe454cc",
+  "park_dirt_diff.jpg": "5c4b518f993c845b25a8d1a54b35b8657b85f93c21c54df7802f33b02771dcc1",
+  "park_dirt_disp.jpg": "e2f1cf4bdf09f1f37889def62f481be63d724be91dacc350bc04a377cb917c4e",
+  "park_dirt_nor_gl.jpg": "36a3a8e06857090a8fa3ea19e23366ba80d14f016fa12567d496f8576a3af397",
+  "park_dirt_rough.jpg": "8b3b758be61169c2a38fdb7358791d8e9c24fcba41843dd02af33858dfdd3516"
+}

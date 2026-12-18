@@ -21,7 +21,7 @@ export function attachManor(d){
   d.obstacle({x:l,z:t,X:r,Z:s,r:.359,height:n*.183+.091,kind:'schody'})
  }
 }
-function plan(ctx,F){
+function* plan(ctx,F){
  const R=rng(332334)
  let windows=[],W=F.compose(0,front)
  for(let x of [-15.676,-13.489,-11.185,-9.202,-7.006,doorL,-2.734,-.354,1.967,4.342,6.604,doorR,11.617,13.854,15.976]){
@@ -31,25 +31,30 @@ function plan(ctx,F){
  }
  const strip=(L,b,h)=>[[-L,b],[L,b],[L,h],[-L,h]]
  manorFace(ctx,W,strip(half,plinth,cornice),windows,-37,0xc0ad8e,0)
+ yield
  manorFace(ctx,W,strip(half,-1,plinth),[
   [-15.962,1.596,1.081,.885,4],[-13.179,1.637,.982,.844,5],
   [-2.661,1.864,.843,.516,5],[1.893,1.863,.832,.5,4],[4.252,1.87,.842,.578,5]
  ],-31,0xa5ccdc,5)
  if(ctx.detail)patina(W,ctx.g,0)
+ yield
  W=F.compose(0,back,Math.PI)
  windows=[
   [-15.91,1],[-13.388,0],[-10.989,3],[-8.697,1],[-6.515,-6],[-4.238,1],
   [-2.251,0],[.524,-4],[2.974,3],[5.174,-5],[7.451,-1],[9.716,-2],[12.414,-3],[15.11,-2]
  ].map(([x,k])=>[x,3.773,.997+R()*.112,1.743,k])
  manorFace(ctx,W,strip(half,plinth,cornice),windows,-37,0xc5ac86,1)
+ yield
  manorFace(ctx,W,strip(half,-2.147,plinth),[
   [-13.776,.667,1.09,1.312,4],[-11.151,.606,1.037,1.338,0],[-8.435,.391,1.088,1.544,5],
   [-6.024,.185,.924,1.764,1],[-2.348,.342,1.317,1.532,4],
   [.484,.138,1.073,1.948,3],[2.712,.115,1.083,1.959,-6],[5.885,.216,1.049,1.762,0],
   [9.106,.201,.941,1.815,4],[11.523,.173,.978,1.83,0],[14.165,.228,.927,1.72,4]
  ],-37,0x9c9284,6)
+ yield
  if(ctx.detail)patina(W,ctx.g,1)
  for(let i of [-1,1]){
+  yield
   const west=i<0,W=F.compose(i*half,0,-i*Math.PI*.5)
   const l=west?-3.713:-2.647,r=west?2.647:3.713
   const upper=[[-front,plinth],[front,plinth],[front,6.249],[r,9.343],[l,9.343],[-front,6.281]]
@@ -172,14 +177,26 @@ function steps(ctx,F){
   }
  }
 }
-export function manor(g,d,detail,f){
+function* build(g,d,detail,f){
  const F=frame(g,...manorSite),ctx={g,F,d,detail,f}
  g.base=manorLevel
- plan(ctx,F)
+ yield* plan(ctx,F)
+ yield
  manorRoof(ctx,F)
  if(!detail)return
+ yield
  rooms(F)
  steps(ctx,F)
  services(ctx,F)
+ yield
  manorGround(ctx)
+}
+
+// A single detailed wall includes thousands of individual chips, window
+// reveals and masonry fragments. Stream them in order when building a
+// sector. Standalone previews and geometry checks complete synchronously.
+export function manor(g,d,detail,f){
+ const stages=build(g,d,detail,f)
+ if(g.stages)g.stages.push(stages)
+ else while(!stages.next().done){}
 }

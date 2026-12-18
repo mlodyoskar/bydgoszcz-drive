@@ -1,3 +1,4 @@
+import {fittedFence} from "./fittedFence.js"
 import {each} from "./gdanska-stone.js"
 import {elevation,plant,coping,vent,mast,asphalt,sand,ochre,steel,iron,trim,glass,dark} from "./hospitals-fabric.js"
 import {landingDeck} from "./hospitals-deck.js"
@@ -15,7 +16,24 @@ function truss(A,x,y,z,Z,detail){
 }
 // Concrete frame of the expansion in progress. Vertical cavities are
 // open between the columns. The roof platform has no active markings.
+// Corrugated hoarding follows the sloping construction site. Every post
+// belongs to one sheet, including in the low-detail batch.
+export function siteFence(g,F,d,detail){
+ const x=10.699,z=.031,X=10.773,Z=-77.498
+ const line=F.compose((x+X)/2,(z+Z)/2,Math.atan2(Z-z,X-x))
+ const width=Math.hypot(X-x,Z-z),n=24,h=2.24
+ fittedFence(g,d,F,x,z,X,Z,n,h,(i,t0,t1)=>{
+    const a=width*(t0-.5),b=width*(t1-.5),u=(a+b)*.5
+    const [vx,,vz]=line.P(u,0,0),y=d.drawY(vx,vz)-g.base
+    line.box(u,y-.248,0,b-a-.013,h+.248,.076,0x7f888b,-32)
+    if(!detail)return
+    line.box(a,y-.231,.056,.091,h+.352,.123,steel)
+    line.box(u,y+h,.015,b-a,.046,.129,0x9ca5a5)
+    if(i===2||i===15)line.panel(u,y+1.35,.129,1.416,.409,0xffffff,d.hospitalNames.site)
+ },{radius:.086,strength:.9})
+}
 export function expansion(g,F,d,detail){
+ siteFence(g,F,d,detail)
  let A=F.compose(-4.889,-35.928,-.003),w=28.995,t=82.791,r=w*.5,h=29.923
  const P=(u,y,v)=>A.P(u,y,v)
  for(let i=0;i<7;i++){
@@ -98,11 +116,5 @@ export function expansion(g,F,d,detail){
     for(let h of [30.139,30.769,31.073])Q.box(0,h,.016,80.326,.048,.048,0xc4a356)
     for(let i=0;i<25;i++)Q.box(-40.164+i*3.342,29.946,.016,.047,1.214,.049,0xb59654)
  }
- let R=F.compose(10.726,-37.474,-pi*.5)
- for(let i=0;i<24;i++){
-    let u=-38.721+i*3.218
-    R.box(u,.122,0,3.188,4.275,.076,0x7f888b,-32)
-    R.box(u-1.605,.102,.056,.091,4.396,.123,steel)
-    if(i===2||i===15)R.panel(u,2.921,.129,1.416,.409,0xffffff,d.hospitalNames.site)
- }
+
 }

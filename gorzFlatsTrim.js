@@ -37,7 +37,7 @@ export function trim(f, cols, base, n, step, plants) {
   const main = f.face === s.primary
   if (l < 0.78) return
   const roof = s.modern ? 0.091 : s.old ? 0.225 : 0.157
-  if ((!s.attic && f.b.form !== 6) || s.old || s.walk)
+  if (!s.estate && ((!s.attic && f.b.form !== 6) || s.old || s.walk))
     f.course(0, l, h - roof, h + 0.027, -0.04, 0.138, s.modern ? s.iron : s.sash, s.shade)
   if (!f.detail || f.blocked || l < 1.334) return
   if (s.attic || s.old || s.walk || s.kind === 'period') {
@@ -63,7 +63,7 @@ export function trim(f, cols, base, n, step, plants) {
         f.fill(a, e, t - 0.023, t + 0.311, s.belts, -37, 0.016)
         f.flat(a, e, t + 0.377, t + 0.442, 0.014, s.belts)
       }
-    if (s.panel) {
+    if (s.panel && !s.estate) {
       if (a > 0.08) f.flat(a - 0.017, a + 0.016, base + 0.009, h - 0.179, 0.011, s.shade)
       if (!q.deck)
         for (let k = 1; k < n; k++) {

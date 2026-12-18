@@ -1,6 +1,17 @@
 # Materiały odniesienia
 
-Poniższe strony i galerie pomogły ustalić proporcje, detale, historię i kolorystykę obiektów. Wszystkie modele zostały wykonane na potrzeby gry. Wykaz właściwych danych geograficznych, informacji o ich przetworzeniu i licencji znajduje się w README.md.
+Poniższe strony i galerie pomogły ustalić proporcje, detale, historię i kolorystykę obiektów. W grze występują własne modele oraz przetworzone materiały i cztery modele udostępnione na zasadach CC0. Wykaz właściwych danych geograficznych, informacji o ich przetworzeniu i licencji znajduje się w README.md.
+
+## Materiały wykorzystane w wydaniu 3.3
+
+- [Most Staromiejski, spichrze, kościół św. Andrzeja Boboli, Stary Rynek i pokaz w oknie](licencje/stare-miasto.md)
+- [Elewacje i dachy, ratusz oraz bloki na Górzyskowie](licencje/architektura-elewacje.md)
+- [Asfalt, bruk i płyty chodnikowe](licencje/nawierzchnie.md)
+- [Trawniki i pobocza](licencje/pobocza.md)
+- [Sztachety drewnianych płotów](licencje/ogrodzenia.md)
+- [Hydrant, uliczny kosz, słupek i latarnia](licencje/wyposazenie.md)
+
+## Architektura i lokalne punkty orientacyjne
 
 - [bydgoskabazylika.pl / historia parafii](<https://bydgoskabazylika.pl/historia-parafii/>)
 - [commons.wikimedia.org / Category:Main Post Office in Bydgoszcz](<https://commons.wikimedia.org/wiki/Category:Main_Post_Office_in_Bydgoszcz>)

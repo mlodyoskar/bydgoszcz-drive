@@ -7,7 +7,7 @@ import {openwork} from "./gdanska-stone.js"
 export function shopBays(g,F,d,b,w,h,i,label,m,detail,modern=false){
  const count=Math.max(1,Math.round(w/(modern?3.207:4.517)))
  const step=w/count
- const tint=modern?0x363739:i===1949?0x9b2220:i===1876?0x35513e:0x42322b
+ const tint=i===46743?0x20463e:i===1881?0x603c30:i===1882?0x664737:modern?0x363739:i===1949?0x9b2220:i===1876?0x35513e:0x42322b
  const arch=i===1879
  const [x,,z]=F.P(0,0),[X,,Z]=F.P(w,0)
  const f=new Front(g,d,b,theme(b),x,z,X,Z,w,h,detail)
@@ -30,6 +30,13 @@ export function shopBays(g,F,d,b,w,h,i,label,m,detail,modern=false){
        F.box(u,.094,-.134,v,.263,.093,tint)
        F.box(u,2.117,-.131,v,.081,.099,tint)
        F.box(u+v*.399,.961,-.053,.042,.674,.129,0xbd9861)
+       if(i===46743||i===1881||i===1882){
+         const x=u+v*.399
+         for(let y of [1.01,1.576])F.box(x,y,-.101,.043,.039,.159,0x956d3f)
+         F.pole(x,.915,.005,.754,.026,.026,0xd9b476,7)
+         F.box(u,1.784,-.059,.289,.118,.043,0x6d482b)
+         F.panel(u,1.795,-.032,.257,.094,0xe5d2ab)
+       }
      }else F.box(u,.069,-.111,W,.31,.16,tint)
      for(let s of [-1,1])F.box(u+s*W*.508,.111,.008,.102,H-(arch?.674:.081),.139,tint)
      F.box(u,.014,.078,step*.94,.098,.423,0x948f88,-34)

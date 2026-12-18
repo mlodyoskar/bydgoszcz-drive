@@ -1,3 +1,5 @@
+import {legend} from "./twardowski.js"
+import {partition} from "./range.js"
 import {residentBays} from "./districtBays.js"
 import {gardenPlants} from "./districtGarden.js"
 import {residentCars} from "./districtCars.js"
@@ -14,6 +16,7 @@ import {marketStreet} from "./market.js"
 import {signals} from "./regulations.js"
 import {streetscape} from "./signs.js"
 import {curbSection,crossingsGreen} from "./curbs.js"
+import {riversideCafe} from "./riversideCafe.js"
 import {fences,fenceMaterial} from "./gardens.js"
 import {grow} from "./wood.js"
 import {materials as pavement, terrainPatch} from "./pavement.js"
@@ -23,12 +26,15 @@ import { Batch, materials } from "./geo.js";
 import { building } from "./architecture.js";
 import { road,lamp } from "./street.js";
 import { S } from "./data.js";
+import {waterSeam} from "./riverFlow.js"
+function deferPartition(){}
 export function world(scene, d, env) {
   const wrecks=breakage(scene,d)
   const paving=pavement(d),iron=fenceMaterial()
   const m = materials(env,d),
     loaded = new Map(),
     land = new Map();
+  const marketWindow=legend(scene,d,m.mat)
   const glazing=curtainWall(m);m.glass=glazing
   function ground(cell) {
     let g = new Batch(),
@@ -45,7 +51,7 @@ export function world(scene, d, env) {
      for(let end of ends){
       for(let i=start;i<end;i++){
        let j=i+1<end?i+1:start,x=p[i*2],z=p[i*2+1],X=p[j*2],Z=p[j*2+1]
-       if((x===X&&x%320===0)||(z===Z&&z%320===0))continue
+       if(waterSeam(d,area,i,j))continue
        let t0=d.pool(area,i),t1=d.pool(area,j)
        let steps=Math.max(1,Math.ceil(Math.hypot(X-x,Z-z)/3))
        for(let k=0;k<steps;k++){
@@ -69,26 +75,35 @@ export function world(scene, d, env) {
       other = new Batch(),
       leaf = new Batch(),f=new Batch(),
       shade = new Batch(),screens=new Batch();
-    g.panes=new Batch()
+    g.panes=new Batch();g.cabins=detail
+    f.grade=d.ground;f.local=detail
     shade.drape=d.ground
+    // A dense Górzyskowo block can exceed the streaming budget by itself.
+    // Yield to the existing timer between buildings, also in the outer ring.
+    // The full group is still swapped atomically once all meshes are ready.
+    g.stages=[]
     let j=0
     for(let b of cell.b) {
       building(g,shade,d,b,detail,f)
-      if(detail&&++j%8===0)yield
+      if(g.stages.length){
+        for(const stages of g.stages)yield* stages
+        g.stages.length=0
+      }
+      if(detail||++j%8===0)yield
     }
-    if(detail)yield
-    g.base=0
+    if(j%8)yield
+    g.base=0;j=0
     for (let s of cell.s){
       road(other,g,shade,s,detail,d,f)
-      if(detail&&++j%21===0)yield
+      if(++j%21===0)yield
     }
     if(detail)signals(d,cell,g)
     if(detail)curbSection(d,cell,g,other)
-    if(detail)yield
+    if(detail||j%21)yield
     streetscape(d,cell,g,f,detail,lamp)
     crossingsGreen(d,cell,g,f,detail)
     fences(d,cell,g,screens,f,shade,detail)
-    if(detail)yield
+    yield
     if(cell.helipads)padPaint(g,d,cell,detail)
     if(cell.plaza){plaza(g,d,detail);if(detail)yield;leisure(g,d,detail);if(detail)yield}
     if(cell.university||cell.pylon){university(g,cell,detail);if(detail)yield}
@@ -97,13 +112,24 @@ export function world(scene, d, env) {
     if(cell.residentCars){residentCars(g,d,cell,shade,detail);if(detail)yield}
     if(cell.kossaka){kossakaStreet(g,d,cell,shade,detail);if(detail)yield}
     if(cell.market){marketStreet(g,d,detail,f);if(detail)yield}
+    if(cell.riversideCafe)riversideCafe(g,d,cell,detail)
     if(cell.fordon){fordonStreet(g,shade,d,cell,detail,f);if(detail)yield}
+    if(cell.trees.length)yield
     let grove=grow(cell,g,leaf,f,shade,d,detail)
     yield
     let group = new T.Group();
     if(cell.botanic){botanic(g,d,cell,detail,f,group,m);if(detail)yield}
     if(cell.fordon)fordonWater(group,m,d,cell,detail)
-    const wood=g.build(m.mat, group, true);
+    const prepare=mesh=>partition(mesh,cell,detail)
+    // Give the scheduler a checkpoint between vertex preparation and
+    // spatial partitioning. Large shared meshes make both passes costly.
+    const split=detail&&g.count>36000
+    const wood=g.build(m.mat,group,true,true,split?deferPartition:prepare)
+    if(split){
+      yield
+      prepare(wood)
+      yield
+    }
     g.panes.build(glazing,group,false,false);
     g.fountain?.(group,m)
     g.seats?.(group)
@@ -112,8 +138,8 @@ export function world(scene, d, env) {
     g.depot?.(group,m)
     if(detail)yield
     other.build(m.mat, group, false);
-    const leaves=leaf.build(m.leaf, group, detail, detail);
-    const sprays=f.build(m.plant, group, detail, detail);
+    const leaves=leaf.build(m.leaf, group, detail, detail,prepare);
+    const sprays=f.build(m.plant, group, detail, detail,prepare);
     screens.build(iron,group,detail,detail)
     const under=shade.build(m.shadow, group, false, false);
     yield
@@ -194,6 +220,32 @@ export function world(scene, d, env) {
        if(!force)break
      }
     }
+    marketWindow(x,z,force,height)
   }
-  return { update, materials: m,loaded,wrecks,streaming:()=>!!job||queue.length>0,revision:()=>revision+wrecks.revision() };
+  // Switching between solo and multiplayer only rebuilds damaged sectors.
+  // Restoring vertex ranges by hand would miss a tree omitted during LOD
+  // generation or a lamp removed while the player was in another town.
+  function switchScenery(saved){
+    const past=wrecks.exchange(saved)
+    if(!past.broken?.size&&!d.broken?.size)return past
+    const affected=part=>past.broken?.has(part.id)||d.broken?.has(part.id)
+    if(job){
+      let step
+      do{step=job.gen.next()}while(!step.done)
+      drop(step.value)
+      queue.unshift({c:job.c,detail:step.value.detail});job=null
+    }
+    for(const [id,old] of loaded){
+      const c=d.grid.get(id)
+      if(!c||!past.trees.has(c)&&!d.cleared.has(c)&&!old.children.some(o=>o.userData.fittings?.some(affected)))continue
+      const gen=generate(c,old.detail)
+      let step
+      do{step=gen.next()}while(!step.done)
+      drop(old)
+      const group=step.value
+      wrecks.bind(group);scene.add(group);loaded.set(id,group)
+    }
+    return past
+  }
+  return { update,switchScenery, materials: m,loaded,wrecks,streaming:()=>!!job||queue.length>0,revision:()=>revision+wrecks.revision() };
 }

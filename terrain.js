@@ -16,7 +16,7 @@ import {marinaGrade} from "./marina.js"
 import {passages} from "./underpasses.js"
 import {stopSpeed} from "./signs.js"
 import {operaGround} from "./opera.js"
-import {landing} from "./embankment.js"
+import {landing,oldTownFloor} from "./embankment.js"
 import {near,clamp,lerp,contains} from "./util.js"
 import decks from "./decks.json" with {type:"json"}
 
@@ -58,13 +58,28 @@ export function terrain(d,tiles){
   let h=gradeSkate(x,z,marinaGrade(x,z,sample(x,z)))
   if(x<-15&&x>-173&&z>32&&z<129)h=operaGround(x,z,h)
   if(x>-38&&x<6&&z>54&&z<129)return lowerBay(x,z,h)
-  return x>76&&x<115&&z>197&&z<241?landing(x,z,h):h
+  return x>64&&x<115&&z>193&&z<244?landing(x,z,h):h
  }
  function terrainY(x,z){if(x< -1639&&x> -1687&&z>1591&&z<1655)return gradeSkate(x,z,sample(x,z));let h=x<-15&&x>-173&&z>32&&z<129?operaGround(x,z,sample(x,z),true):landing(x,z,marinaGrade(x,z,sample(x,z)),true);return x>-38&&x<6&&z>54&&z<129?lowerBay(x,z,h):h}
+ // Heights at the 2 m grid nodes are static. Facades and parked cars
+ // sample the same triangle repeatedly when draped onto this surface.
+ // This 64 KiB direct-mapped cache stores exact doubles. Check BOTH
+ // coordinates, including when returning from a teleport or a flight.
+ const gridX=new Int32Array(4096).fill(1),gridZ=new Int32Array(4096),gridY=new Float64Array(4096)
+ function corner(x,z){
+   const slot=((z>>1)&63)*64+((x>>1)&63)
+   if(gridX[slot]===x&&gridZ[slot]===z)return gridY[slot]
+   gridX[slot]=x;gridZ[slot]=z
+   return gridY[slot]=terrainY(x,z)
+ }
  function drawY(x,z){
+   if(x>64&&x<115&&z>193&&z<244){
+    const floor=oldTownFloor(x,z)
+    if(floor!=null)return floor
+   }
    const u=Math.floor(x/2)*2,v=Math.floor(z/2)*2,a=(x-u)*.5,b=(z-v)*.5
-   let h00=terrainY(u,v),h11=terrainY(u+2,v+2)
-   return a>b?h00*(1-a)+h11*b+terrainY(u+2,v)*(a-b):h00*(1-b)+h11*a+terrainY(u,v+2)*(b-a)
+   let h00=corner(u,v),h11=corner(u+2,v+2)
+   return a>b?h00*(1-a)+h11*b+corner(u+2,v)*(a-b):h00*(1-b)+h11*a+corner(u,v+2)*(b-a)
  }
  function biome(x,z){
    const i=clamp(Math.round((x+9120)*.25),0,N-1),j=clamp(Math.round((z+10080)*.25),0,H-1)
@@ -104,28 +119,50 @@ export function terrain(d,tiles){
   if(s.r===d.roads[17582])s.crown=3.73
   if(s.cl===8&&s.x===-120.8&&s.z===156.1){s.crown=.78;s.radius=1.7;s.opera=true}
  }
+ // The old-town bridge is rendered as one arched slab with raised
+ // pavements. Its separate mapped footpaths have no independent mesh.
+ for(const s of d.at(91,176).r)if(s.y!=null&&s.name==="Most Staromiejski"&&s.cl<8){
+  for(const foot of d.at(91,176).r){
+   if(foot.cl!==8||foot.y==null||Math.abs(foot.ux*s.ux+foot.uz*s.uz)<.95)continue
+   const middle=near((foot.x+foot.X)*.5,(foot.z+foot.Z)*.5,s.x,s.z,s.X,s.Z)
+   if(middle.d<s.radius**2&&middle.t>0&&middle.t<1)foot.sharedDeck=s
+  }
+ }
  function deckY(s,x,z){
   if(s.y==null)return ground(x,z)
+  if(s.sharedDeck)return deckY(s.sharedDeck,x,z)+.109
   let t=clamp(((x-s.x)*s.ux+(z-s.z)*s.uz)/s.len,0,1)
   return lerp(s.y,s.Y,t)+4*t*(1-t)*s.crown
  }
- function surface(x,z,y=Infinity){
+ const raisedWays=new WeakMap()
+ function surface(x,z,y=Infinity,heightOnly=false){
   const local=ride(d,x,z)
   if(local)return local
   const strip=stripHeight(d,x,z)
   if(strip!==undefined)return {y:strip,bridge:null,approach:false,kind:0,s:null,runway:true}
   let c=d.at(x,z),score=Infinity,kind=3,bridge=null,approach=false,seg=null,roadY=ground(x,z),costDeck=Infinity
-  let below=Infinity
-  for(let s of c.r){
+  let below=Infinity,ways=c.r
+  // Traffic supplies the expected altitude (null = road level). It
+  // needs deck and approach metadata, but not the pavement type. Keep
+  // all ways when resolving a location from above (unknown altitude).
+  if(heightOnly&&y!==Infinity){
+    if(y===null)y=roadY
+    ways=raisedWays.get(c)
+    if(!ways){
+      ways=c.r.filter(s=>s.cl!==9&&s.y!=null)
+      raisedWays.set(c,ways)
+    }
+  }
+  for(let s of ways){
    if(s.cl===9)continue
    let dx=x-s.x,dz=z-s.z,along=dx*s.ux+dz*s.uz
    if(along< -15||along>s.len+15)continue
    let edge=Math.abs(dx*s.uz-dz*s.ux)
-   if(edge>s.w*.5+4)continue
+   if(edge>s.w*.5+4&&!(edge<=s.radius))continue
    let over=Math.max(0,-along,along-s.len)
    let r=over>0?Math.sqrt(edge*edge+over*over):edge
    let dist=r-s.w*.5,deck=s.y!=null
-   if(dist>4)continue
+   if(dist>4&&!(deck&&r<=s.radius))continue
    if(deck){
     if(s.cl>=8&&r>s.radius)continue
     let dy=deckY(s,x,z),heightDiff=Math.abs(y-dy)
@@ -145,6 +182,7 @@ export function terrain(d,tiles){
    kind=dist>0?(s.cl<=5&&dist<1.95?4:3):s.flags&8?2:s.flags&256?4:s.flags&4?1:s.cl===8?4:0
   }
   if(bridge&&y===Infinity&&below*.1+.01<costDeck)bridge=null
+  if(heightOnly)return {y:bridge?deckY(bridge,x,z):roadY,bridge,approach}
   if(bridge){seg=bridge;kind=bridge.flags&8?2:bridge.flags&4?1:bridge.cl===8?4:0}
   if(!bridge&&onTaxiway(x,z))kind=0
   if(kind===3){

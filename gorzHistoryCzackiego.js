@@ -20,6 +20,9 @@ function furniture(g,d,F){
  for(let [x,z] of [[-89.358,17.713],[-89.345,47.664],[-60.394,47.928],[-60.333,17.817]])schoolLamp(g,d,F,x,z,8.739)
  for(let z of [22.624,28.514,34.479,40.436])lowBench(g,d,F.compose(-89.213,z,R),0,0,0x774838,2.718)
 }
+function boundary(g,d,F,detail){
+ for(let p of gates)schoolFence(g,d,F,...p,detail,0x395c54,1.654)
+}
 export function attachCzackiego(d){
  let F=school(null),b=d.buildings[38206]
  // Cut out the canopy in the original flat outline. Its posts have
@@ -55,7 +58,7 @@ export function attachCzackiego(d){
  line(d,F,-11.236,38.421,-13.968,38.421,2.331,'schody')
  line(d,F,-14.125,-27.977,-16.276,-27.977,2.041,'schody')
  open(d,F,97,(u,v)=>u>-56&&u< -11.42&&v>68.655&&v<73.048)
- for(let p of gates)line(d,F,...p,.077)
+ boundary(null,d,F,false)
  attachPitch(d,court(F),41.821,24.515,true)
  attachPitch(d,courtB(F),26.396,14.567)
  furniture(null,d,F)
@@ -270,7 +273,7 @@ function coveredWalk(g,d,F,detail){
  }
 }
 function grounds(g,d,F,detail,f){
- for(let p of gates)schoolFence(g,d,F,...p,detail,0x395c54,1.654)
+ boundary(g,d,F,detail)
  let C=court(F),D=courtB(F)
  pitch(g,d,C,41.821,24.515,detail,true)
  pitch(g,d,D,26.396,14.567,detail)

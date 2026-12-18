@@ -1,3 +1,4 @@
+import {bobola} from "./bobola.js"
 import {kossakaUnits} from "./kossakaUnits.js"
 import {arena} from "./arena.js"
 import {gorzShops} from "./gorzShops.js"
@@ -110,6 +111,9 @@ function measured(g,shade,d,b,skin,detail){
   // an exact polygon, including the gable and internal roof wall.
   wall(g,shade,d,b,skin,start[0],start[2],end[0],end[2],eave,detail,filled===0)
   filled++
+  // Rynek 15 has a real opening cut into the surveyed gable. Its jambs,
+  // soffit and both spandrels are supplied together by renderEast().
+  if(b.index===1881&&ring.some(([x,,z])=>Math.hypot(x-77.75,z-332.25)<.06))continue
   if(top>eave+.004){
    let cap=ring.map(p=>p[1]<eave?[p[0],eave,p[2]]:p)
    face(g,[cap],skin.blank,skin.wall,3.25)
@@ -122,6 +126,7 @@ export function building(g,shade,d,b,detail,f){
  if(gdanska(g,shade,d,b,detail,f))return
  if(station(g,shade,d,b,detail,f))return
  if(park(g,shade,d,b,detail,f))return
+ if(b.index===2782){bobola(g,d,b,detail);return}
  if(b.index===2571){postOffice(g,d,detail,f);return}
  if(b.index===60413){basilica(g,d,detail);return}
  if(b.index===1397)return

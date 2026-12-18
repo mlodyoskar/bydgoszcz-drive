@@ -28,7 +28,72 @@ const rail=t=>-1.071-.751*t*t
 const back=t=>1.104-.142*(2*t-1)**2
 const jamb=-.143,top=.312
 function windowPoint(s,z,t,off=0){return point(s,z,t*sill(z),off)}
-function hardware(parent,m,s,label){
+// The front door follows the nose glazing above the waist, then tapers
+// inward to the curved sill. The skylight and rear door remain fixed.
+const doorFloor=2.451
+function frontDoor(parent,leaf,m,s){
+ const skin=tools(leaf),rim=tools(parent)
+ const sign=s>0
+ const pointOnLeaf=(u,v,d=0)=>{
+  const t=lerp(top,1,v)
+  return windowPoint(s,lerp(rail(t),jamb,u),t,d)
+ }
+ const card=(u,v,d=.042)=>{
+  const z=lerp(rail(1),jamb,u)
+  const a=lerp(sill(z),doorFloor,v)
+  return point(s,z,a,-d)
+ }
+ // Painted window rails and two resilient seals close into the fixed
+ // door surround. The interior face is offset into the pressure cell.
+ for(const k of [0,1]){
+  const edge=(u,d)=>pointOnLeaf(lerp(.022,.978,k),u,d)
+  skin.tube(m.teal,span(20,t=>edge(t,-.017)),.024,leaf,7,23)
+  skin.tube(m.seal,span(20,t=>edge(t,-.038)),.015,leaf,5,21)
+  skin.shell(m.pearl,2,14,(u,v)=>card(k,v,.061*u),leaf,sign===!!k)
+  skin.tube(m.rubber,span(12,t=>card(k,t,.042)),.017,leaf,5,14)
+  const jambAt=t=>{
+   const [x,y,z]=card(k,t,.064)
+   return [x,y,z+(k?.021:-.021)]
+  }
+  rim.tube(m.black,span(12,jambAt),.028,parent,6,13)
+ }
+ skin.tube(m.teal,span(19,t=>pointOnLeaf(t,.024,-.017)),.025,leaf,7,22)
+ skin.tube(m.rubber,span(19,t=>pointOnLeaf(t,.042,-.035)),.017,leaf,6,22)
+ skin.tube(m.seal,span(22,t=>card(t,.014,.017)),.033,leaf,7,24)
+ skin.tube(m.pearl,span(22,t=>card(t,.019,-.015)),.024,leaf,6,24)
+ skin.shell(m.fabric,19,7,(u,v)=>card(u,v,.055),leaf,sign)
+ skin.shell(m.rubber,18,2,(u,v)=>card(u,1,.057*v),leaf,sign)
+ rim.tube(m.gun,span(19,t=>card(t,1,.008)),.024,parent,7,21)
+ rim.tube(m.brushed,span(20,t=>card(t,1,.051)),.022,parent,7,22)
+ skin.tube(m.brushed,span(16,t=>card(lerp(.32,.94,t),.67,.064)),.009,leaf,6,19)
+ for(const u of [.34,.54,.73,.928]){
+  const [x,y,z]=card(u,.765,.068)
+  skin.disc(m.silver,x,y,z,.009,.009,leaf,'x',9)
+ }
+ // Aluminium hand grip with a two-piece latch, two hinge barrels and a
+ // contrasting lock tab. The avatar reaches the inner handle at the sill.
+ for(const z of [-.576,-.329]){
+  skin.box(m.black,s*.952,-.218,z,.087,.089,.056,.013)
+  skin.disc(m.brushed,s*.914,-.203,z,.013,.028,leaf,'x',9)
+ }
+ skin.tube(m.brushed,[[s*.957,-.194,-.575],[s*.916,-.169,-.547],
+  [s*.916,-.169,-.347],[s*.957,-.194,-.328]],.022,leaf,8,14)
+ skin.tube(m.rubber,[[s*.916,-.169,-.521],[s*.916,-.169,-.369]],.024,leaf,9)
+ skin.box(m.gun,s*.974,-.343,-.247,.039,.096,.137,.018)
+ skin.box(m.spice,s*.951,-.335,-.246,.023,.033,.098,.008)
+ rim.box(m.gun,s*.977,-.348,-.119,.043,.115,.058,.011)
+ rim.disc(m.brushed,s*.955,-.344,-.145,.018,.062,parent,'x',11)
+ for(const y of [-.352,-.552]){
+  const x=s*.899,z=-1.799
+  const p=point(s,-1.859,y<-.45?2.283:2.021,.009)
+  rim.tube(m.brushed,[p,[x,y,z]],.022,parent,7)
+  rim.disc(m.gun,x,y,z,.023,.096,parent,'y',12)
+  skin.box(m.teal,s*.851,y,z+.065,.104,.052,.147,.009)
+  skin.disc(m.silver,x,y,z,.026,.057,leaf,'y',12)
+ }
+}
+
+function hardware(parent,m,s,label,leaf){
  const {tube,ellipsoid,box,disc,shell}=tools(parent)
  const frame=(fn,r=.037)=>{
   tube(m.seal,span(22,t=>fn(t,.006)),r,parent,7,30)
@@ -38,7 +103,8 @@ function hardware(parent,m,s,label){
  for(let z of [jamb])frame((t,o)=>windowPoint(s,z,lerp(.227,1,t),o),.045)
  frame((t,o)=>windowPoint(s,back(lerp(top,1,t)),lerp(top,1,t),o),.045)
  frame((t,o)=>windowPoint(s,lerp(rail(top),back(top),t),top,o),.042)
- frame((t,o)=>windowPoint(s,lerp(-2.353,back(1),t),1,o),.042)
+ for(const [a,b] of [[-2.353,rail(1)],[jamb,back(1)]])
+  frame((t,o)=>windowPoint(s,lerp(a,b,t),1,o),.042)
  // Skylight seals, a sliding quarter vent, a separate track and a
  // latching handle. All lie on the curved glass rather than a plane.
  const hatch=(u,v,o=.006)=>{
@@ -49,25 +115,28 @@ function hardware(parent,m,s,label){
   tube(m.seal,span(12,t=>hatch(f,t)),.017)
   tube(m.seal,span(10,t=>hatch(t,f)),.017)
  }
+ const moving=tools(leaf)
  const vent=(u,v)=>windowPoint(s,lerp(-.898,-.298,u),lerp(.717,.948,v),.018)
  for(let k of [0,1]){
-  tube(m.trim,span(9,t=>vent(k,t)),.011)
-  tube(m.silver,span(12,t=>vent(t,k)),.009)
+  moving.tube(m.trim,span(9,t=>vent(k,t)),.011)
+  moving.tube(m.silver,span(12,t=>vent(t,k)),.009)
  }
- tube(m.trim,[vent(.743,.86),vent(.929,.858)],.023)
+ moving.tube(m.trim,[vent(.743,.86),vent(.929,.858)],.023)
  // Both door leaves have separate sills, hinges, handles and rain seals.
  for(let [a,b] of [[rail(1),jamb],[jamb,back(1)]]){
+  const wall=a===jamb?parent:leaf
+  const {tube,ellipsoid,box,disc}=tools(wall)
   const seam=(x,t)=>point(s,lerp(a,b,x),lerp(sill(lerp(a,b,x)),2.451,t),.008)
-  for(let k of [0,1])tube(m.gun,span(8,t=>seam(k,t)),.009,parent,5)
-  tube(m.gun,span(12,t=>seam(t,1)),.009,parent,5)
-  for(let t of [.141,.871]){
+  for(let k of [0,1])tube(m.gun,span(8,t=>seam(k,t)),.009,wall,5)
+  tube(m.gun,span(12,t=>seam(t,1)),.009,wall,5)
+  if(wall===parent)for(let t of [.141,.871]){
    let [x,y,z]=seam(.03,t)
    box(m.brushed,x,y,z,.027,.077,.141,.009).rotation.z=-s*.48*t
   }
   let [x,y,z]=seam(a>-.25?.158:.862,.176)
   ellipsoid(m.seal,x,y,z,.019,.053,.138)
-  tube(m.trim,[[x,y,z-.084],[x+s*.047,y+.014,z-.068],[x+s*.064,y+.014,z+.083],[x,y,z+.094]],.016,parent,6,9)
-  disc(m.silver,x+s*.018,y-.016,z+.041,.011,.021,parent,'x',9)
+  tube(m.trim,[[x,y,z-.084],[x+s*.047,y+.014,z-.068],[x+s*.064,y+.014,z+.083],[x,y,z+.094]],.016,wall,6,9)
+  disc(m.silver,x+s*.018,y-.016,z+.041,.011,.021,wall,'x',9)
  }
  for(let z of [-2.001,1.246,1.719,2.013,2.272,2.678]){
   tube(m.gun,span(15,t=>point(s,z,lerp(z<0?sill(z):.171,3.124,t),.006)),.0052,parent,4,22)
@@ -75,7 +144,7 @@ function hardware(parent,m,s,label){
  for(let j=0;j<12;j++){
   const z=lerp(-1.97,1.845,j/11)
   let [x,y]=point(s,z,sill(z)+.049,.011)
-  ellipsoid(m.silver,x,y,z,.012,.013,.012,parent,7)
+  ellipsoid(m.silver,x,y,z,.012,.013,.012,z>rail(1)&&z<jamb?leaf:parent,7)
  }
  // Integral lower quarter lights and the pilot's footwell glass.
  for(let a of [1.977,2.597])tube(m.teal,span(14,t=>point(s,lerp(-2.263,-1.866,t),a,.012)),.021)
@@ -96,19 +165,25 @@ function hardware(parent,m,s,label){
  ellipsoid(m.teal,s*1.093,-.247,-2.013,.115,.129,.072)
  ellipsoid(m.mirror,s*1.093,-.25,-1.969,.099,.108,.038)
 }
-function belt(o,m,s){
+function belt(o,m,s,leaf){
  const {shell}=tools(o)
- const at=(z,j,t)=>{
+ const at=(z,j,t,a,b)=>{
   const w=sill(z)
   const stripe=w+.156+.238*ease(1.296,3.012,z)
   const edge=[w,stripe,stripe+.053,stripe+.094,stripe+.162,2.637-.131*ease(1.53,3.063,z),pi]
-  return point(s,z,lerp(edge[j],edge[j+1],t))
+  return point(s,z,lerp(a??edge[j],b??edge[j+1],t))
  }
- for(let i=0;i<6;i++)for(let [z,Z] of [[-2.354,-2.263],[-2.263,-1.866],[-1.866,3.101]]){
+ for(let i=0;i<6;i++)for(let [z,Z] of [[-2.354,-2.263],[-2.263,-1.866],[-1.866,rail(1)],[rail(1),jamb],[jamb,3.101]]){
   const paint=[m.pearl,m.spice,m.pearl,m.aqua,m.teal,m.belly][i]
   const n=Math.max(3,Math.floor((Z-z)*11))
   if(z!==-2.263){
-   shell(paint,[3,2,2,2,9,7][i],n,(u,v)=>at(lerp(z,Z,v),i,u),o,s>0)
+   if(z===rail(1)&&i===4){
+    shell(paint,6,n,(u,v)=>at(lerp(z,Z,v),i,u,null,doorFloor),leaf,s>0)
+    shell(paint,4,n,(u,v)=>at(lerp(z,Z,v),i,u,doorFloor),o,s>0)
+   }else{
+    const panel=z===rail(1)&&i<4?leaf:o
+    shell(paint,[3,2,2,2,9,7][i],n,(u,v)=>at(lerp(z,Z,v),i,u),panel,s>0)
+   }
   }else if(i===0){
    for(let [a,b,k,N] of [[0,1,m.pearl,6],[1,2,m.tint,11],[2,3,m.belly,7]]){
     shell(k,N,11,(u,v)=>{
@@ -120,9 +195,12 @@ function belt(o,m,s){
  }
 }
 export function pressureHull(parent,m){
+ const leaves=[]
  const {tube,ellipsoid,shell,disc}=tools(parent)
  const tag=stencil('BH-03','#e5fff7',5.04)
  for(let s of [-1,1]){
+  const leaf=group(parent)
+  leaves.push(leaf)
   // One continuous windshield, both independent door panes, skylights
   // and a solid rear bulkhead. The pillars are the actual cut boundaries.
   shell(m.pearl,26,8,(u,v)=>windowPoint(s,lerp(-2.51,brow(u),v),u),parent,s>0)
@@ -143,7 +221,7 @@ export function pressureHull(parent,m){
     shell(glass?l===top?m.clear:m.tint:m.pearl,l===top?17:6,a===.118?16:4,(u,v)=>{
      let t=lerp(l,r,u)
      return windowPoint(s,lerp(rail(t),jamb,lerp(a,b,v)),t)
-    },parent,s>0)
+    },l===top?leaf:parent,s>0)
    }
   }
   for(let [l,r] of [[0,top],[top,1]]){
@@ -153,8 +231,9 @@ export function pressureHull(parent,m){
    },parent,s>0)
   }
   shell(m.pearl,27,32,(u,v)=>windowPoint(s,lerp(back(u),3.101,v),u),parent,s>0)
-  belt(parent,m,s)
-  hardware(parent,m,s,tag)
+  belt(parent,m,s,leaf)
+  hardware(parent,m,s,tag,leaf)
+  frontDoor(parent,leaf,m,s)
  }
  tube(m.seal,span(26,t=>windowPoint(1,lerp(brow(0),-1.011,t),0,.003)),.014)
  tube(m.silver,span(26,t=>windowPoint(1,lerp(brow(0),-1.011,t),0,.015)),.009)
@@ -167,6 +246,7 @@ export function pressureHull(parent,m){
   disc(m.white,s*.094,-.676,-2.431,.076,.023,parent,'z',21)
  }
  ellipsoid(m.teal,0,-.884,.201,.19,.076,.24)
+ return leaves
 }
 const power=profile([
  [-1.107,.11,.874,.94],[-.946,.377,.883,1.08],[-.672,.514,.894,1.223],

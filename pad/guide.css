@@ -1,0 +1,59 @@
+/* Controller hints follow the most recently used device. */
+.usingPad :is(#intro,#walkKeys,#takeoffHelp){display:none!important}
+.usingPad [data-pad-label]{font-size:0!important}
+.usingPad [data-pad-label]::before{content:attr(data-pad-label);font-size:11px;line-height:1}
+.usingPad :is(#mini,#aeroGarage) kbd{width:auto;padding-inline:5px}
+.usingPad [data-pad-focus]{outline:2px solid var(--accent)!important;outline-offset:3px;scroll-margin:10px}
+.usingPad [data-pad-focus].accent{outline-color:white!important}
+.usingPad #bigbox.padPin::after{
+ content:"";pointer-events:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:23px;height:23px;border:2px solid white;
+ border-radius:50%;background:radial-gradient(circle,#0c212a 1px,var(--accent) 2px 3px,#0c212a 4px,transparent 4px);
+ box-shadow:inset 0 0 0 1px #0e222ab0,0 0 0 1px #0e222ab0,0 2px 4px #07142060
+}
+#padTips:not([hidden]){display:flex;align-items:center;gap:14px;position:absolute;bottom:var(--pad);left:50%;transform:translateX(-50%);
+ padding:11px 15px;white-space:nowrap;pointer-events:none;font-size:13px;font-weight:540;border-radius:13px}
+#padTips kbd{margin-right:3px;text-align:center;line-height:22px}
+[data-face=A],[data-pad-label=A]{--face:#77e9aa}
+[data-face=B],[data-pad-label=B]{--face:#ff9288}
+[data-face=X]{--face:#80c8ff}
+[data-face=Y],[data-pad-label=Y]{--face:#ffe378}
+#padTips :is([data-face=A],[data-face=B],[data-face=X],[data-face=Y]),.usingPad :is(#actionKey,#jetToggle kbd,#launchKX kbd,#landKX kbd):not([data-pad-label="↓"]){
+ color:#0d1922;background:var(--face);border-radius:50%;border:0;font-weight:800;min-width:22px;text-align:center;height:22px;padding:0;line-height:22px}
+.usingPad #actionKey[data-pad-label="↓"]::before{font-size:15px}
+#padHelp{border-top:1px solid var(--line);padding:12px 0}
+#padHelp summary{cursor:pointer;font-size:14px;font-weight:620;padding:4px 0}
+#padHelp summary::marker{color:var(--accent)}
+#padStatus{float:right;color:var(--dim);font-size:11px;font-weight:560}
+#padStatus::before{content:"";display:inline-block;width:6px;height:6px;background:currentColor;border-radius:50%;margin:0 6px 1px 0}
+#padStatus.padLive{color:var(--accent)}
+#padBoard{padding:9px 0;scroll-margin:9px}
+#sheet #padSetup{color:#c3d1db;font-size:12px;line-height:1.55;margin:0 0 10px}
+#padTest{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:9px 15px;background:#ffffff0b;
+ border:1px solid #ffffff12;border-radius:12px;margin-bottom:12px;font-size:10px}
+.padLever{width:39px;height:39px;display:grid;place-items:center;position:relative;color:#bbceda;font-weight:600;
+ border-radius:50%;background:#0003;box-shadow:inset 0 0 0 1px #ffffff38}
+.padLever i{position:absolute;width:10px;height:10px;border-radius:50%;background:#68eec49c;border:1px solid var(--accent)}
+.padGas{flex:1;max-width:62px;text-align:center}
+.padGas i{display:block;height:5px;background:#ffffff24;border-radius:6px;margin-top:5px;overflow:hidden}
+.padGas s{display:block;height:100%;background:var(--accent);transform-origin:left;transform:scaleX(0)}
+#padFace{display:grid;grid-template-columns:repeat(3,18px);grid-template-rows:repeat(3,15px);place-items:center}
+#padFace b{display:grid;place-items:center;color:var(--face);border:1px solid currentColor;width:18px;height:18px;border-radius:50%}
+#padFace b.lit{background:var(--face);color:var(--ink)}
+#padFace [data-face=Y]{grid-area:1/2}
+#padFace [data-face=A]{grid-area:3/2}
+#padFace [data-face=X]{grid-area:2/1}
+#padFace [data-face=B]{grid-area:2/3}
+.padRows{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:12px;line-height:1.5;color:#cedbe3}
+.padRows strong{color:var(--accent);font-weight:620}
+@media(max-width:1300px){
+ #padTips:not([hidden]){gap:9px;padding:10px 12px;font-size:12px}
+ #padTips span:nth-child(n+6){display:none}
+}
+@media(max-width:1120px){
+ #padTips span:nth-child(n+5){display:none}
+ .usingPad #tip{white-space:normal;max-width:min(95%,360px);width:max-content;text-align:center;font-size:12px}
+}
+@media(max-width:925px){#padTips span:nth-child(n+4){display:none}}
+@media(max-width:810px),(max-height:490px){#padTips:not([hidden]){display:none}}
+@media(max-width:380px){#padTest{padding:7px;gap:5px}.padRows{font-size:11px;gap:7px}}
+

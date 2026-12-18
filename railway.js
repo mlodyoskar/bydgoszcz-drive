@@ -1,5 +1,6 @@
 import {clamp,lerp,near} from "./util.js"
 import {clearLot} from "./gardens.js"
+import {lettering} from "./villaText.js"
 // Both rails, the pantograph and all sections of an articulated tram use
 // this profile. Ordinary train tracks have a separate gauge.
 const contact=5.61
@@ -72,7 +73,10 @@ export function attachRails(d){
   const n=Math.max(1,Math.ceil(s.len/2.36)),step=s.len/n
   let prev
   s.line=[]
-  all.push(s)
+  // Mostowa, south of the old bridge. The short isolated pair in the
+  // cobbles is a memorial, not a live tram line. Keep it off the wire grid.
+  if(s.len<6&&Math.abs((s.x+s.X)/2-77.1)<.5&&Math.abs((s.z+s.Z)/2-223.35)<.5)s.memorial=true
+  else all.push(s)
   for(let j=0;j<=n;j++){
     const u=j*step,x=s.x+s.ux*u,z=s.z+s.uz*u,key=Math.round(x*100)*4000000+Math.round(z*100)
     let pt=knots.get(key)
@@ -146,8 +150,38 @@ function mast(g,p){
  }
  g.pole(x,z,H-.025,H+.247,.031,.047,0x1d2121,4)
 }
+function mostowa(g,s,detail,d){
+ const {x,z,ux,uz,len}=s
+ // Use the exposed cobbles on Mostowa instead of the recessed terrain
+ // mesh, following the slope separately under each flange.
+ const P=(u,v,h)=>{
+   let X=x+ux*(len*.5-v)+uz*u,Z=z+uz*(len*.5-v)-ux*u
+   return [X,d.ground(X,Z)+h,Z]
+ }
+ const panel=(a,b,w,l,h,m)=>g.quad(P(a-w/2,b-l/2,h),P(a+w/2,b-l/2,h),P(a+w/2,b+l/2,h),P(a-w/2,b+l/2,h),19,m)
+ const n=detail?8:1
+ for(const side of [-1,1])for(let i=0;i<n;i++){
+   const v=len*((i+.5)/n-.5),u=side*.5
+   if(!detail){panel(u,v,.09,len,.012,0x6a6561);continue}
+   panel(u,v,.137,len/n,.004,0x53463c)
+   panel(u+.015*side,v,.063,len/n,.009,0x948779)
+   panel(u-.033*side,v,.031,len/n,.008,0x322c25)
+   panel(u+.038*side,v,.009,len/n,.011,0xb7afa4)
+ }
+ if(!detail)return
+ // A small cast plaque aligned to the track, legible from the market.
+ const brass=0xd4b478
+ panel(0,0,.758,.437,.005,0x453832)
+ panel(0,0,.727,.406,.008,0xb09159)
+ panel(0,0,.706,.383,.011,0x514735)
+ for(let sign of [-1,1])for(let end of [-1,1])panel(sign*.321,end*.158,.018,.018,.015,brass)
+ panel(0,0,.45,.008,.015,brass)
+ lettering(g,{P},"DAWNY TOR",0,.043,.016,.072,brass,0)
+ lettering(g,{P},"MOSTOWA",0,-.116,.016,.061,brass,0)
+}
 export function tramway(g,s,detail,d){
  g.base=0;g.drape=null
+ if(s.memorial)return mostowa(g,s,detail,d)
  const L=s.len,{ux,uz,x,z}=s
  let P=(u,y,v)=>[x+ux*u-uz*v,y,z+uz*u+ux*v]
  const points=s.line

@@ -17,18 +17,21 @@ const fences=[
  [-25.822,-7.698,-.7,-7.107],[-.7,-7.107,24.402,-6.69]
 ]
 const garden=g=>g.compose(17.588,2.214,-.951)
+function boundary(g,d,F,detail){
+ for(let a of fences)schoolFence(g,d,F,...a,detail,green,1.359)
+ schoolFence(g,d,F,24.386,-6.671,23.707,12.632,detail,green,1.38)
+}
 export function attachBielicka(d){
  const F=school(null),b=d.buildings[4557]
  b.origin=base;b[1]=H*10
  overhead(d,F,-1.291,V,1.557,7.939,base,2.635,3.027)
  overhead(d,F,-1.386,-6.73,1.869,-4.51,base,2.351,8.243)
  open(d,F,43,(u,v)=>u>-26.25&&u<24.528&&(Math.abs(v-12.883)<.372||Math.abs(v+7.128)<.818))
- for(let a of fences)line(d,F,...a,.062)
+ boundary(null,d,F,false)
  line(d,F,-1.063,6.617,1.154,6.617,.537,'stopień')
  line(d,F,-1.249,-5.627,1.783,-5.627,.72,'schody')
- line(d,F,-1.773,7.055,-1.773,7.055,.221,'donica')
- line(d,F,3.238,7.791,3.238,7.791,.235,'donica')
- line(d,F,24.386,-6.671,23.707,12.632,.066)
+ planter(null,d,F,null,-1.773,7.055,.723)
+ planter(null,d,F,null,3.238,7.791,.733)
  slide(null,d,garden(F),0,0)
  net(null,d,F,20.155,-4.083)
  surfacePatch(d,F,[-19.972,13.553,-19.739,1.544,-11.241,.727,-11.135,12.921,-14.359,13.276,-14.438,15.791,-19.894,15.803],'#00ff00')
@@ -159,8 +162,7 @@ export function bielicka(g,d,b,detail,f){
  face(g,d,F,detail)
  wings(g,F,detail)
  crown(g,F,detail)
- for(let a of fences)schoolFence(g,d,F,...a,detail,green,1.359)
- schoolFence(g,d,F,24.386,-6.671,23.707,12.632,detail,green,1.38)
+ boundary(g,d,F,detail)
  let A=F.compose(.137,12.87)
  for(let s of [-1,1])A.box(.917*s,-.211,.04,.173,1.963,.163,green)
  A.panel(-2.797,.723,.062,2.284,.639,0xffffff,d.gorzLabels.daisy)

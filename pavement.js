@@ -1,3 +1,5 @@
+import {vergeScan,vergeFunctions,vergeFinish,vergeWater,dirtTracks} from "./verges.js"
+import {roadScans,streetTexture,roadFinish,pavingRelief,wetRoad,wheelPaths,pavingCode} from "./roadScans.js"
 import {kerbMaterials} from "./kossakaStreet.js"
 import {parkSurfacing} from "./gorzPaving.js"
 import {paintLanes} from "./taxiways.js"
@@ -38,11 +40,11 @@ export function materials(d){
  const samples=new T.Texture(art.nawierzchnie)
  samples.colorSpace=T.SRGBColorSpace;samples.needsUpdate=true;samples.anisotropy=6
  const modify=(shader)=>{
- Object.assign(shader.uniforms,climate)
+ Object.assign(shader.uniforms,climate,roadScans(),vergeScan())
  shader.uniforms.paving={value:samples};
  shader.uniforms.districtLand={value:local}
  shader.vertexShader='varying vec3 worldPos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nworldPos=position;')
- shader.fragmentShader=commonWeather+`
+ shader.fragmentShader=commonWeather+streetTexture+vergeFunctions+`
  varying vec3 worldPos;
  uniform sampler2D paving;
  uniform sampler2D districtLand;
@@ -58,8 +60,11 @@ export function materials(d){
    return mix(mix(hash2(i),hash2(i+vec2(1,0)),f.x),mix(hash2(i+vec2(0,1)),hash2(i+vec2(1)),f.x),f.y);
  }
  `+shader.fragmentShader.replace('#include <map_fragment>',`
- vec3 mask=texture2D(map,vMapUv).rgb;
+ vec3 tint=vColor; vec4 surfaceMask=texture2D(map,vMapUv);vec3 mask=surfaceMask.rgb;
  if(mask.r>.49 && mask.b>.49 && mask.g<.35)discard;
+ float blockCode=mask.b;
+ bool bricks=mask.g>.48&&mask.r<.35&&blockCode>.137&&blockCode<.827;
+ if(bricks)mask.b=.0;
  vec2 p=worldPos.xz;
  float white=min(mask.r,min(mask.g,mask.b));
  vec3 rgb=mask-vec3(white);
@@ -82,6 +87,8 @@ export function materials(d){
  vec3 castStone=mix(pavingSlabs,concrete*.72,.25)*vec3(.80,.86,.92);
  vec3 granite=setts*vec3(.77,.74,.72);
  vec3 stripe=vec3(.64,.65,.63)*(.74+fleck*.31)*(1.-.56*smoothstep(.73,.91,patchNoise*.33+tiny*.33+fleck*.34));
+ ${roadFinish}
+ ${vergeFinish}
  vec3 turf=mix(grass,vec3(dot(grass,vec3(.26,.64,.1))),.24);
  turf*=vec3(1.04,.91,.87)*(.68+patchNoise*.47+tint.x*.12);
  vec3 base=mix(mix(concrete*.62,gravelAlbedo*vec3(.98,.91,.77),tint.g),
@@ -107,23 +114,16 @@ export function materials(d){
  float relief=dot(diffuseColor.rgb,vec3(.29,.55,.16));
  `).replace('#include <color_fragment>','').replace('#include <normal_fragment_maps>',`
  #include <normal_fragment_maps>
- vec3 ex=dFdx(-vViewPosition),ey=dFdy(-vViewPosition);
- vec3 sx=cross(ey,normal),sy=cross(normal,ex);
- float det=dot(ex,sx);
- vec3 slope=sign(det)*(dFdx(relief)*sx+dFdy(relief)*sy);
- float strength=.036*(1.-smoothstep(18.,56.,length(vViewPosition)));
- normal=normalize(normal-slope*strength/max(1e-8,abs(det)));
+ ${pavingRelief}
  `).replace('#include <roughnessmap_fragment>',`
  #include <roughnessmap_fragment>
- float roadWater=wetness*(1.-soil*.977-gravel*.75-rgb.g*.414)*(.372+.581*smoothstep(.375,.718,patchNoise*.61+splotch*.33+tiny*.119));
- diffuseColor.rgb*=1.-.49*roadWater;
- roughnessFactor=clamp(.77-.17*rgb.r+.084*soil-.16*rgb.b+.14*(splotch-.5)-.43*roadWater,.172,1.);
+ ${wetRoad}
+ ${vergeWater}
  `).replace('#include <opaque_fragment>',`
  outgoingLight+=diffuseColor.rgb*localLamps(worldPos);
  #include <opaque_fragment>
  gl_FragColor.a=1.-roadWater;
  `)
- shader.fragmentShader=shader.fragmentShader.replace('vec3 mask=texture2D(map,vMapUv).rgb;', 'vec3 tint=vColor; vec3 mask=texture2D(map,vMapUv).rgb;')
  }
  function make(tex){
   let mat=new T.MeshStandardMaterial({map:tex,vertexColors:true,metalness:0,roughness:.8})
@@ -136,7 +136,8 @@ export function mask(d,c,detail,far=false){
  let el=document.createElement("canvas")
  const size=far?160:detail?1536:384,scale=size/S,extent=size+padding*2
  el.width=el.height=extent
- let ctx=el.getContext("2d",{alpha:false,willReadFrequently:true})
+ let ctx=el.getContext("2d",{alpha:!!detail,willReadFrequently:true})
+ if(detail){ctx.fillStyle="#000";ctx.fillRect(0,0,extent,extent)}
  let x=c.i*S,z=c.j*S
  ctx.setTransform(scale,0,0,scale,padding-x*scale,padding-z*scale)
  for(let a of c.land)if(a[0]===6)polygon(ctx,a,a.paving||walk)
@@ -167,7 +168,7 @@ export function mask(d,c,detail,far=false){
  // should never interrupt the driving surface.
  for(let level=2;level>=0;level--)for(let s of segments){
   if(s.cl>=8||s.flags&2||(s.cl>=5?2:s.cl===4?1:0)!==level)continue
-  let color=s.flags&8?dirt:s.flags&256?walk:s.flags&4?street:road
+  let color=s.flags&8?dirt:s.flags&256?pavingCode(s):s.flags&4?street:road
   line(s.x,s.z,s.X,s.Z,s.w,color)
  }
  if(!far){
@@ -231,6 +232,7 @@ export function mask(d,c,detail,far=false){
     }
     line(s.x,s.z,s.X,s.Z,s.w,s.flags&4?street:road)
  }
+ if(detail&&!far){wheelPaths(ctx,segments);dirtTracks(ctx,segments)}
  let tex=new T.CanvasTexture(el)
  tex.colorSpace=T.NoColorSpace;tex.anisotropy=detail?6:2
  tex.flipY=false

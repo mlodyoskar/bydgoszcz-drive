@@ -1,3 +1,4 @@
+import {oldTownFloor} from "./embankment.js"
 import {attachKossakaUnits} from "./kossakaUnits.js"
 import {attachArena} from "./arena.js"
 import {attachGorzShops} from "./gorzShops.js"
@@ -31,6 +32,7 @@ import transit from "./services.json" with {type:"json"}
 import caps from './caps.json' with {type:'json'}
 import alignment from "./alignment.json" with {type:"json"}
 import {attachMarket} from "./market.js"
+import {attachRiversideCafe} from "./riversideCafe.js"
 import {attachNiemcz} from "./niemcz.js"
 import hydro from "./hydro.json" with {type:"json"}
 import overpass from "./overpass.json" with {type:"json"}
@@ -148,6 +150,11 @@ export const pois = [
 export const S = 160;
 export function createData(d,files={}) {
   d.areas=d.areas.filter(a=>a[0]>1).concat(hydro.map(a=>[1,a[1].slice(),...a.slice(2)]))
+  // Mill Island. Keep the two clipped vertices on the unsplit opposite edge.
+  for(const a of d.areas)if(a[0]===1){
+    const p=a[1]
+    for(let i=0;i<p.length;i+=2)if(p[i]===0&&p[i+1]===1567)p[i+1]=1561+119*15/291
+  }
   for(let [i,r] of Object.entries(overpass.update))d.roads[+i]=[...r.slice(0,6),[...r[6]]]
   for(let r of overpass.extra)d.roads.push([...r.slice(0,6),[...r[6]]])
   for(let [i,coords] of Object.entries(alignment.shift))d.roads[+i][6]=[...coords]
@@ -282,6 +289,7 @@ export function createData(d,files={}) {
         w: metres,
         flags,
         len,
+        segmentId: segments.length,
         index: i / 2 - 1,
         offset: length,
         ux: (X - x) / len,
@@ -369,8 +377,7 @@ export function createData(d,files={}) {
       }
     return best;
   }
-  function blocking(x,z){
-    let c=at(x,z)
+  function blocking(x,z,c=at(x,z)){
     for (let b of c.houses) {
 
       let [l, t, r, q] = b.bounds;
@@ -381,8 +388,9 @@ export function createData(d,files={}) {
 
     return false
   }
-  function submerged(x,z){
-    for(let a of at(x,z).water){
+  function submerged(x,z,c=at(x,z)){
+    if(x>75&&x<115&&z>193&&z<216&&oldTownFloor(x,z)!=null)return false
+    for(let a of c.water){
       const [l,t,r,q]=a.bounds
       if(l>x||t>z||r<x||q<z)continue
       let inside=false,k=0
@@ -394,8 +402,7 @@ export function createData(d,files={}) {
     }
     return false
   }
-  function hazard(x, z, solid = false) {
-    let c = at(x, z);
+  function hazard(x, z, solid = false, c = at(x,z)) {
     if (solid) {
       for (let ob of c.cars) {
         let dx = x - ob.x,
@@ -406,13 +413,17 @@ export function createData(d,files={}) {
         )
           return "auto";
       }
-      for (let i = 0; i < c.trees.length; i += 3)
-        if (!c.felled?.has(i) && (x - c.trees[i]) ** 2 + (z - c.trees[i + 1]) ** 2 < 0.117)
+      const trees=c.trees, indices=c.treeOffsets, felled=(c.source??c).felled
+      const end=indices?indices.length:trees.length, stride=indices?1:3
+      for (let k=0;k<end;k+=stride) {
+        const i=indices?indices[k]:k
+        if (!felled?.has(i) && (x-trees[i])**2 + (z-trees[i+1])**2 < 0.117)
           return "drzewo";
+      }
     }
 
-    if(blocking(x,z))return "dom"
-    if(submerged(x,z)&&!d.onCrossing?.(x,z))return "woda"
+    if(blocking(x,z,c))return "dom"
+    if(submerged(x,z,c)&&!d.onCrossing?.(x,z))return "woda"
     return false
   }
   function place(x, z) {
@@ -518,7 +529,7 @@ export function createData(d,files={}) {
   attachOpera(d);attachLloyd(d);attachBasilica(d);setupArrivals(d)
   gardens(d,files.furniture);attachNiemcz(d);attachVillas(d);attachPark(d);attachPostOffice(d);attachGdanska(d);
  attachStation(d);
-  kerbs(d,files.curbs);attachMarket(d);
+  kerbs(d,files.curbs);attachMarket(d);attachRiversideCafe(d);
   attachKossakaUnits(d);
   shopAttach(d);
   d.at(-1662.02,1619.036).plaza=true

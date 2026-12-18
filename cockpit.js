@@ -24,12 +24,17 @@ function cabinParts(parent,m,dash,spec){
  const thread=m.mat([0xc02222,0x84b287,0xec9924][spec.id||0],.067,.75,{emissive:[0x360908,0x162917,0x351b02][spec.id||0]})
  const highlight=m.mat(0xb9c0c3,.58,.324,{emissive:0x22272b})
  // Lower bulkhead, side cards, seat shells, rear parcel shelf and pillars.
- box(suede,0,.316,.376,1.688,.347,3.073,.117)
- box(black,0,.632,1.147,1.641,.514,.901,.147)
+ // The old side cards and full-width seat plinth would block an open
+ // doorway. Keep the centre carpet low and support each seat on runners.
+ box(suede,0,.232,.376,1.347,.103,3.073,.049)
+ box(suede,0,.435,-.889,1.451,.382,.183,.034)
+ box(black,0,.632,1.147,1.354,.514,.901,.127)
  box(suede,0,.913,1.22,1.49,.051,.886,.025)
  box(leather,0,.527,.034,.297,.273,1.285,.087)
  for(let s of [-1,1]){
    const x=s*.375
+   for(const i of [-1,1])box(trim,x+i*.181,.33,.13,.057,.113,.624,.018)
+   box(suede,x,.362,.12,.43,.086,.519,.029)
    box(leather,x,.45,.127,.517,.142,.562,.06)
    const seat=group(parent,x,.48,.253)
    seat.rotation.x=.161
@@ -41,11 +46,19 @@ function cabinParts(parent,m,dash,spec){
      disc(highlight,i*.066,.55,0,.009,.124,seat,'y',8)
    }
    box(leather,0,.673,-.019,.271,.221,.209,.081,seat,2)
-   box(suede,s*(spec.id===2?.796:.829),.629,0,.111,.402,1.953,.044)
-   box(leather,s*.811,.806,-.074,.095,.086,1.733,.028)
-   box(carbon,s*.774,.719,-.211,.045,.099,.887,.021)
-   box(silver,s*.751,.734,-.388,.015,.033,.172,.006)
-   tube(thread,[[s*.772,.782,-.83],[s*.762,.779,-.482],[s*.76,.78,.26]],.0026)
+   // Carpet below the column and the three foot plates remain in the car.
+   if(s<0){
+    box(suede,x,.294,-.466,.511,.014,.543)
+    for(const [px,width,high] of [[-.61,.063,.118],[-.439,.088,.059],[-.295,.055,.116]]){
+     const y=.328+high/2
+     box(trim,px,y,-.68,width+.013,high+.016,.041,.009).rotation.x=.199
+     box(alloy,px,y,-.654,width,high,.008).rotation.x=.199
+     for(let j=0;j<4;j++){
+      const offset=high*(j-1.5)/4
+      box(seal,px,y+offset,-.649+offset*.195,width*.796,.005,.006)
+     }
+    }
+   }
    // A pillars and window reveal. Trim projects just into the cabin.
    if(spec.id===1){
      tube(suede,[[s*.794,.831,-.984],[s*.781,1.053,-.697],[s*.769,1.334,-.215],[s*.742,1.36,-.168]],.044,parent,10)
@@ -54,7 +67,10 @@ function cabinParts(parent,m,dash,spec){
      tube(suede,[[s*.795,.831,-.984],[s*.736,1.011,-.718],[s*.665,1.236,-.322],[s*.602,1.266,-.224]],.041,parent,10)
      tube(leather,[[s*.802,.826,-.978],[s*.747,1.011,-.71],[s*.67,1.233,-.306]],.032)
    }
-   box(suede,s*.72,.939,.308,.085,.425,.106,.032)
+   const upright=spec.id===1?.282:spec.id===2?.394:.523
+   const post=box(suede,s*(spec.id===1?.767:.686),1.043,upright,.066,.421,.079,.023)
+   if(spec.id===2){post.position.z+=.084;post.rotation.x=.446}
+   post.rotation.z=s*.121
  }
  // Dashboard upper plane and a hand-stitched curved visor.
  const pad=(u,v)=>{
@@ -205,7 +221,7 @@ function pilot(parent,m,materials,steering){
    arms.push({s,sleeve,hand})
  }
  let wrist=vec(),joint=vec(),dir=vec(),up=vec(0,1,0)
- return {torso,pose(turn){
+ return {torso,occupied(on){torso.visible=on;for(const arm of arms)arm.hand.visible=arm.sleeve.visible=on},pose(turn){
    const angle=-turn*3.1
    steering.wheel.rotation.z=angle
    steering.wheel.updateMatrix();steering.pivot.updateMatrix()
@@ -245,7 +261,7 @@ export function cockpit(root,body,glazing,m,spec={}){
  function view(cam,p,orbit,pitch,shock){
     body.updateWorldMatrix(true,false)
     const mat=body.matrixWorld
-    cam.position.set(center,1.116+p.bump*.53+shock*.033,.218).applyMatrix4(mat)
+    cam.position.set(center,1.116+p.bump*.217+shock*.033,.218).applyMatrix4(mat)
     let yaw=clamp(orbit,-1.23,1.23)
     direction.set(-.182-pitch*.117,-yaw,clamp(-p.lat*.00061,-.019,.019),'YXZ')
     turn.setFromEuler(direction)

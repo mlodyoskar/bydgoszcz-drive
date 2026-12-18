@@ -57,13 +57,32 @@ export function itineraries(d){
      const dx=A.x-B.x,dz=A.z-B.z,h=Math.hypot(dx,dz)||.001
      return {x,z,y,ux:dx/h,uz:dz/h,slope:(A.y-B.y)/h,s:A.s}
    }
-   function closest(x,z){
-     let best=Infinity,amt=0
-     for(let seg of legs){
-       const p=near(x,z,seg.x,seg.z,seg.X,seg.Z)
-       if(p.d<best){best=p.d;amt=seg.a+p.t*seg.s.len}
+   // Keep blocks in timetable order so ties on a loop still resolve
+   // identically. The distance to the box bounds every leg inside it.
+   const blocks=[]
+   for(let start=0;start<legs.length;start+=16){
+     const end=Math.min(start+16,legs.length)
+     let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity
+     for(let i=start;i<end;i++){
+       const s=legs[i]
+       left=Math.min(left,s.x,s.X);right=Math.max(right,s.x,s.X)
+       top=Math.min(top,s.z,s.Z);bottom=Math.max(bottom,s.z,s.Z)
      }
-     return {t:amt,d:Math.sqrt(best)}
+     blocks.push({left,right,top,bottom,start,end})
+   }
+   function closest(x,z,radius=Infinity){
+     let best=Infinity,amt=0
+     const limit=radius*radius
+     for(const b of blocks){
+       const dx=Math.max(0,b.left-x,x-b.right),dz=Math.max(0,b.top-z,z-b.bottom)
+       if(dx*dx+dz*dz>Math.min(best,limit)+1e-6)continue
+       for(let i=b.start;i<b.end;i++){
+         const seg=legs[i],p=near(x,z,seg.x,seg.z,seg.X,seg.Z)
+         if(p.d<best){best=p.d;amt=seg.a+p.t*seg.s.len}
+       }
+     }
+     const distance=Math.sqrt(best)
+     return distance<=radius?{t:amt,d:distance}:null
    }
    function stopAfter(t){
       let j=0

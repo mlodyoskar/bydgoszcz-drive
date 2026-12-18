@@ -1,3 +1,4 @@
+import {cafePart} from './cafeFurniture.js'
 import {markPart} from "./fittings.js"
 import {milk,wood,steel,metal,oak,ash,side,grade,facade,palings,bench,placard} from './parkSite.js'
 import {aquarium} from './parkAquarium.js'
@@ -49,8 +50,26 @@ function entranceRoof(g,F,detail){
  cap(F,-.642,-4.508,11.014)
  cap(F,5.615,7.733,11.44)
 }
+const aquariumSide=F=>side(F,14.1,2.1,1,-11.3)
+const hireBoard=F=>F.compose(-5.306,-13.636,Math.PI)
+const wagon=(F,i)=>F.compose(-3.931,-12.762,Math.PI).compose((i-2)*.807,0,(i%3-1)*.056)
+const cycle=(F,j)=>F.compose(7.409+j*.781,-22.295,Math.PI/2)
+const shelter=F=>F.compose(.626,-30.472)
+export function attachZooFurniture(d,F){
+ const W=aquariumSide(F)
+ cafePart(d,W.compose(2.675,2.61),"planter",.454,2.303,.568,"donica",1.3)
+ cafePart(d,W.compose(7.655,3.91,.068),"sign",.114,2.19,0,"drogowskaz")
+ cafePart(d,hireBoard(F),"sign",.193,2.491,.63,"tablica",1.3)
+ for(let i=0;i<5;i++)cafePart(d,wagon(F,i).compose(0,0,Math.PI/2),"rack",.284,.991,.206,"wózek",.264)
+ for(const x of [-2.313,2.313])cafePart(d,shelter(F).compose(x,-2.196),"bench",.274,.93,.966,"ławka")
+ for(let j=0;j<7;j++){
+   const L=cycle(F,j)
+   cafePart(d,L.compose(.233,.144),"rack",.085,.754,0,"stojak",.731)
+   if(j!==2&&j!==4)cafePart(d,L,"rack",.169,1.041,.686,"rower",.24)
+ }
+}
 function entrance(g,d,F,detail,f){
- const W=side(F,14.1,2.1,1,-11.3)
+ const W=aquariumSide(F)
  aquarium(g,W,detail)
  const N=[[1,-11.3],[-8.4,-11.3],[-8.4,7.8],[.4,7.8],[2.8,9.6],[4.2,18.3],[19.3,19.7],[20.8,19.7],[20.5,12.7],[18.9,12.7],[18.3,1.9],[14.1,2.1]]
  for(let j=1;j<N.length;j++){
@@ -61,6 +80,7 @@ function entrance(g,d,F,detail,f){
   wall(g,F,A,B,eave,timber?0xefe9e2:ivory,timber?-33:-37,lights,detail)
  }
  entranceRoof(g,F,detail)
+ palings(g,d,F,18.05,2.1,21.3,2,2.071,ash,detail)
  if(!detail)return
  // The aquatic paint wraps around the north return with a small
  // casement punched through the side of the lobby.
@@ -70,7 +90,7 @@ function entrance(g,d,F,detail,f){
  R.panel(2.891,1.024,.021,1.604,1.983,0x129bc2)
  R.poly([[0,3.007,.021],[3.693,3.007,.021],[3.693,4.196,.021],[2.907,4.825,.021],[2.652,5.194,.021],[1.575,5.419,.021],[.231,5.982,.021],[0,5.996,.021]],0x25a8d1)
  // Timber planter, interpretation board, left-pointing yellow wayfinder.
- let P=W.compose(2.675,2.61)
+ const start=g.count,P=W.compose(2.675,2.61)
  P.box(0,-.076,0,1.947,.649,.82,0xd1c4bb,-34)
  P.box(0,.557,0,2.053,.091,.91,wood)
  P.box(0,.631,0,1.388,1.572,.282,0xffd9be,-33)
@@ -78,13 +98,14 @@ function entrance(g,d,F,detail,f){
  P.box(0,2.187,0,1.614,.109,.519,ash)
  P.panel(0,1.89,.178,1.156,.208,0x453123)
  lettering(g,P,'ZOO',0,1.938,.191,.116,0xf6e2b9,0)
+ markPart(g,start,P,0,0,'planter')
  const startPart=g.count
  let Q=W.compose(7.655,3.91,.068)
  Q.pole(0,-.277,0,2.405,.051,.056,ash,7)
  Q.relief([[-1.137,1.574],[-.714,2.029],[.954,2.029],[.954,1.119],[-.714,1.119]],-.052,.061,0xffce34,19,0xa4711e)
  lettering(g,Q,'KASA',.067,1.629,.072,.264,0x201c15,.013,ash,19,1.123)
  lettering(g,Q,'ZOO',.076,1.238,.073,.278,0x201c15,.012,ash,19,.926)
- markPart(g,startPart,F,5.08,-12.85,"sign")
+ markPart(g,startPart,Q,0,0,"sign")
  for(let [x,z,w,h] of [[3.276,3.145,1.26,.816],[5.006,2.011,2.637,1.373],[6.176,2.814,2.739,1.108],[8.892,2.186,2.365,1.24],[9.48,2.583,3.75,1.842]]){
   let [u,,v]=W.P(x,0,z)
   if(f)bush(f,u,d.drawY(u,v)-.028,v,w,h,4,0xb7bf9c)
@@ -92,12 +113,10 @@ function entrance(g,d,F,detail,f){
  pavers(g,d,W,0,-.086,0,6.392,18.83,.08,-34,0xf2e5d7,1.433)
  pavers(g,d,W,-.599,5.659,-.599,13.668,11.344,.059,-34,0xe9e0d4,1.433)
  pavers(g,d,F,1.254,-11.336,1.254,-17.328,17.607,.105,-34,0xf3e7d6,1.433)
- palings(g,d,F,18.05,2.1,21.3,2,2.071,ash,detail)
 }
 function carts(g,d,F){
- const W=F.compose(-3.931,-12.762,Math.PI)
  for(let i=0;i<5;i++){
-  const L=W.compose((i-2)*.807,0,(i%3-1)*.056),Y=grade(g,d,L,0,0)+.074
+  const first=g.count,L=wagon(F,i),Y=grade(g,d,L,0,0)+.074
   const {box,tube}=L
   let red=0xbe3025
   box(0,Y+.244,0,.488,.118,.938,red)
@@ -120,6 +139,7 @@ function carts(g,d,F){
   }
   tube([0,Y+.212,.437],[0,Y+.976,.726],.023,metal)
   box(0,Y+.948,.726,.235,.051,.041,metal)
+  markPart(g,first,L,0,0,'rack',null,g.base+Y)
  }
 }
 function gate(g,d,F,detail){
@@ -171,7 +191,7 @@ function wagonHire(g,d,F,detail){
   A.poly([[-2.046,2.783,0],[0,3.529,0],[2.046,2.783,0]],0xe9d9c8,-33)
  }
  if(!detail)return
- let T=F.compose(-5.306,-13.636,Math.PI)
+ const first=g.count,T=hireBoard(F)
  T.box(0,-.127,0,1.588,2.569,.402,0xffdebc,-33)
  T.box(0,2.385,0,1.821,.113,.691,ash)
  T.panel(0,1.914,.221,1.546,.381,0xb7432c)
@@ -179,22 +199,28 @@ function wagonHire(g,d,F,detail){
  lettering(g,T,'WYPOŻYCZALNIA',0,2.021,.239,.138,milk,0,wood,19,1.342)
  lettering(g,T,'WÓZKÓW',0,1.083,.236,.153,milk,0,wood,19,1.069)
  T.panel(0,1.356,.22,1.546,.558,milk)
+ markPart(g,first,T,0,0,'sign')
  carts(g,d,F)
 }
 function bikes(g,d,F,detail){
- let B=F.compose(.626,-30.472)
+ const B=shelter(F)
  B.box(0,2.611,0,9.899,.193,6.332,ash)
  B.box(0,2.802,0,9.983,.126,6.401,0x958779,-32)
  for(let x of [-4.772,4.772,0])for(let z of [-2.939,2.939])B.box(x,-.151,z,.174,2.841,.178,wood)
- if(!detail)return
  palings(g,d,B,-4.799,-3.069,4.799,-3.069,2.558,wood,detail)
- bench(B,-2.313,.113,-2.196)
- bench(B,2.313,.113,-2.196)
+ if(!detail)return
+ for(const x of [-2.313,2.313]){
+   const first=g.count,y=grade(g,d,B,x,-2.196)+.021
+   bench(B,x,y,-2.196)
+   markPart(g,first,B,x,-2.196,"bench",null,g.base+y)
+ }
  for(let j=0;j<7;j++){
-  const L=F.compose(7.409+j*.781,-22.295,Math.PI/2),Y=grade(g,d,L,0,0)+.039
+  const L=cycle(F,j),Y=grade(g,d,L,0,0)+.039,post=g.count
   let {box,tube}=L,ink=0x40a3a3,black=0x353533
   box(.233,Y-.181,.144,.146,.923,.121,steel)
+  markPart(g,post,L,.233,.144,'rack',null,g.base+Y)
   if(j===2||j===4)continue
+  const first=g.count
   for(let x of [-.556,.556]){
    for(let k=0;k<12;k++){
     let a=k*Math.PI/6,b=a+Math.PI/6
@@ -207,6 +233,7 @@ function bikes(g,d,F,detail){
   for(let [a,b] of [[A,C],[A,D],[C,D],[C,E],[B,E],[D,E]])tube(a,b,.026,ink,4)
   box(-.212,Y+.928,0,.236,.057,.142,black)
   box(.411,Y+.909,0,.058,.103,.38,black)
+  markPart(g,first,L,0,0,'rack',null,g.base+Y)
  }
 }
 function pavilion(g,d,F,detail){

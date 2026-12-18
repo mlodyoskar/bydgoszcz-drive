@@ -70,7 +70,7 @@ function sidepane(s,z,v){
  return p
 }
 const raised=(p,x=0,y=0,z=0)=>[p[0]+x,p[1]+y,p[2]+z]
-export function skin(body,glazing,m){
+export function skin(body,glazing,m,doors){
  const {black,paint,trim,seal,rubber,silver,alloy,glass,sideGlass,carbon}=m
  const {tube,shell,mesh,ellipsoid,box}=tools(body)
  let low=z=>{
@@ -80,20 +80,15 @@ export function skin(body,glazing,m){
  function upper(x,z){
    return outer(x<0?-1:1,z,.705*Math.abs(x))
  }
- const N=89
  for(let s of [-1,1]){
    const rowZ=z=>lerp(nose,tail,z)
-   shell(paint,17,N,(u,t)=>{
-     let z=rowZ(t),p=outer(s,z,.705+.295*(u<.53?u*1.3742:.7283+(u-.53)*.57809))
-     return p
-   },body,s===1)
    let zs=[nose,tail,...span(52,rowZ)]
    for(let z of [-1.405,1.405])zs.push(z-.3971,z+.3971,...span(24,u=>z+.396999*Math.cos(u*Math.PI)))
    zs=[...new Set(zs)].sort((a,b)=>a-b)
-   shell(paint,13,zs.length-1,(u,t)=>{
-     const z=zs[Math.round(t*(zs.length-1))]
-     return belt(s,z,lerp(station(z)[4],low(z),u**1.617))
-   },body,s===1)
+   const leaf=doors.cut(s,{stations:zs,low,waist:z=>station(z)[4],
+     flank:(z,y)=>belt(s,z,y),shoulder:(z,u)=>outer(s,z,.705+.295*(u<.53?u*1.3742:.7283+(u-.53)*.57809)),
+     front:nose,back:tail})
+   const door=tools(leaf.body)
    // Sill, carbon lip and the two accurate wheel apertures.
    shell(carbon,5,20,(u,t)=>{
       let z=lerp(-1.041,1.041,t),a=belt(s,z,.213)
@@ -128,12 +123,12 @@ export function skin(body,glazing,m){
     tube(seal,span(26,t=>raised(outer(s,lerp(L+.047,R-.004,t),front?.613+.075*t:.596),0,.003)),.0043,body,5,27)
    }
    // The glass is recessed into rubber and anodised metal surrounds.
-   let tabs=[deckFront,-.925,.287,.36,.778,1.218,deckBack]
+   let tabs=[deckFront,leaf.rail[0],leaf.rail[1],.541,.778,1.218,deckBack]
    for(let i=1;i<tabs.length;i++){
      let A=tabs[i-1],B=tabs[i]
      let k=i===1||i>=5?paint:i===3?seal:sideGlass
      if(i===5)k=sideGlass
-     shell(k,6,12,(u,v)=>sidepane(s,lerp(A,B,v),u),k===sideGlass?glazing:body,s===-1)
+     shell(k,6,12,(u,v)=>sidepane(s,lerp(A,B,v),u),i===2?leaf.glazing:k===sideGlass?glazing:body,s===-1)
    }
    const A=-.939,B=1.198
    // The rear quarterlight ends in a swept C pillar.
@@ -141,37 +136,30 @@ export function skin(body,glazing,m){
      let z=lerp(.759,1.231,v),w=ease(.754,1.229,z)
      return raised(sidepane(s,z,lerp(0,w,u)),s*.006)
    },body,s===-1)
-   for(let [z,t,w] of [[-.926,paint,.032],[.32,seal,.029]]){
+   for(let [z,t,w] of [[leaf.rail[0]-.028,paint,.032],[leaf.rail[1]+.029,seal,.029]]){
      tube(t,span(8,a=>raised(sidepane(s,z,a),s*.004)),w,body,7,9)
    }
    tube(paint,span(17,u=>raised(sidepane(s,lerp(.775,1.214,u),ease(0,1,u)),s*.014)),.018,body,8,18)
-   tube(seal,span(36,v=>raised(sill(s,lerp(A,B,v)),s*.003,.012)),.013,body,6,35)
-   tube(alloy,span(36,v=>raised(sill(s,lerp(A,B,v)),s*.01,.018)),.0052,body,6,35)
+   for(const [a,b,parent] of [[A,leaf.rail[0],body],[...leaf.rail,leaf.body],[leaf.rail[1],B,body]]){
+    const steps=Math.max(2,Math.round((b-a)*18))
+    tube(seal,span(steps,v=>raised(sill(s,lerp(a,b,v)),s*.003,.012)),.013,parent,6,steps)
+    tube(alloy,span(steps,v=>raised(sill(s,lerp(a,b,v)),s*.01,.018)),.0052,parent,6,steps)
+   }
    tube(paint,span(56,v=>crown(s,lerp(deckFront,deckBack,v),1)),.021,body,8,57)
    tube(seal,span(42,v=>raised(crown(s,lerp(-.89,.81,v),1),s*.012,-.015)),.009,body,6,38)
    const crease=(z,h)=>raised(belt(s,z,h),s*.003)
-   // Panel gaps follow the actual outer skins rather than a flat rectangle.
-   let gap=[]
-   for(let u of span(19,t=>t))gap.push(raised(outer(s,.534+.118*u,.705+.295*u),s*.002,.002))
-   for(let u of span(19,t=>t))gap.push(crease(.652+.083*u+.011*Math.sin(u*Math.PI),lerp(station(.652)[4]-.006,.286,u)))
-   gap.push(crease(.704,.249),crease(.63,.239))
-   for(let u of span(16,t=>t))gap.push(crease(lerp(.616,-.779,u),.236))
-   gap.push(crease(-.845,.263))
-   for(let u of span(14,t=>t))gap.push(crease(-.854-.037*u,lerp(.287,station(-.89)[4],u)))
-   for(let u of span(14,t=>t))gap.push(raised(outer(s,-.891+.019*u,1-.295*u),s*.002,.002))
-   tube(seal,gap,.0046,body,5,105)
    const handle=belt(s,.368,.745)
-   box(seal,handle[0]+s*.005,.745,.37,.017,.041,.201,.008).rotation.x=.056
-   box(alloy,handle[0]+s*.014,.752,.37,.013,.018,.181,.006).rotation.x=-.051
+   door.box(seal,handle[0]+s*.005,.745,.37,.017,.041,.201,.008).rotation.x=.056
+   door.box(alloy,handle[0]+s*.014,.752,.37,.013,.018,.181,.006).rotation.x=-.051
    // A narrow exhaust vent behind each front arch.
-   let vent=span(5,t=>crease(-.967+.034*Math.sin(t*Math.PI),.627-t*.244))
+   let vent=span(5,t=>crease(-.97+.026*Math.sin(t*Math.PI),.627-t*.244))
    for(let i of [0,1,2])tube(trim,vent.map(([x,y,z])=>[x+s*.003,y-i*.007,z+i*.021]),.0062,body,5,7)
    // Stalks, two-tone mirror housings, indicators and glass.
-   tube(trim,[[s*.806,.907,-.768],[s*.897,.927,-.739],[s*.993,.986,-.711]],.024)
-   ellipsoid(trim,s*1.018,1.011,-.712,.137,.069,.093)
-   ellipsoid(paint,s*1.018,1.04,-.716,.132,.052,.086)
-   ellipsoid(m.mirror,s*1.011,1.009,-.65,.112,.049,.021)
-   tube(silver,[[s*1.146,1.004,-.755],[s*1.106,1.012,-.78],[s*.998,1.01,-.804]],.0062)
+   door.tube(trim,[[s*.806,.907,-.768],[s*.897,.927,-.739],[s*.993,.986,-.711]],.024)
+   door.ellipsoid(trim,s*1.018,1.011,-.712,.137,.069,.093)
+   door.ellipsoid(paint,s*1.018,1.04,-.716,.132,.052,.086)
+   door.ellipsoid(m.mirror,s*1.011,1.009,-.65,.112,.049,.021)
+   door.tube(silver,[[s*1.146,1.004,-.755],[s*1.106,1.012,-.78],[s*.998,1.01,-.804]],.0062)
  }
  for(let [l,r] of [[nose,deckFront],[deckBack,tail]]){
    shell(paint,42,30,(u,v)=>upper(u*2-1,lerp(l,r,v)),body,true)

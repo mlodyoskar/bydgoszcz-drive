@@ -1,3 +1,4 @@
+import {fittedFence} from './fittedFence.js'
 // The Roman Catholic and municipal cemeteries have different orientations,
 // path grids and entrance types. The Kcyńska chapel retains its paired
 // timber doors, white recessed plaster and brick latticework in the gable.
@@ -24,34 +25,43 @@ const backs=[[68.808,-85.495,Math.PI,3.988],[154.348,30.287,0,2.551]]
 export function attachCemeteries(d){
  for(let remote of [false,true]){
     let F=remote?churchFrame(null):chapelFrame(null)
-    for(let edge of remote?parish:city)line(d,F,...edge,.066)
-    for(let [x,z,r,w] of remote?backs:fronts)line(d,F,x-w,z,x+w,z,.147,'brama')
+    for(let edge of remote?parish:city)ivyFence(null,d,F,...edge,false)
+    for(let args of remote?backs:fronts)gate(null,d,F,...args,remote,false)
     if(remote)line(d,F,109.711,-55.303,109.711,-55.303,.193,'krzyż')
     attachRows(d,F,remote)
  }
 }
 function ivyFence(g,d,F,l,z,r,Z,detail){
  let a=Math.atan2(Z-z,r-l),w=Math.hypot(r-l,Z-z),Q=F.compose(l,z,a),n=Math.ceil(w/2.786)
- for(let i=0;i<n;i++){
-   let x=w*i/n,X=w*(i+1)/n,y=ground(d,Q,x,0,g.base),Y=ground(d,Q,X,0,g.base)
+ fittedFence(g,d,F,l,z,r,Z,n,1.66,(i,a,b)=>{
+   let x=w*a,X=w*b,y=ground(d,Q,x,0,g.base),Y=ground(d,Q,X,0,g.base)
    if(detail||i%3===0)Q.box(x,y-.171,0,.077,1.839,.077,iron)
    for(let h of [.264,1.352]){
       g.quad(Q.P(x,y+h,0),Q.P(X,Y+h,0),Q.P(X,Y+h+.054,0),Q.P(x,y+h+.054,0),19,iron)
    }
-   if(!detail)continue
-   g.quad(Q.P(x,y-.199,.021),Q.P(X,Y-.199,.021),Q.P(X,Y+.178,.021),Q.P(x,y+.178,.021),19,0x959084)
+   if(!detail)return
    each(x,X,13,(u,j)=>{
        let h=y+(Y-y)*(u-x)/(X-x)
        Q.panel(u,h+.17,.021,.029,1.376+(j%2)*.105,iron)
    })
+ },{radius:.066,strength:.86})
+ // The shallow edging stays in place. Only the metalwork detaches.
+ if(detail)for(let i=0;i<n;i++){
+   const x=w*i/n,X=w*(i+1)/n,y=ground(d,Q,x,0,g.base),Y=ground(d,Q,X,0,g.base)
+   g.quad(Q.P(x,y-.199,.021),Q.P(X,Y-.199,.021),Q.P(X,Y+.178,.021),Q.P(x,y+.178,.021),19,0x959084)
  }
 }
 function gate(g,d,F,x,z,a,w,remote,detail){
- let Q=F.compose(x,z,a),y=ground(d,Q,0,0,g.base)
+ let Q=F.compose(x,z,a),y=g?ground(d,Q,0,0,g.base):0
  let h=w<3?2.104:2.748,p=w<3?.379:.627
  for(let s of [-1,1]){
     for(let u of w<3?[w]:[w,w-1.742]){
        let H=h-(u===w&&w>3?.418:0)
+       if(!g){
+          const [X,,Z]=Q.P(s*u,0,0)
+          d.obstacle({x:X,z:Z,r:p*.53,height:H+.33,kind:'filar'})
+          continue
+       }
        mass(g,Q,s*u,y-.196,0,p,H+.196,p,brick,-31,red,2.631)
        Q.box(s*u,y+H-.252,0,p+.107,.175,p+.107,red)
        Q.box(s*u,y+H-.073,0,p+.173,.129,p+.173,0x855140)
@@ -61,7 +71,10 @@ function gate(g,d,F,x,z,a,w,remote,detail){
        }
     }
  }
- for(let [l,r] of w<3?[[-w,w]]:[[-w,-w+1.742],[-w+1.742,0],[0,w-1.742],[w-1.742,w]]){
+ // A strike can remove one leaf. Every brick pier retains its own
+ // collider and keeps the masonry and plate attached after a breach.
+ for(let [l,r] of w<3?[[-w,0],[0,w]]:[[-w,-w+1.742],[-w+1.742,0],[0,w-1.742],[w-1.742,w]]){
+   fittedFence(g,d,Q,l,0,r,0,1,2.18,()=>{
    for(let h of [.231,.478,1.674])Q.box((l+r)*.5,y+h,0,r-l,.063,.071,iron)
    let n=Math.ceil((r-l)/.155)
    each(l,r,n,(u,j)=>{
@@ -70,10 +83,13 @@ function gate(g,d,F,x,z,a,w,remote,detail){
       if(detail&&!(j%2))Q.pole(u,y+H+.062,0,.108,.041,0,iron,4)
    })
    for(let sign of [0,1])Q.tube([l,y+.507+sign*1.168,.041],[r,y+1.669-sign*1.168,.041],.028,iron,4)
+   if(r===0&&detail){
+     Q.box(-.034,y+1.094,.052,.054,.531,.067,iron)
+     Q.box(-.118,y+1.467,.062,.217,.038,.057,iron)
+   }
+   },{kind:'brama',radius:.082,strength:1.26})
  }
  if(w>3&&detail){
-    Q.box(0,y+1.094,.052,.054,.531,.067,iron)
-    Q.box(0,y+1.467,.062,.371,.038,.057,iron)
     Q.panel(-w+1.742,y+1.425,p*.5+.032,p*.924,.269,0xffffff,d.gorzLabels.cemetery)
     if(!remote)Q.box(w-1.742,y+1.164,p*.5+.023,.391,.417,.047,stone)
  }

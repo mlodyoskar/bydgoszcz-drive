@@ -1,3 +1,4 @@
+import {fittedFence} from './fittedFence.js'
 // The former Łaźnia Miejska at Ks. Skorupki 2. A ground-floor projecting
 // pavilion bisects the angle between two separate street grids. Above it
 // the four tall lights and the city gate emblem sit on a recessed wall.
@@ -33,7 +34,7 @@ export function attachBath(d){
  // Exchange the mapped park railing for its own ironwork and posts in
  // exactly the same bays, including the short return gates on both ends.
  open(d,F,32,(x,z)=>(x>7.144&&x<17.824&&z>-17.841&&z<20.474))
- for(let [u,v,U,V] of flanks)line(d,F,u,v,U,V,.077)
+ railing(null,d,F,false)
  surfacePatch(d,F,[-9.449,12.644,5.557,12.725,5.511,21.008,-9.491,20.611],'#00ff00')
  surfacePatch(d,F,[-15.202,4.647,-9.572,5.011,-9.433,18.303,-16.928,17.923],'#00ff00')
 }
@@ -253,26 +254,26 @@ function door(g,d,A,detail){
 function railing(g,d,F,detail){
  for(let [u,v,U,V,n] of flanks){
    let [x,,z]=F.P(u,0,v),[X,,Z]=F.P(U,0,V),A=along(g,x,z,X,Z),w=Math.hypot(U-u,V-v)
-   let h=i=>d.ground(x+i*(X-x),z+i*(Z-z))-base
-   for(let j=0;j<=n;j++){
-     let a=w*(j/n-.5),y=h(j/n)
+   const h=i=>d.ground(x+i*(X-x),z+i*(Z-z))-base
+   const post=(a,y)=>{
      A.box(a,y-.075,0,.087,1.699,.085,iron)
-     if(!detail)continue
+     if(!detail)return
      A.box(a,y+1.571,0,.236,.062,.141,ink)
      for(let s of [-1,1])A.box(a+s*.087,y-.037,0,.026,1.614,.039,iron)
    }
-   for(let dy of [.141,1.339,1.547])A.tube([-w*.5,h(0)+dy,0],[w*.5,h(1)+dy,0],.024,iron,4)
-   if(!detail)continue
-   let count=Math.floor(w/n/.16)
-   each(-w*.5,w*.5,n,(a,i,e)=>{
-      let y=h((i+.5)/n)
-      for(let j=1;j<count;j++){
-         let b=a+e*(j/count-.5),Y=h((i+j/count)/n)
-         if(j===count*.5)continue
-         A.panel(b,Y+.142,0,.021,1.424,iron)
-      }
-      for(let s of [-1,1])for(let q of [-1,1])A.tube([a+s*.139,y+.751,.028],[a,y+.751+q*.151,.028],.014,iron,4)
-   })
+   fittedFence(g,d,F,u,v,U,V,n,1.642,(i,l,r)=>{
+     const a=w*(l-.5),b=w*(r-.5),x=(a+b)*.5,y=h(l),Y=h(r)
+     post(a,y)
+     if(i===n-1)post(b,Y)
+     for(let dy of [.141,1.339,1.547])A.tube([a,y+dy,0],[b,Y+dy,0],.024,iron,4)
+     if(!detail)return
+     const count=Math.floor(w/n/.16),mid=h((l+r)*.5)
+     for(let j=1;j<count;j++){
+       if(j===count*.5)continue
+       A.panel(a+(b-a)*j/count,h((i+j/count)/n)+.142,0,.021,1.424,iron)
+     }
+     for(let s of [-1,1])for(let q of [-1,1])A.tube([x+s*.139,mid+.751,.028],[x,mid+.751+q*.151,.028],.014,iron,4)
+   },{radius:.077,strength:1.02})
  }
 }
 function planters(A,x,y,w,z=.496){
