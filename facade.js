@@ -1,3 +1,4 @@
+import { portCorner } from './portCorner.js'
 import { portFront, portVerge } from './portFront.js'
 import { marketWall, fronts } from './rowhouses.js'
 import { clamp } from './util.js'
@@ -296,6 +297,7 @@ export function wall(g, shade, d, b, skin, x, z, X, Z, h, detail, _entranceHint 
   const small = blank || l < (skin.church ? 3.386 : skin.old ? 1.901 : 1.857) || h - f.base < 1.853
   if (!small && (detail || skin.old)) f.survey()
   const start = f.base || foundation(f, shade)
+  if (b.index === 2562 && portCorner(f,start)) return
   if (small || f.blocked || h - start < 1.953) {
     party(f, start, h)
     return
