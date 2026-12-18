@@ -17,6 +17,7 @@
     "test:perf": "node perfcheck.cjs",
     "test:people": "node pedestriancheck.mjs && node gaitcheck.mjs && node people/awareness.test.mjs",
     "test:pad": "node pad/check.mjs",
+    "test:pad:browser": "node pad/browser.cjs",
     "test:foot": "npm run test:pad && node server/footcheck.mjs && node foot/check.mjs && node doorcheck.mjs && node aircraftcheck.mjs && node skydive/check.js && node skydive/exitcheck.js && node jetpack/check.mjs && node rivercheck.mjs && node people/avatarcheck.mjs"
   },
   "dependencies": {
