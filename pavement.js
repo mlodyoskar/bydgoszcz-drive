@@ -1,3 +1,4 @@
+import {lawn} from "./lawn.js"
 import {pavingShadow} from "./quarry.js"
 import {vergeScan,vergeFunctions,vergeFinish,vergeWater,dirtTracks} from "./verges.js"
 import {roadScans,streetTexture,roadFields,roadFinish,pavingRelief,wetRoad,wheelPaths,pavingCode} from "./roadScans.js"
@@ -306,6 +307,10 @@ export function terrainPatch(d,c,m,detail,far=false){
  let mat=m.make(tex)
  let mesh=new T.Mesh(geom,mat)
  mesh.receiveShadow=!far
- mesh.userData.cleanup=()=>{tex.dispose();mat.dispose();tex.image.width=tex.image.height=1}
+ if(detail&&!far)lawn(mesh,d,c,x,z,S,padding,n)
+ mesh.userData.cleanup=()=>{
+   for(const tuft of mesh.children)tuft.geometry.dispose()
+   tex.dispose();mat.dispose();tex.image.width=tex.image.height=1
+ }
  return mesh
 }

@@ -53,16 +53,20 @@ export const vergeFinish=`
        }
        vec3 lawn=vergeColour(vec2(0.),turfUV,tx,ty);
        vec3 leaf=vergeColour(vec2(1.,0.),soilUV,sx,sy);
-       float thin=smoothstep(.301,.719,patchNoise*.617+splotch*.254+tiny*.129);
-       float earth=clamp(.052+.79*thin+.093*(.5-splotch),0.,.92);
+       // Wider patches interrupt the regular metre-scale repetition.
+       float moisture=noise2(footRot*p*.116+patchNoise*.124);
+       float thin=smoothstep(.354,.764,patchNoise*.369+splotch*.274+tiny*.137+(1.-moisture)*.22);
+       float earth=clamp(.021+.74*thin+.149*(.5-splotch),0.,.91);
        vec3 blades=mix(lawn,leaf,earth);
        // Preserve some longer fallen blades between the shorter tufts.
-       float tangle=.235+.326*smoothstep(.29,.7,splotch*.54+tiny*.46);
-       grass=mix(grass,blades*(.898+.127*tiny),detail*(1.-tangle));
+       float tangle=.046+.171*smoothstep(.38,.783,splotch*.54+tiny*.46);
+       vec3 dye=mix(vec3(.946,.998,.799),vec3(.69,1.106,.812),smoothstep(.17,.921,moisture));
+       blades*=dye*(.882+.112*tiny+.116*(splotch-.5));
+       grass=mix(grass,blades,detail*(1.-tangle));
        if(bump>.0){
           float ground=clamp((tint.r-.48)*2.34+.48+(tiny-.5)*.49,0.,1.);
           pavingSlope+=mix(tufts.xy*meadow,stems.xy*footRot,earth)*(.604*ground*soil*bump);
-          grass*=1.+bump*(mix(tufts.z,stems.z,earth)-.331)*.288;
+          grass*=1.+bump*(mix(tufts.z,stems.z,earth)-.331)*.395;
        }
     }
     if(gravel>.005||tint.g>.08){
