@@ -1,6 +1,7 @@
 import * as T from "three"
 import {buildBody} from "./model.js"
-import {paint,rig} from "./frame.js"
+import {boosterHardware,openBooms} from "./hyper.js"
+import {builder,paint,rig} from "./frame.js"
 import {vortices} from "./vortices.js"
 import {actuators} from "./vector.js"
 import {flames} from "./flames.js"
@@ -20,6 +21,7 @@ function freeShape(remote){
  const cache=shapeCache.get(remote)
  if(cache&&--cache.users===0){
   cache.geometry.dispose()
+  cache.hardware?.dispose()
   shapeCache.delete(remote)
  }
 }
@@ -49,7 +51,28 @@ export function createSuit(scene,{remote=false,env=null}={}){
  const skeleton=new T.Skeleton(Object.values(bones))
  mesh.bind(skeleton)
  const nozzles=[-1,1].map(side=>({side,origin:vec(),direction:vec(),axis:vec(),tip:vec()}))
- const motors=actuators(bones),fire=flames(root,motors.ports,remote)
+ const motors=actuators(bones),fire=flames(root,[...motors.ports,...motors.pods],remote)
+ // Engines only appear at stage III. Share skinning and surface finish,
+ // and leave the first two stages at their original triangle budgets.
+ let hardware=null
+ function deploy(hyper,bank){
+  if(hyper<=.01){
+   if(hardware)hardware.visible=false
+   return
+  }
+  if(!hardware){
+   const cache=shapeCache.get(remote)
+   cache.hardware??=boosterHardware(builder(remote))
+   hardware=new T.SkinnedMesh(cache.hardware,mesh.material)
+   hardware.name="Sokół · teleskopowe gondole"
+   hardware.boundingSphere=mesh.boundingSphere
+   hardware.castShadow=hardware.receiveShadow=true
+   hardware.bind(skeleton,mesh.bindMatrix)
+   root.add(hardware)
+  }
+  openBooms(bones,hyper,bank)
+  hardware.visible=true
+ }
  const vapor=stream(root,remote),wake=vortices(root,remote)
  const inv=new T.Matrix4(),local=new T.Matrix4()
  let time=0,disposed=false
@@ -58,7 +81,7 @@ export function createSuit(scene,{remote=false,env=null}={}){
   root.visible=true
   time+=Math.max(0,Math.min(.1,dt))
   const pitch=s.pitch||0,bank=s.bank||0,thrust=s.thrust??.4,boost=s.boost||0
-  const power=clamp(s.overdrive||0)
+  const power=clamp(s.overdrive||0),hyper=Math.min(power,clamp(s.hyper||0))
   const gliding=ease((pitch-.26)/1.12)
   const stage=s.age??time
   assembly.value=stage
@@ -79,6 +102,7 @@ export function createSuit(scene,{remote=false,env=null}={}){
   cover.position.set(0,-.038*plate,-.069*plate)
   cover.rotation.x=-.19*plate
   motors.extend(power,gliding,bank,dt)
+  deploy(hyper,bank)
   for(const n of nozzles){
    const h=n.side,osc=Math.sin(time*2.29+h*1.6)*(1-gliding)
    const arm=bones["arm"+h]
@@ -109,11 +133,12 @@ export function createSuit(scene,{remote=false,env=null}={}){
    n.direction.copy(n.axis).transformDirection(root.matrixWorld)
   }
   motors.resolve(inv)
-  fire.update(time,power,stage)
+  if(hyper>.01)motors.resolve(inv,motors.pods)
+  fire.update(time,power,stage,hyper)
   vapor.update(nozzles,time,thrust,boost*(1-.83*power),stage)
-  wake.update(bones,inv,s,dt,span)
+  wake.update(bones,inv,s,dt,span,hyper)
  }
- function hide(){root.visible=false;time=0;vapor.reset();wake.reset();fire.reset()}
+ function hide(){root.visible=false;time=0;vapor.reset();wake.reset();fire.reset();if(hardware)hardware.visible=false}
  function dispose(){
   if(disposed)return
   hide();disposed=true
@@ -124,5 +149,5 @@ export function createSuit(scene,{remote=false,env=null}={}){
   freeShape(remote)
   root.clear()
  }
- return {root,nozzles,ports:motors.ports,update,hide,dispose}
+ return {root,nozzles,ports:motors.ports,pods:motors.pods,update,hide,dispose}
 }

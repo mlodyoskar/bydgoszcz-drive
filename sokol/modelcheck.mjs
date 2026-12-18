@@ -14,11 +14,12 @@ for(const [suit,limit] of [[local,27000],[remote,6300]]){
  const mesh=hull(suit),g=mesh.geometry
  assert(g.index.count<limit*3)
  assert(!suit.root.visible)
- assert(mesh.skeleton.bones.length>=34)
+ assert(mesh.skeleton.bones.length>=42)
  const flame=suit.root.children.find(x=>x.material?.uniforms?.power)
  assert.equal(suit.ports.length,5)
  assert(flame&&!flame.visible)
- assert(flame.geometry.index.count<1000)
+ const regularCount=flame.geometry.drawRange.count
+ assert(regularCount<1000&&flame.geometry.index.count<=1800)
  for(const a of Object.values(g.attributes)){
   assert.equal(a.count,g.attributes.position.count)
   for(const n of a.array)assert(Number.isFinite(n))
@@ -73,6 +74,44 @@ for(const [suit,limit] of [[local,27000],[remote,6300]]){
  assert(line.getZ(6)-line.getZ(0)>30)
  s.z-=127;suit.update(s,1/15)
  assert(Math.abs(line.getZ(6)-line.getZ(0))<.01)
+ assert.equal(flame.geometry.drawRange.count,regularCount)
+ assert.equal(suit.root.children.filter(x=>x.isSkinnedMesh).length,1)
+ const {pods}=suit
+ assert.equal(pods.length,4)
+ const shortWake=wake.geometry.drawRange.count
+ for(let frame=0;frame<205;frame++){
+  const t=frame/60,v=Math.max(0,Math.min(1,t,3.376-t))
+  Object.assign(s,{age:9+t,hyper:v,speed:175+v*102.5,bank:1.26*Math.sin(t*7.15),a:t*1.52})
+  suit.update(s,1/60)
+  assert.equal(flame.geometry.drawRange.count>regularCount,v>.201)
+  if(v>.01)for(const p of pods){
+   assert(p.tip.length()<1.55)
+   assert(Math.abs(p.axis.length()-1)<1e-6)
+   if(v>.99)assert(p.axis.z>.94)
+  }
+ }
+ const rails=suit.root.children.find(x=>x.isSkinnedMesh&&x!==mesh)
+ assert(rails&&!rails.visible)
+ assert.equal(rails.skeleton,mesh.skeleton)
+ assert.equal(rails.material,mesh.material)
+ assert(rails.geometry.index.count<(suit===local?15000:4700))
+ for(const a of Object.values(rails.geometry.attributes)){
+  assert.equal(a.count,rails.geometry.attributes.position.count)
+  for(const n of a.array)assert(Number.isFinite(n))
+ }
+ Object.assign(s,{speed:277.5,hyper:1,a:0,bank:0})
+ for(let i=0;i<6;i++){s.z-=277.5/15;suit.update(s,1/15)}
+ assert(rails.visible)
+ assert.equal(wake.geometry.drawRange.count,shortWake*2)
+ assert.equal(flame.geometry.drawRange.count,flame.geometry.index.count)
+ assert(pods[0].tip.x<-.439&&pods[1].tip.x>.439&&pods[2].tip.x<-.875&&pods[3].tip.x>.875)
+ assert(pods[2].tip.y>pods[0].tip.y+.073)
+ assert(line.getZ(6)-line.getZ(0)>50)
+ delete s.hyper
+ for(let i=0;i<12;i++)suit.update(s,1/60)
+ assert(!rails.visible)
+ assert.equal(flame.geometry.drawRange.count,regularCount)
+ assert.equal(wake.geometry.drawRange.count,shortWake)
  s.mode="freefall";suit.update(s,1/60)
  assert(!flame.visible&&!wake.visible)
  delete s.overdrive
@@ -91,4 +130,4 @@ local.dispose();local.dispose()
 assert.deepEqual(disposed,["remote","local"])
 assert.equal(scene.children.length,0)
 env.dispose()
-console.log("Sokół geometry, flight, turbine deployment, seven plumes, wake and shared lifetime passed")
+console.log("Sokół geometry, flight, turbine deployment, eleven plumes, wake and shared lifetime passed")
