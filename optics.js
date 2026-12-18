@@ -10,7 +10,7 @@ const fullscreen=`
 `
 const occlusion=`
  varying vec2 uv0;
- uniform sampler2D depth;
+ uniform sampler2D depth,illumination;
  uniform vec2 inverseSize;
  uniform vec2 lens;
  uniform vec2 clipDepth;
@@ -25,8 +25,13 @@ const occlusion=`
    vec3 x=pos(uv+delta)-p, y=p-pos(uv-delta);
    return abs(x.z)<abs(y.z)?x:y;
  }
- float sampleHorizon(vec3 p,vec3 n,vec2 uv,vec2 stepUV,float noise,float radius,float bias){
+ // Every sample represents a small angular slice of the hemisphere.
+ // Along each slice keep the nearest visible horizon and the radiance
+ // of its surface. A sunlit wall reflects more sky light back onto the
+ // street than a dark occluder. Work in linear light before exposure.
+ vec3 sampleHorizon(vec3 p,vec3 n,vec2 uv,vec2 stepUV,float noise,float radius,float bias){
    float horizon=0.;
+   vec2 source=uv;
    for(int i=0;i<5;i++){
      float t=(float(i)+noise+.51)/5.33;
      vec2 q=uv+stepUV*(t*t*.87+t*.13);
@@ -34,35 +39,42 @@ const occlusion=`
      float dist2=dot(D,D);
      float fall=max(0.,1.-dist2/(radius*radius));
      float elevation=(dot(n,D)-bias)*inversesqrt(max(dist2,0.000004));
-     horizon=max(horizon,(elevation-.051)*fall);
+     float rise=(elevation-.042)*fall;
+     if(rise>horizon){
+       source=q;
+       horizon=rise;
+     }
    }
-   return horizon;
+   vec3 flux=max(vec3(.0),texture2D(illumination,source).rgb);
+   vec3 reflected=flux/(flux+vec3(.34));
+   // Limit screen-edge leakage from bright windows and small lamps.
+   return horizon*(1.12-.49*reflected);
  }
  void main(){
    vec2 uv=(floor(uv0/inverseSize)+.5)*inverseSize;
    vec3 p=pos(uv);
    float z=-p.z;
-   if(z>184.||z<.22){gl_FragColor=vec4(0.,z,0.,1.);return;}
+   if(z>184.||z<.22){gl_FragColor=vec4(0.,0.,0.,z);return;}
    vec3 n=normalize(cross(axis(uv,vec2(inverseSize.x,0.),p),axis(uv,vec2(0.,inverseSize.y),p)));
    float hash=fract(52.982*.999*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
    float angle=hash*1.04719755;
    vec2 v=vec2(cos(angle),sin(angle));
-   float ao=0.;
-   float bias=min(.119,.012+z*.00089);
+   vec3 ao=vec3(0.);
+   float bias=min(.119,.008+z*.00085);
    float radius=min(5.1,1.57+z*.033);
    float size=min(.156,radius/(2.*z*lens.y));
    vec2 pixels=size*vec2(lens.y/lens.x,1.);
    for(int j=0;j<3;j++){
      float jitter=fract(hash*1.672+float(j)*.381966);
      vec2 dir=v*pixels;
-     float x=sampleHorizon(p,n,uv,dir,jitter,radius,bias);
-     float y=sampleHorizon(p,n,uv,-dir,1.-jitter,radius,bias);
+     vec3 x=sampleHorizon(p,n,uv,dir,jitter,radius,bias);
+     vec3 y=sampleHorizon(p,n,uv,-dir,1.-jitter,radius,bias);
      ao+=x+y;
      v=mat2(.5,.8660254,-.8660254,.5)*v;
    }
    // Contact and corner shadows decay toward the aerial perspective.
    ao*=.1666667*(1.-smoothstep(68.,182.,z));
-   gl_FragColor=vec4(min(ao,.792),z,0.,1.);
+   gl_FragColor=vec4(min(ao,.84),z);
  }
 `
 const glow=`
@@ -93,21 +105,21 @@ const combine=`
  uniform vec3 eyePos;
  ${wetRoad}
  ${windWet}
- float resolve(vec2 uv,float z){
-   if(z>184.||occlusionStrength<.0001)return 0.;
+ vec3 resolve(vec2 uv,float z){
+   if(z>184.||occlusionStrength<.0001)return vec3(0.);
    vec2 s=vec2(textureSize(coarse,0));
    vec2 p=uv*s-.5;
    vec2 center=floor(p+.5);
    vec2 d=p-center;
-   float acc=0.,area=0.;
+   vec3 acc=vec3(0.);float area=0.;
    for(int j=-1;j<=1;j++){
     for(int i=-1;i<=1;i++){
      vec2 a=vec2(float(i),float(j));
      vec2 q=(center+a+.5)/s;
-     vec2 value=texture2D(coarse,q).xy;
-     float r=(z-value.y)/(.047+.016*z);
+     vec4 value=texture2D(coarse,q);
+     float r=(z-value.a)/(.047+.016*z);
      float w=exp2(-.87*dot(a-d,a-d)-1.41*r*r);
-     area+=w;acc+=value.x*w;
+     area+=w;acc+=value.rgb*w;
     }
    }
    return acc/max(area,.06);
@@ -118,7 +130,7 @@ const combine=`
    vec3 color=layer.rgb;
    float z=linearDepth(uv0);
    if(wet>.01&&z<162.&&layer.a<.927)color=film(color,uv0,z,1.-layer.a);
-   float occ=resolve(uv0,z);
+   vec3 occ=resolve(uv0,z);
    float luminance=luma(color);
    vec3 ambient=exp(-2.482*vec3(1.,.944,.81)*occ*occlusionStrength);
    color*=mix(ambient,vec3(1.),.38*smoothstep(.35,1.52,luminance));
@@ -153,7 +165,7 @@ const combine=`
 `
 export function optics(r){
  const can=r.extensions.has("EXT_color_buffer_float")&&r.capabilities.isWebGL2!==false
- const options={boost:0,body:null,wet:0,env:null,rainTime:0,enabled:can,ao:.872,glow:.075,grade:1,samples:4}
+ const options={boost:0,body:null,wet:0,env:null,rainTime:0,enabled:can,ao:.978,glow:.075,grade:1,samples:4}
  if(!can)return {options,draw:(scene,camera)=>r.render(scene,camera)}
  let unit=new T.BufferGeometry()
  unit.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3))
@@ -169,7 +181,7 @@ export function optics(r){
  const texture=o=>({value:o.texture})
  const depth={value:color.depthTexture},image=texture(color)
  const pass=(shader,uniforms,toneMapped=false)=>new T.ShaderMaterial({vertexShader:fullscreen,fragmentShader:shader,depthTest:false,depthWrite:false,uniforms,toneMapped})
- const ao=pass(occlusion,{depth,lens,inverseSize,clipDepth})
+ const ao=pass(occlusion,{depth,lens,inverseSize,clipDepth,illumination:image})
  const blur=pass(glow,{image:{value:null},size:{value:new T.Vector2()},extract:{value:0}})
  const final=pass(combine,{boost:{value:0},lens,drivingRain:{value:0},bodyFrame:{value:new T.Matrix3()},viewAxes:{value:new T.Matrix3()},wet:{value:0},timeRain:{value:0},fallbackSky:{value:null},eyePos:{value:new T.Vector3()},depth,image,coarse:texture(shade),bloom1:texture(down[0]),bloom2:texture(down[1]),bloom3:texture(down[2]),inverseSize,clipDepth,occlusionStrength:{value:1},glowStrength:{value:.07},grade:{value:1}},true)
  function drawFull(target,mat){
