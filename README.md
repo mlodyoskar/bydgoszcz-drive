@@ -1,13 +1,30 @@
-# Bydgoszcz Drive 3.4
+# Bydgoszcz Drive 3.5
 
 ## Gra ze znajomymi
 
-1. Otwórz prywatny plik **Bydgoszcz-Drive.html** w aktualnej przeglądarce z WebGL 2 i akceleracją grafiki. Użyj pliku gospodarza z wydania 3.4. Starsza wersja używa innego protokołu.
+1. Otwórz prywatny plik **Bydgoszcz-Drive.html** w aktualnej przeglądarce z WebGL 2 i akceleracją grafiki. Użyj wydania 3.5. Jeśli karta gry była już otwarta, odśwież ją przed utworzeniem pokoju.
 2. Naciśnij **O**, wpisz pseudonim i wybierz **Utwórz pokój → Kopiuj link**. Wyślij znajomym link z gry. Plik gospodarza zawiera prywatne uprawnienie do zakładania pokoi. Zachowaj go dla siebie.
 3. Znajomi otwierają link, wpisują pseudonim i wybierają **Dołącz do gry**. Z zaproszenia można też dołączyć padem. Goście pobierają zasoby bezpośrednio z serwera. Pokój mieści gospodarza i do 15 gości.
 4. Wybierz **Wróć do gry**. Spotkajcie się na mapie, zagrajcie w sprint na pasie 08 albo spróbujcie trasy pieszo i jetpackiem. **Enter** otwiera czat. **O** przywraca panel pokoju.
 
 Plik **Bydgoszcz-Drive-Pieszo.html** to samodzielna wersja całej gry z trybem dwóch lokalnych okien. Działa bez połączenia z internetem. Ten sam wariant tworzy polecenie `npm run build` w katalogu źródeł. Aby zbudować wersję internetową, skorzystaj z [instrukcji serwera](server/README.md).
+
+## Sokół nad Brdą
+
+Wybierz **G → Sokół**. Zaczniesz nad rzeką, z miejscem na rozpędzenie się i wykonanie zakrętu. W trakcie gry użyj **Z** na piechotę, w zatrzymanym samochodzie lub po wyskoczeniu z samolotu. Z przy aktywnej zbroi zdejmuje pancerz. Na małej wysokości najpierw przytrzymaj **Spację**, żeby wznieść się ponad zabudowę.
+
+| Lot poziomy | Klawiatura | Prędkość |
+| --- | --- | --- |
+| Przelot | Trzymaj **W** | 153 km/h |
+| Dopalacz | Trzymaj **W + Shift** | 315 km/h |
+| Podwójne nitro | Naciśnij szybko **2× Shift** | 630 km/h |
+| Potrójne nitro | Naciśnij szybko **3× Shift** | 999 km/h |
+
+Prędkości dotyczą swobodnego lotu z dala od ziemi i przeszkód. Drugi i trzeci stopień utrzymują ciąg po puszczeniu Shift. Naciśnij **S**, żeby wyhamować. Zadziała również nowe, pojedyncze naciśnięcie Shift. Jeśli rozpędzasz się z wciśniętym W, puszczenie W także kończy przyspieszenie. Przytrzymaj **N**, żeby użyć drugiego stopnia tylko na chwilę. Na ekranie dotykowym przytrzymaj **2× NITRO** lub **3× NITRO**.
+
+**A/D** skręcają. Przy szybkiej zmianie kierunku pierwszeństwo ma ostatnio wciśnięty klawisz. **Spacja** wznosi, **X** obniża lot. Na wysokości użyj **F**, żeby otworzyć spadochron, albo **J**, żeby przełączyć się na jetpack.
+
+![Sokół w locie na trzecim stopniu nad Bydgoszczą](docs/sokol35.jpg)
 
 ## Kontroler Xbox na Macu
 
@@ -20,12 +37,15 @@ Sparuj kontroler w ustawieniach Bluetooth, wróć do karty z grą i naciśnij **
 | Pieszo i w wodzie | LS kieruje ruchem, X przyspiesza, A skacze albo pomaga wejść na brzeg. Y pozwala wsiąść do swojego pojazdu. |
 | W powietrzu | Y pozwala wyskoczyć. A otwiera lub zwija spadochron, X przyspiesza nurkowanie, LT hamuje. |
 | Jetpack | B uruchamia i wyłącza silniki. RT wznosi, LT obniża lot, X uruchamia turbo. Na odpowiedniej wysokości Y przełącza na spadochron. |
+| Sokół | Wciśnij LS pieszo, żeby założyć pancerz. LS kieruje lotem, RT wznosi, LT obniża. X daje dopalacz, RB podwójne nitro, RB + X potrójne. Puść przyciski lub pociągnij LS do siebie, żeby wyhamować. Y otwiera spadochron na wysokości. |
 | Lot i koparka | LS steruje, RT i LT zmieniają ciąg lub wysokość. B obsługuje podwozie, reflektor helikoptera i skrzydła KX. Na ziemi LB/RB poruszają ramieniem KX. |
 | Podróż | View otwiera mapę. LS przesuwa, RT/LT zmieniają skalę. A wybiera miejsce i zatwierdza teleportację. Krzyżak ↑↓ przegląda listę, LB/RB przełączają kategorie. X przenosi pieszo, Y wyznacza trasę. |
 | Pokój | ↑ otwiera panel gry online. A zatwierdza, B wraca, X zapisuje na wyścig, Y rozpoczyna go u gospodarza. Do wpisania własnej nazwy i tekstu na czacie użyj klawiatury. |
 | Szybkie przełączanie | ← → wybiera kolejny pojazd podczas jazdy lub lotu. ↓ przywraca pojazd lub postać. Menu otwiera garaż lub pauzę. |
 
 ## Grafika
+
+Zmiany z eksperymentu graficznego są częścią głównego wydania. Wybierz **G → Zwiedzanie** i jeden z 13 przystanków albo naciskaj **I** i **Shift + I**, by zwiedzać miasto w obu kierunkach. Obejrzyj drewniane konstrukcje spichrzy, balkony na Górzyskowie i odbicia na mokrej Mostowej. **1** przywraca samochód. [Opis zmian i wyniki testów 3.5](docs/zmiany-3.5.md)
 
 W garażu pod **G** znajdziesz jakość obrazu i bieżącą rozdzielczość renderowania. **Auto** skaluje obraz przy utrzymującym się spadku płynności i przywraca ostrość, kiedy odzyska zapas mocy. **Wysoka** i **Ultra** utrzymują ustawiony poziom w ramach limitu pikseli. Gra zapamiętuje wybór w przeglądarce. **Ultra** może obniżyć płynność, zwłaszcza na dużych ekranach.
 
@@ -293,9 +313,9 @@ npm test
 npm run build
 ```
 
-Wykonaj `npm run test:foot`, żeby osobno sprawdzić tryb pieszy, drzwi, rzeki, animacje, spadochron i zderzenia. Po zbudowaniu gry `npm run test:browser` uruchomi w Chrome próbę z dwoma oknami. Wynikowy plik **Bydgoszcz-Drive.html** zawiera cały kod, skompresowane dane, tekstury i licencje bibliotek. Plik index.html jest szablonem. Nie służy do bezpośredniego uruchamiania. Testy zachowania pieszych wykonasz przez `npm run test:people`. Polecenie `npm run test:pad` sprawdza obsługę sygnałów pada i zmiany jakości w trybie Auto. `npm run test:pad:browser` uruchamia w Chrome grę z symulowanym kontrolerem. Dodatkowe testy pełnego świata wykonasz przez `npm run test:world`, transportu przez `npm run test:transport`, a samych lotów przez `npm run test:flight`.
+Wykonaj `npm run test:foot`, żeby osobno sprawdzić tryb pieszy, drzwi, rzeki, animacje, spadochron i zderzenia. Polecenie `node foot/clearancecheck.mjs` bada narożniki budynków w całym mieście. `node sokol/browser.cjs` sprawdza bezpośredni start lotu wraz z przełączaniem stopni w Chrome po zbudowaniu gry. `npm run test:browser` uruchomi w Chrome próbę z dwoma oknami. Wynikowy plik **Bydgoszcz-Drive.html** zawiera cały kod, skompresowane dane, tekstury i licencje bibliotek. Plik index.html jest szablonem. Nie służy do bezpośredniego uruchamiania. Testy zachowania pieszych wykonasz przez `npm run test:people`. Polecenie `npm run test:pad` sprawdza obsługę sygnałów pada i zmiany jakości w trybie Auto. `npm run test:pad:browser` uruchamia w Chrome grę z symulowanym kontrolerem. Dodatkowe testy pełnego świata wykonasz przez `npm run test:world`, transportu przez `npm run test:transport`, a samych lotów przez `npm run test:flight`.
 
-Po kompilacji można powtórzyć test w zainstalowanym Chrome. Polecenie `npm run test:perf` obejmuje osiem scen w Full HD. Profil `npm run test:perf -- foot` obejmuje jedenaście scen pieszych, pływackich i lotniczych. Dodatkowe profile to `npm run test:perf -- small` w rozdzielczości 1152 × 720 i `npm run test:perf -- audio` w Full HD z dźwiękiem. Wynik w formacie JSON znajdziesz w folderze `reports`. Test korzysta z lokalnej gry. Nie zakłada pokoju i nie łączy się z serwerem gry.
+Po kompilacji można powtórzyć test w zainstalowanym Chrome. Polecenie `npm run test:perf` obejmuje osiem scen w Full HD. Profil `npm run test:perf -- suit` sprawdza sześć sytuacji z Sokołem, w tym zakręt w deszczu przy maksymalnym ciągu. Profil `npm run test:perf -- foot` obejmuje jedenaście scen pieszych, pływackich i lotniczych. Dodatkowe profile to `npm run test:perf -- small` w rozdzielczości 1152 × 720 i `npm run test:perf -- audio` w Full HD z dźwiękiem. Wynik w formacie JSON znajdziesz w folderze `reports`. Test korzysta z lokalnej gry. Nie zakłada pokoju i nie łączy się z serwerem gry.
 
 | Część gry | Pliki źródłowe |
 | --- | --- |
@@ -311,12 +331,14 @@ Po kompilacji można powtórzyć test w zainstalowanym Chrome. Polecenie `npm ru
 | Mapa i trasy | data.js, map.js, address.js, spawn.js, approaches.js, drivecheck.mjs |
 | Most i Rynek | oldBridge.js, museumBay.js, bobola.js, rynekEast.js, twardowski.js, marketView.js, market.js |
 | Ruch uliczny i komunikacja | traffic.js, driving.js, indicators.js, streetCabin.js, transit.js, itinerary.js |
-| Pomiary w Chrome | perfcheck.cjs, docs/testy-3.4.md |
+| Pomiary w Chrome | perfcheck.cjs, docs/zmiany-3.5.md |
 | Przechodnie, animacja, zachowanie i kontakt z pojazdami | people/, pedestriancheck.mjs, net/walkers.js, net/walkWire.js |
 | Kontroler i jakość obrazu | pad/, resolution.js, showroomView.js |
 | Gra lokalna i online, synchronizacja, czat i sprint | net/, server/, strip.js |
 | Kierowca pieszo, sterowanie i widok | foot/, people/avatar*.js, doors.js, aircraftAccess.js, chase.js |
 | Woda i lot na spadochronie | water.js, river*.js, skydive/ |
+| Sokół, dysze, smugi, sterowanie i fizyka | sokol/, sokol-keys.js, sokol-air.js, sokol-flight.js, sokolCheck.mjs |
+| Zwiedzanie Bydgoszczy i Niemcza | labTour.js |
 | Kompilacja i testy | build.cjs i pliki z rozszerzeniem .mjs |
 
 ## Materiały i pochodzenie danych
