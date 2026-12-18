@@ -23,8 +23,10 @@ const fragmentShader=`
  uniform float thrust,boost;
  varying vec3 plume;
  void main(){
-   float u=plume.x;
-   float core=pow(plume.y,1.9);
+   // A multisample fragment can lie just outside a thin triangle at a
+   // grazing angle. Bound extrapolation before the fractional power.
+   float u=clamp(plume.x,0.,1.);
+   float core=pow(clamp(plume.y,0.,1.),1.9);
    float shock=pow(max(0.,-plume.z),3.);
    float hot=exp(-u*16.)+.2*core*(1.-u);
    vec3 base=mix(vec3(.016,.585,1.37),vec3(.039,.749,2.1),boost);

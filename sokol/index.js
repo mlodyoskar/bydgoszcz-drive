@@ -28,7 +28,8 @@ export function createSuit(scene,{remote=false,env=null}={}){
  root.name="Brda Aero · Sokół"
  root.visible=false
  scene?.add(root)
- const mesh=new T.SkinnedMesh(loadShape(remote),paint(env))
+ const assembly={value:0},hinge=new T.Vector3(0,.096,.029),joint=vec()
+ const mesh=new T.SkinnedMesh(loadShape(remote),paint(env,remote,assembly))
  mesh.name="Sokół · ratownictwo lotnicze"
  mesh.frustumCulled=true
  mesh.boundingSphere=new T.Sphere(vec(),2.4)
@@ -56,21 +57,30 @@ export function createSuit(scene,{remote=false,env=null}={}){
   const pitch=s.pitch||0,bank=s.bank||0,thrust=s.thrust??.4,boost=s.boost||0
   const gliding=ease((pitch-.26)/1.12)
   const stage=s.age??time
+  assembly.value=stage
   const lock=1-ease((stage-.05)/.524)
   const idle=Math.sin(time*3.2)*.012*(1-gliding)
   const span=ease((s.speed-3)/26)*(1-lock)
   root.position.set(s.x,s.y+.939,s.z)
   root.rotation.y=-(s.a||0)
-  const {pelvis,chest,helmet}=bones
+  const {pelvis,chest,helmet,visor,cover}=bones
   pelvis.position.set(0,.018*Math.sin(time*2.7)*(1-gliding),0)
   pelvis.rotation.set(-pitch,bank*gliding,-bank*(1-gliding),"ZXY")
   chest.rotation.x=.207*gliding+idle
   helmet.position.y=.407+.018*lock
   helmet.rotation.set(.061+1.031*gliding-.24*lock,-bank*.095,-bank*.167)
+  const shield=1-ease((stage-.184)/.29),plate=1-ease((stage-.08)/.25)
+  visor.rotation.x=shield*.739
+  visor.position.copy(hinge).sub(joint.copy(hinge).applyQuaternion(visor.quaternion))
+  cover.position.set(0,-.038*plate,-.069*plate)
+  cover.rotation.x=-.19*plate
   for(const n of nozzles){
    const h=n.side,osc=Math.sin(time*2.29+h*1.6)*(1-gliding)
    const arm=bones["arm"+h]
    arm.position.x=h*(.232+.021*lock)
+   const cap=1-ease((stage-.096-.027*h)/.282)
+   bones["shoulder"+h].position.set(h*.045*cap,.083*cap,-.021*cap)
+   bones["shoulder"+h].rotation.z=-h*.45*cap
    arm.rotation.set(-.159-.12*gliding-.25*lock+bank*h*.099+osc*.064,h*.143,
     h*(.214+.075*lock-.09*gliding+.031*osc+.075*boost)+bank*.066)
    bones["elbow"+h].rotation.set(.398-.241*gliding+.107*lock,h*.115,h*.065)
