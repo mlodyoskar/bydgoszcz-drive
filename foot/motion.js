@@ -15,7 +15,7 @@ function horizontal(s,x,z,r){
 }
 export const initialState=()=>({
  x:0,y:0,z:0,a:0,vx:0,vy:0,vz:0,bank:0,pitch:0,thrust:0,boost:0,speed:0,
- mode:"idle",age:0,grounded:true,wet:false,overWater:false,impact:0,waterY:0,depth:0,
+ mode:"idle",age:0,suit:false,grounded:true,wet:false,overWater:false,impact:0,waterY:0,depth:0,
  progress:0,side:-1,seat:.48,dive:0,open:0,flare:0,agl:0,shield:0,
  walkDistance:0,swimDistance:0,step:0
 })
@@ -24,7 +24,7 @@ export function locomotion(d,s=initialState(),event=()=>{}){
  let transition,buffer=0,grace=0,stationary=0,rebound=0,phase=0
  function mode(m){
   if(m===s.mode)return
-  if(s.mode==="jetpack"){s.jetLift=null;s.thrust=s.boost=s.pitch=s.bank=s.open=0}
+  if(s.mode==="jetpack"){s.suit=false;s.jetLift=null;s.thrust=s.boost=s.pitch=s.bank=s.open=0}
   s.mode=m;s.age=0;s.progress=0
  }
  function reset(start){
@@ -61,7 +61,16 @@ export function locomotion(d,s=initialState(),event=()=>{}){
  }
  // Switching off does not inject the ejection kick from an aircraft.
  // Preserve the full velocity from the burn, even during emergency braking.
- function jet(flight){
+ function jet(flight,suit){
+  // The two propulsion systems can exchange places in flight. Preserve
+  // momentum and the rotor interlock during a handover.
+  if(s.mode==="jetpack"&&suit!==undefined&&!!s.suit!==!!suit){
+   s.suit=!!suit;s.age=0
+   if(!s.suit)s.pitch=clamp(s.pitch,-.46,.46)
+   if(s.suit&&s.jetLift!=null)s.jetLift+=2.07
+   event("ignite",s.thrust)
+   return true
+  }
   if(locked(s.mode)||s.mode==="ragdoll"||s.mode==="recover")return false
   if(s.mode==="jetpack"){
    mode(s.agl>3.1||s.vy>4.5||s.target?"freefall":"jump")
@@ -76,7 +85,7 @@ export function locomotion(d,s=initialState(),event=()=>{}){
   // Begin the burn with the feet in the water. Move the hover target,
   // not the body, above the surface so the pilot rises through it.
   const depth=s.wet?Math.max(0,s.waterY-s.y):0
-  startJet(s,flight)
+  startJet(s,flight,suit)
   if(depth>0&&s.jetLift!=null)s.jetLift+=depth
   s.age=s.progress=s.dive=s.depth=s.stroke=s.swimSpeed=0
   s.overWater=s.advised=false

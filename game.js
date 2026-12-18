@@ -186,6 +186,18 @@ export function game(d, p, jump, view) {
     if((code==="Enter"||code==="NumpadEnter")&&mode==="drive"&&view.online()?.net.active){
       e.preventDefault();view.online().chat();return
     }
+    if(code==="KeyZ"&&mode==="drive"){
+      e.preventDefault()
+      if(!p.onFoot){
+       if(!p.flying&&(p.air||Math.abs(p.v)>1.21)||p.flying&&p.flight.onGround&&Math.abs(p.v)>1.21){
+        toast("Sokół · zatrzymaj pojazd lub wysiądź klawiszem F")
+        return
+       }
+       foot.toggle()
+      }
+      if(p.onFoot){foot.jet(true);walking.update()}
+      return
+    }
     if(code==="KeyJ"&&mode==="drive"){
       if(p.onFoot){e.preventDefault();foot.jet();walking.update();return}
       if(view.online()?.net.active)view.online().signal(0)
@@ -294,7 +306,16 @@ export function game(d, p, jump, view) {
   function exercise(k){
     map.cancel()
     set("drive")
-    if(k==="jetpack"){
+    if(k==="suit"){
+      // Long clear course from the bridge along the Brda, with enough
+      // altitude to try turns, the speed brakes or the parachute.
+      if(view.online()?.race.locked()){toast("Poczekaj na start");return}
+      const x=86.4,z=193.4,a=1.387
+      jump(x,z,a)
+      foot.walkAt(x,z,a,d.surface(x,z).y,92)
+      if(foot.jet(true))toast("Sokół · W do przodu · Shift dopalacz · F spadochron")
+      walking.update()
+    }else if(k==="jetpack"){
       const launched=walk({name:"Stary Rynek",x:20,z:333,a:3.26})
       if(launched&&foot.jet())toast("Jetpack · Spacja w górę · X w dół")
       walking.update()
@@ -319,6 +340,7 @@ export function game(d, p, jump, view) {
   $("riverTrial").onclick=()=>exercise("swim")
   $("skyTrial").onclick=()=>exercise("jump")
   $("jetTrial").onclick=()=>exercise("jetpack")
+  $("suitTrial").onclick=()=>exercise("suit")
   // In a local room both screens opt in separately. The second player
   // is never moved by an action in the first window. Stage away from the sprint.
   $("impactTrial").onclick=()=>{

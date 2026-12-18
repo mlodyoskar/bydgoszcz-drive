@@ -1,3 +1,5 @@
+import {flySuit} from "../sokol-flight.js"
+
 // Velocity controller only. The pedestrian solver owns integration, terrain
 // and collisions, including the consequences of starting a burn too late.
 const clamp=(v,l,h)=>Math.max(l,Math.min(v,h))
@@ -29,7 +31,8 @@ function clearance(s,guard){
  return clamp(wait,0,Math.min(guard.left,2.1))
 }
 
-export function startJet(s,flight){
+export function startJet(s,flight,suit=false){
+ s.suit=!!suit
  const launch=s.wet||s.grounded||((s.agl??Infinity)<1.36&&(s.vy||0)>-2.1)
  s.mode='jetpack'
  s.bank=clamp(s.bank||0,-.62,.62)
@@ -41,7 +44,7 @@ export function startJet(s,flight){
  s.a=s.a||0
  // Capture a short take-off once, never auto-climb to match a descending
  // roofline. Releasing the controls in flight holds the current altitude.
- s.jetLift=launch?(s.y||0)+1.55-clamp(s.agl||0,0,1.35):null
+ s.jetLift=launch?(s.y||0)+(s.suit?3.62:1.55)-clamp(s.agl||0,0,1.35):null
  if(launch)s.vy=Math.max(2.4,s.vy)
  s.grounded=s.wet=false
  s.flare=0
@@ -58,6 +61,11 @@ export function startJet(s,flight){
 
 export function flyJet(s,input={},dt,agl=s.agl){
  if(s.mode!=='jetpack'||!(dt>0)||!Number.isFinite(dt))return
+ if(s.suit){
+  flySuit(s,input,dt,agl,jetCeiling)
+  updateGuard(s,dt)
+  return
+ }
  const height=Number.isFinite(agl)?Math.max(0,agl):100
  const turn=clamp(+input.turn||0,-1,1)
  const drive=level(input.up)-level(input.down)
@@ -114,6 +122,9 @@ export function flyJet(s,input={},dt,agl=s.agl){
  if(!drive&&s.vx*s.vx+s.vz*s.vz<1e-6)s.vx=s.vz=0
  if(!climb&&s.jetLift==null&&Math.abs(s.vy)<.001)s.vy=0
  s.speed=Math.hypot(s.vx,s.vz)
+ updateGuard(s,dt)
+}
+function updateGuard(s,dt){
  const guard=rotors.get(s)
  if(guard){
   guard.left=Math.max(0,guard.left-dt)

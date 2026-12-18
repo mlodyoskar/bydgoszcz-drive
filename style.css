@@ -1263,11 +1263,11 @@ input::placeholder {
 /* Foot controls stay clear of both the mini-map and the vehicle gauges. */
 #playerActions{position:absolute;top:calc(var(--pad) + 77px);left:var(--pad);display:flex;flex-direction:column;align-items:start;gap:7px;pointer-events:none}
 #playerActions button{pointer-events:auto}
-#vehicleAction,#jetToggle{display:flex;align-items:center;gap:8px;
+#vehicleAction,:is(#jetToggle,#suitToggle){display:flex;align-items:center;gap:8px;
  padding:8px 13px 8px 9px;border-radius:12px;font-weight:630;line-height:1.32;font-size:13px;
  color:#f4fffc;transition:background .16s ease}
-#jetToggle kbd,#vehicleAction kbd{color:#7bffda;border-color:#9df7d773;background:#18434377}
-#jetToggle:hover,#jetToggle:active,#vehicleAction:hover,#vehicleAction:active{background:#226552e8}
+:is(#jetToggle,#suitToggle) kbd,#vehicleAction kbd{color:#7bffda;border-color:#9df7d773;background:#18434377}
+:is(#jetToggle,#suitToggle):hover,:is(#jetToggle,#suitToggle):active,#vehicleAction:hover,#vehicleAction:active{background:#226552e8}
 #vehicleAction.pullNow{background:#9e3b18ee;border-color:#ffb077}
 #vehicleAction.pullNow kbd{background:#ffd9aa;color:#6b2211}
 #footIcon,#footPanel,#walkKeys,.onFoot #limit,.onFoot #speedo,.onFoot #intro{display:none}
@@ -1289,7 +1289,7 @@ input::placeholder {
 @media(max-width:914px),(pointer:coarse){
  .onFoot #walkKeys:not(:empty){display:none}
  #playerActions{top:calc(var(--pad) + 64px)}
- #vehicleAction,#jetToggle{font-size:12px;padding:7px 10px;gap:6px}
+ #vehicleAction,:is(#jetToggle,#suitToggle){font-size:12px;padding:7px 10px;gap:6px}
  .onFoot #footPanel{font-size:11px;padding:9px 13px;gap:2px}
  #footRead{font-size:17px}
 }
@@ -1300,7 +1300,7 @@ input::placeholder {
 }
 @media(max-height:500px){
  #playerActions{top:calc(var(--pad) + 52px)}
- #vehicleAction,#jetToggle{font-size:11px;padding:5px 8px}
+ #vehicleAction,:is(#jetToggle,#suitToggle){font-size:11px;padding:5px 8px}
  .onFoot #footPanel{bottom:76px;padding:7px 11px}
  .onFoot #footTrip{display:none}
  .onFoot #footPanel.diving #footTrip{display:block;font-size:12px}
@@ -1423,10 +1423,17 @@ input::placeholder {
 }
 .onFoot #footPanel.diving.pullNow{border-color:#ffab64;background:#411d0ef2}
 #footPanel.diving.pullNow :is(#footTrip,#footState){color:#ffd7a3}
-#jetToggle{color:#d8eeff}
-#jetToggle svg{color:#8edbff;width:16px;height:16px;margin-right:-3px}
-#jetToggle kbd{color:#9fe0ff;border-color:#94dcff82;background:#1733528a}
-#jetToggle[aria-pressed="true"]{border-color:#82d8ffc4;background:#093047e8}
+:is(#jetToggle,#suitToggle){color:#d8eeff}
+:is(#jetToggle,#suitToggle) svg{color:#8edbff;width:16px;height:16px;margin-right:-3px}
+:is(#jetToggle,#suitToggle) kbd{color:#9fe0ff;border-color:#94dcff82;background:#1733528a}
+:is(#jetToggle,#suitToggle)[aria-pressed="true"]{border-color:#82d8ffc4;background:#093047e8}
+#walkTrials #suitTrial{grid-column:1/-1;gap:10px;padding:10px 13px;background:linear-gradient(112deg,#085653a3,#16434c82);border-color:#5cd9c46b;color:#f0fffc}
+#walkTrials #suitTrial svg{display:block;color:#9bffe5;width:20px;height:20px}
+#walkTrials #suitTrial b{font-size:14px}
+#walkTrials #suitTrial span{color:#c7e7e5;font-weight:500}
+#walkTrials #suitTrial strong{margin-left:auto;color:#8effdf;font-size:12px;font-variant-numeric:tabular-nums}
+#walkTrials #suitTrial:hover{border-color:#85f8d3;background:#16756591}
+#suitToggle[aria-pressed=true]{border-color:#74fedd;background:#0a544be6}
 #walkTrials #jetTrial{color:#9fdfff;background:#4b9dca20;border-color:#6fccff52}
 #walkTrials #jetTrial:hover{background:#3187bc47}
 .onFoot #touch #packDown{border-color:#8ad9ffcc;color:#94e8ff;font-size:11px;letter-spacing:-.3px;font-weight:730}
@@ -1442,7 +1449,7 @@ input::placeholder {
  .onFoot #toast{top:calc(var(--pad) + 154px)}
 }
 @media(max-width:356px){
- .onFoot #jetToggle{font-size:10px;padding:6px;gap:6px}
+ .onFoot :is(#jetToggle,#suitToggle){font-size:10px;padding:6px;gap:6px}
  .onFoot #touch:has(#packDown:not([hidden])){padding:0 10px}
  .onFoot #touch:has(#packDown:not([hidden])) button:is(#nitroKey,#packDown,[data-code="Space"]){height:53px;width:51px;font-size:9px}
 }

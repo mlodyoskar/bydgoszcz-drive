@@ -133,7 +133,7 @@ function writePerson(b,p){
  const s=p.person||p,q=p.parked
  b.setUint8(9,Math.max(0,actions.indexOf(s.mode)))
  b.setUint8(10,p.vehicle||0)
- b.setUint8(11,(s.grounded?1:0)|(s.wet?2:0)|(s.side>0?4:0)|(s.shield>0?8:0)|(s.vault?16:0)|(s.lip&&s.mode==="climb"?32:0)|(s.overWater?64:0))
+ b.setUint8(11,(s.grounded?1:0)|(s.wet?2:0)|(s.side>0?4:0)|(s.shield>0?8:0)|(s.vault?16:0)|(s.lip&&s.mode==="climb"?32:0)|(s.overWater?64:0)|(s.mode==="jetpack"&&s.suit?128:0))
  b.setInt16(36,angle(s.bank||0),true)
  b.setUint16(38,Math.min(65535,(s.age||0)*1000),true)
  b.setUint8(40,unit(s.open));b.setUint8(41,unit(s.flare));b.setUint8(42,unit(s.progress));b.setUint8(43,unit(s.door))
@@ -175,7 +175,7 @@ function readPerson(b,flags,i,u){
   age:b.getUint16(38,true)*.001,air:!!(flags&4),paused:!!(flags&8),grounded:!!(bits&1),wetFeet:!!(bits&2),wet:!!(bits&2),
   side:bits&4?1:-1,shield:bits&8?1:0,seat:parked?.helicopter?1.09:parked?.kind===4?1.89:vehicle===1?.84:vehicle===3?1.5:.48,down:!!hit,hit,
   x:b.getFloat32(12,true),y:b.getFloat32(16,true),z:b.getFloat32(20,true),vx,vy,vz,a:i(32)/10000,pitch:pack?i(34)/10000:0,bank:i(36)/10000,
-  dive:mode==="freefall"||mode==="chute"?u(52):0,thrust:pack?u(46):0,
+  dive:mode==="freefall"||mode==="chute"?u(52):0,thrust:pack?u(46):0,suit:pack&&!!(bits&128),
   overWater:!!(bits&64),vault:!!(bits&16),lip,open:u(40),flare:u(41),progress:u(42),door:u(43),agl:lip?0:b.getUint16(44,true)/16,stroke:lip||pack?0:u(46),swimSpeed:lip||pack?0:u(47)*5,
   waterY:b.getFloat32(48,true),depth:bits&2?Math.max(0,b.getFloat32(48,true)-b.getFloat32(16,true)):0,omega:0,steer:0,boost:pack?u(47):0,spin:0,slip:0,lat:0,acc:0,armHeight:0,bump:0,suspension:0,rotor:0,
   flying:false,flight:{agl:0}}
