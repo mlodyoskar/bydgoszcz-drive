@@ -1,3 +1,4 @@
+import {skylight} from "./diffuseSky.js"
 import {rainfall} from "./rainfall.js"
 import * as T from "three"
 import {vec,clamp,lerp,rng} from "./util.js"
@@ -60,6 +61,7 @@ function streetlights(px,pz,groups){
 }
 export function weather({renderer,scene,sun,air,world,post,d,car,p,refresh}){
  const {sky,sunDir,light}=sun
+ const irradiance=skylight(scene,renderer,air.panorama.texture)
  let active=0,oldX=Infinity,oldZ=Infinity,version=-1
  const river=world.materials.water.uniforms
  river.sun.value=sunDir;river.haze.value=scene.fog.color
@@ -103,6 +105,7 @@ export function weather({renderer,scene,sun,air,world,post,d,car,p,refresh}){
      air.bake(o.clouds,o.storm||0,o.dusk||0)
      refresh()
    }
+   irradiance.apply(id,o,sky,sunDir)
    return o.name
  }
  function update(x,y,z,t){

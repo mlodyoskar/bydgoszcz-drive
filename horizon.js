@@ -17,6 +17,9 @@ export function distantLighting(s){
  s.vertexShader=s.vertexShader.replace("#include <shadowmap_vertex>","")
  s.fragmentShader=s.fragmentShader.replace("#include <lights_fragment_begin>",`
  vec3 skylight=ambientLightColor;
+ #if defined( USE_LIGHT_PROBES )
+ skylight+=getLightProbeIrradiance(lightProbe,normal);
+ #endif
  #if NUM_HEMI_LIGHTS > 0
  skylight+=getHemisphereLightIrradiance(hemisphereLights[0],normal);
  #endif
