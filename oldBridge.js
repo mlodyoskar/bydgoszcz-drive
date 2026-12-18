@@ -1,6 +1,6 @@
 import {recordPart} from './fittings.js'
 import {frame} from './masonry.js'
-import {sprays,tuft} from './wood.js'
+import {shoot} from './wood.js'
 import {hash,rng,TAU} from './util.js'
 
 // The Old Town bridge has single lanterns, not the multi-arm standards
@@ -84,7 +84,11 @@ export function riverRail(g,P,a,e,w,side){
  g.bar(at(0,.926,-.036),at(0,.926,.039),.064,iron,6)
 }
 
-const blooms=[0x8362dc,0xa987ff,0xd64471,0xeccde2,0xce3050]
+// Five petunia cultivars. Colour runs from the throat to each lobe.
+const blooms=[
+ [0x49186a,0x8744bb,0xbc8ddd],[0x371c59,0x6746b1,0x9d86de],
+ [0x79192e,0xd43762,0xf387a7],[0xdfbb61,0xf1dfd5,0xfffcf4],[0x6a1238,0xb6165b,0xf24b88]
+]
 export function flowerBox(g,f,x,y,z,angle,seed){
  const random=rng(hash(53*x,39*z)+seed)
  const F=frame(g,x,z,angle),P=F.P
@@ -102,38 +106,60 @@ export function flowerBox(g,f,x,y,z,angle,seed){
   for(const j of [-1,1])F.box(.102*j,y+.222,.31*s,.028,.091,.039,paint)
  }
  F.box(0,y+.319,0,1.088,.041,.641,0x28251b)
- if(f){
-  for(let k=-1;k<=1;k++){
-   let [u,,v]=P(k*.346,0,0)
-   sprays(f,u,y+.286,v,.76+random()*.113,.382+random()*.131,4,0xf2f9d1,k)
-   for(let s of [-1,1]){
-    let [a,,b]=P(k*.371,0,s*.227)
-    tuft(f,a,y+.224,b,.426,.321,4,angle+random()*.55,0xd1e899,0,-s*.765)
-   }
-  }
+ // Sprigs leave the centre of the trough in overlapping layers. Trailing
+ // tips drape over the long rims. From above no crossed planes are exposed.
+ const project=(u,h,v,w,a,l,rise,kind,tint,roll)=>{
+   const [X,,Z]=P(u,0,v),az=a+angle
+   shoot(f,X,y+h,Z,w,Math.cos(az)*l,rise,Math.sin(az)*l,az+1.571,kind,tint,roll)
  }
- // Small open funnels facing in different directions. More flowers hang
- // over the rims, the centres stay above the foliage.
+ if(f){
+   for(let k=-1;k<=1;k++){
+    const u=k*.348
+    for(let i=0;i<5;i++){
+     const a=i*TAU/5+random()*.43
+     project(u,.309,0,.444+random()*.135,a,.207+random()*.09,.284+random()*.098,
+       i%2?0:1,0xd7e9ae,random()*.42-.21)
+    }
+    for(const s of [-1,1]){
+     const a=s*1.57+random()*.36-.18
+     project(u,.618+random()*.05,-s*.121,.441,a,.501,-.163,0,0xe8f2bf,-.16*s)
+     project(u,.581+random()*.095,s*.154,.416,a,.274,-.238,1,0xf9eda8,.135*s)
+     project(u+random()*.105,.513,s*.36,.308,a,.093,-.193-random()*.077,0,0xdce9a8,.08)
+    }
+   }
+   for(const s of [-1,1]){
+     const a=s<0?3.14:0
+     project(s*.313,.618,0,.614,a,.332,-.138,0,0xced998,.067)
+     project(s*.583,.544,0,.469,a,.082,-.192,1,0xf7f1bc,-.05)
+   }
+ }
+ // Heads tilt outward, with a warmer, darker throat and five curled
+ // petals. Tint per vertex instead of a uniform flat polygon.
  const red=seed%5===1
- for(let j=0;j<71;j++){
-   let a=random()*TAU
-   const t=Math.sin(a),s=Math.cos(a),q=Math.sqrt(random())
-   const X=.649*s*q,Z=.444*t*q
-   const H=y+.711+random()*.059-.268*q**3
-   const shade=blooms[random()<.251?(random()>.56?3:4):red?2:random()<.63?0:1]
-   const radius=.024+random()*.022,slope=q*1.49+.312*random()
-   const u=Math.sin(slope),v=Math.cos(slope)
+ const emit=(p,c)=>g.v(p,.5,.5,c,19)
+ for(let j=0;j<55;j++){
+   const a=random()*TAU,t=Math.sin(a),s=Math.cos(a),q=Math.sqrt((j+random())/55)
+   const X=.665*s*q,Z=.443*t*q
+   const H=y+.677+random()*.051-.207*q**3
+   const shade=blooms[random()<.217?(random()>.47?3:4):red?2:random()<.63?0:1]
+   const radius=.027+random()*.019,slope=q*1.21+.344*random()
+   const u=Math.sin(slope),v=Math.cos(slope),phase=TAU*random()
    function point(r,k,dy){
-     const m=k*TAU/5,U=Math.cos(m)*r,V=Math.sin(m)*r
+     const m=k*TAU/15+phase,U=Math.cos(m)*r,V=Math.sin(m)*r
      return P(X+t*U+s*(v*V+u*dy),H-u*V+v*dy,Z-s*U+t*(v*V+u*dy))
    }
-   const center=point(0,0,-.019)
-   let p=point(radius,0,0)
-   for(let k=1;k<6;k++){
-     const next=point(k===5?radius:radius*(.86+.23*random()),k,.006*Math.sin(k*TAU/5))
-     g.tri(center,p,next,19,shade)
+   const center=point(0,0,-.014),start=point(radius*.824,0,-.002)
+   let p=start
+   for(let k=1;k<=15;k++){
+     const tip=k%3
+     const edge=tip ? .91+.127*random() : .79+random()*.071
+     const next=k===15?start:point(radius*edge,k,tip ? .004*random() : -.002)
+     emit(center,shade[0]);emit(p,shade[tip===2?2:1]);emit(next,shade[tip===1?2:1])
      p=next
    }
+   // A narrow stem is visible when viewed horizontally at eye level.
+   const root=P(X*.756,H-.176,Z*.711)
+   g.tri(point(.0035,0,-.011),point(.0035,7,-.011),root,19,0x5d712c)
+   g.tri(point(.0035,4,-.011),point(.0035,11,-.011),root,19,0x56722c)
  }
 }
-
