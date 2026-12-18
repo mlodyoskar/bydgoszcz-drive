@@ -144,7 +144,7 @@ export function building(g,shade,d,b,detail,f){
  if(b.index===22196){parish(g,d,detail,f);return}
  if(b.index===10490||b.index===10492){pavilions(g,b,d,detail);return}
  if(k===8){opera(g,d,b,detail);return}
- if(k===7){granary(g,b,detail);return}
+ if(k===7){granary(g,b,detail,shade);return}
  if(villa(g,shade,d,b,detail,f))return
  if(fordonBuilding(g,shade,d,b,detail,f))return
  if(philharmonic(g,shade,d,b,detail,f))return
