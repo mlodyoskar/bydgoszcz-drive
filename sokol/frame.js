@@ -27,7 +27,7 @@ export const finish={
  glow:[0x51fff3,.24,.18,2.1],hot:[0xcfffff,.24,.18,5.7],red:[0xff4a29,.29,.12,1.67]
 }
 export function builder(low){
- const coords=[],faces=[],normals=[],skin=[],weights=[],color=[],shading=[]
+ const coords=[],faces=[],skin=[],weights=[],color=[],shading=[]
  const q=new T.Quaternion(),e=new T.Euler(),vec=new T.Vector3(),ink=new T.Color()
  let center,slot,paint,metal,shine,emissive
  function material(key){
