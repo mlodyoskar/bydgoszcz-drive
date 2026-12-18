@@ -1,26 +1,31 @@
+// id, display name, player x/z in metres, heading, weather, camera pitch offset
 const places=[
- ["most","Mostowa",75.35,232.5,.409,0],
- ["port","Stary Port",111,157.5,1.263,0],
- ["rynek","Stary Rynek",13.2,341,3.261,0],
- ["kawiarnia","Witryny Rynku",24.06,375.25,-1.86,1],
- ["gersona","Gersona",-1415.4,1581.49,1.2894,0],
- ["kossaka","Kossaka",-1203.259,1285.743,2.699,0],
- ["niemcz","Niemcz",2243.209,-6392.464,.121,0],
- ["wieczor","Rynek po zmroku",13.2,341,3.261,2],
- ["deszcz","Po burzy",21,310,-.557,4]
+ ["most","Mostowa",75.35,232.5,.409,0,-.165],
+ ["port","Stary Port",111,157.5,1.263,0,-.382],
+ ["rynek","Stary Rynek",13.2,341,3.261,0,-.344],
+ ["kawiarnia","Witryny Rynku",24.06,375.25,-1.86,0,-.286],
+ ["gersona","Gersona",-1410.3,1579.1,1.2894,0,-.206],
+ ["balkony","Dziedziniec",-1396.4,1594.7,2.573,0,-.388],
+ ["kossaka","Kossaka",-1203.259,1285.743,2.699,0,-.178],
+ ["niemcz","Niemcz",2243.209,-6392.464,.121,0,-.192],
+ ["zachod","Złota godzina",19.1,364.81,3.389,1,-.38],
+ ["wieczor","Rynek po zmroku",13.2,341,3.261,2,-.345],
+ ["deszcz","Deszcz na Rynku",17,310,-.643,3,-.338],
+ ["burza","Po burzy",91.5,187.56,-.446,4,-.157]
 ]
 export function cityTour(game,conditions,view){
  const root=document.getElementById("labPlaces")
+ document.getElementById("labCount").textContent=places.length+" miejsc"
  let current=-1
  function visit(i){
   if(i<0||i>=places.length||!["drive","pause"].includes(game.mode()))return
-  const [id,name,x,z,a,weather]=places[i]
-  current=i
+  const [,name,x,z,a,weather,angle]=places[i]
   game.map.cancel()
   game.set("drive")
   if(game.walk({name,x,z,a})){
     if(conditions.current()!==weather)conditions.select(weather)
-    view.preview(a,[-.165,-.382,-.344,-.286,-.206,-.178,-.192,-.345,-.276][i])
+    current=i
+    view.preview(a,angle)
     game.map.update()
     game.toast(name+"  ·  "+(i+1)+" / "+places.length+"  ·  I dalej")
   }else game.toast("Brak miejsca na chodniku")
