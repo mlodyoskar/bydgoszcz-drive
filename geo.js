@@ -1,3 +1,4 @@
+import {deckLight,pavingShadow} from "./quarry.js"
 import {roadScans,streetTexture,bridgeStone} from "./roadScans.js"
 import {bayPaving} from "./districtBays.js"
 import {fenestraGlazing,fenestraPatina} from "./fenestraGlazing.js"
@@ -26,7 +27,7 @@ export function materials(env,d) {
     shader.uniforms.surfaces={value:finishes};shader.uniforms.panels={value:panels};shader.uniforms.signalClock=signalClock;
     shader.vertexShader =
       "attribute float tile; varying float cell; varying vec3 panePt;\n" +
-      shader.vertexShader.replace(
+      shader.vertexShader.replace("#include <shadowmap_vertex>",pavingShadow(true)).replace(
         "#include <begin_vertex>",
         "#include <begin_vertex>\n cell=tile; panePt=(modelMatrix*vec4(position,1.)).xyz;",
       );
@@ -38,6 +39,7 @@ export function materials(env,d) {
  float idx=floor(cell+.5);
  vec2 wallSlope=vec2(0.);
  vec3 deckSlope=vec3(0.);
+ float deckFinish=0.,deckSheen=0.,deckPond=0.;
  vec2 orig=vMapUv;
  vec2 at=(vec2(mod(idx,8.),7.-floor(idx/8.))+.016+fract(orig)*.968)/8.;
  vec2 dx=dFdx(orig)/8.; vec2 dy=dFdy(orig)/8.;
@@ -145,11 +147,12 @@ export function materials(env,d) {
        float on=1.-step(.3,abs(phase-mod(n,3.)));
        outgoingLight=diffuseColor.rgb*(.034+on*3.1)+vec3(.01);
      }
-     bool isDeck=(idx==-64.||idx==-63.||idx==-62.||idx==-60.||idx==-61.||idx==48.||idx==49.||idx==50.||idx==13.||idx==17.);
+     ${deckLight}
+     bool isDeck=(idx>=-67.&&idx<=-60.)||(idx>=48.&&idx<=50.)||idx==13.||idx==17.;
      float roadWater=0.;
      if(isDeck&&wetness>.0){
        vec3 face=inverseTransformDirection(normal,viewMatrix);
-       roadWater=wetness*smoothstep(.75,.999,abs(face.y))*(idx==50.?.55:.83);
+       roadWater=wetness*smoothstep(.75,.999,abs(face.y))*(deckFinish>0.?deckPond:idx==50.?.55:.83);
        outgoingLight*=1.-roadWater*.413;
      }
      #include <opaque_fragment>

@@ -9,7 +9,17 @@ export function ironCover(g,x,z,a,detail=false){
  const flange=(r,R,h,H,c)=>g.pole(x,z,h,H,r,R,c,n)
  const point=(u,t,y)=>[x+u*Math.cos(t+a),y,z+u*Math.sin(t+a)]
  // Repair seam, sloped rim, dark joint and a continuous centre plate.
- disk(.373,.009,0x443f39)
+ // Replace the old uniform repair disc with an irregular cutout.
+ // UVs in metres from the centre keep the steel joint exactly circular
+ // while the poured bedding follows a chipped, slightly larger rim.
+ const radius=(i)=>.418+.029*Math.sin((i%n)*17.71+seed%9)+.017*Math.cos((i%n)*.65+seed%27)
+ const patch=(u,t)=>{
+   const p=point(u,t,.009)
+   g.v(p,p[0]-x,p[2]-z,0xffffff,-67)
+ }
+ for(let i=0;i<n;i++){
+   patch(0,0);patch(radius(i),TAU*i/n);patch(radius(i+1),TAU*(i+1)/n)
+ }
  flange(.362,.349,.009,.016,0x736a5b)
  disk(.349,.016,0x605e58)
  disk(.319,.018,0x1e1d1b)

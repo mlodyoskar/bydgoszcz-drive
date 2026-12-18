@@ -160,10 +160,11 @@ export function curbSection(d,cell,g,marks){
    let hi=p(a-.013,.003,h-dy),end=p(e+.013,.003,H-dy)
    g.quad(left,right,end,hi,53,0xb6aea1,(e-a)/2.5,.081,.097)
    span(a-.023,e+.023,.003,.031,h-dy,H-dy,h,H,0xe7ded4,53,1.3)
-   span(a-.011,e+.011,.031,w,h,H,h,H,m,53,1.47)
-   span(a-.021,e+.021,w,w+shoulder,h-.008,H-.008,.005,.005,old?0xcec4b8:0xcac8c4,old?53:50,3.376)
-   span(a-.014,e+.014,-.21,.006,.009,.012,.014,.017,old?0x9d978e:0x797771,old?49:53,1.85)
-   if(i>0||n>2)span(a,a+.018,.022,w,h+.008,h+.008,h+.008,h+.008,0x676863,19)
+   span(a-.011,e+.011,.031,w,h,H,h,H,m,-65,1)
+   span(a-.021,e+.021,w,w+shoulder,h-.008,H-.008,.005,.005,old?0xcec4b8:0xcac8c4,old?-63:50,old?2.796:3.376)
+   span(a-.014,e+.014,-.21,.006,.009,.012,.014,.017,old?0x9d978e:0xa09d95,old?49:-66,old?1.85:1)
+   // End joints and bedding are now shaded on the actual kerb top.
+   // Avoid lifting a wide, separate black strip above every block.
    if(i%11===5&&L>14&&random()<.61&&H>.091){
     let u=(a+e)*.5
     span(u-.363,u+.363,-.419,-.013,.019,.019,.019,.019,0x565a59,19)

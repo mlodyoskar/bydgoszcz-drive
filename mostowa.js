@@ -128,7 +128,7 @@ export function mostowa(g,d){
    pave(a,b,u-.047*j,u,U-.047*j,U,.006,.006,19,0x514b45,2)
    face(point(a,u,h-.011),point(b,U,H-.011),.181)
    g.quad(point(a,u,h-.011),point(b,U,H-.011),point(b,U+j*.023,H+.003),point(a,u+j*.023,h+.003),53,0xfff3dd,(b-a)*.64,.016)
-   band(.023,.247,.003,53,i%4?0xf9eee1:0xeee3d7,1.58)
+   band(.023,.247,.003,-65,i%4?0xf9eee1:0xeee3d7,1)
    band(.247,.527,0,49,0xccc6bc,2.34)
    pave(a,b,u+.527*j,f,U+.527*j,F,h,H,-63,0xfefdfa,2.796)
    if(i>1&&i%3===0){
