@@ -16,6 +16,11 @@ async function check(){
   await p.addInitScript(()=>{
    window.testPad={id:"Xbox Wireless Controller",index:1,mapping:"standard",connected:true,
     axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))}
+   window.bursts=[]
+   window.testPad.vibrationActuator={playEffect(type,effect){
+    window.bursts.push({type,...effect})
+    return Promise.resolve("complete")
+   }}
    window.slots=[null,null,null,null]
    Object.defineProperty(navigator,"getGamepads",{value:()=>window.slots})
   })
@@ -64,6 +69,13 @@ async function check(){
   await pad({7:1,2:1},[],2120)
   await pad({2:1},[0,-1],2640)
   assert(await p.evaluate(()=>test.foot.s.speed>74&&test.foot.s.pitch>1.31))
+  await p.evaluate(()=>{window.bursts=[]})
+  await pad({5:1},[],235)
+  await p.waitForFunction(()=>test.foot.s.speed>174.75&&test.foot.s.overdrive>.99)
+  assert(await p.evaluate(()=>test.foot.suit.root.getObjectByName("Dopalacze drugiego stopnia")?.visible))
+  assert.deepEqual(await p.evaluate(()=>bursts.map(x=>[x.type,x.duration])),[["dual-rumble",162]])
+  await pad({2:1},[0,-1])
+  await p.waitForFunction(()=>test.foot.s.speed<89&&test.foot.s.overdrive<.004)
   await pad();await tap(1)
   await p.waitForFunction(()=>!test.foot.s.suit&&test.foot.jetpack?.root.visible)
   await tap(10);await pose("jetpack");await tap(3);await pose("chute")
@@ -72,7 +84,7 @@ async function check(){
   await p.keyboard.press("g");await mode("pause")
   assert.equal(await p.evaluate(()=>!!test.gamepad.controller.current),false)
   assert.deepEqual(failures,[])
-  console.log("Passed analog car, garage, map, walking, jump, jetpack, chute, level suit flight, disconnect, reconnect and keyboard takeover.")
+  console.log("Passed analog car, garage, map, walking, jump, jetpack, chute, level suit flight, RB afterburner, disconnect, reconnect and keyboard takeover.")
  }finally{await browser.close()}
 }
 check().catch(e=>{console.error(e);process.exitCode=1})

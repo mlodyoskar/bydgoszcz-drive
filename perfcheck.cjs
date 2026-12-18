@@ -4,13 +4,14 @@ const path=require("node:path")
 const fs=require("node:fs/promises")
 const assert=require("node:assert/strict")
 const profiles={
+ suit:{width:1920,height:1080,n:240,cases:["catch","cruise","afterburner","nitroII","bankRain"]},
  foot:{width:1920,height:1080,n:202,cases:["walk","sprint","shallows","swimming","rainSwim","parachute","fold","dive","jetpack","hover","tumble"]},
  full:{width:1920,height:1080,n:126,cases:["kossaka","market","runway","bridge","low","high","dusk","rain"]},
  small:{width:1152,height:720,n:216,cases:["gersona","runway","bridge","low","high","dusk","rain","market","kossaka"]},
  audio:{width:1920,height:1080,n:211,cases:["kossaka","crowd","storm","rain","runway"]}
 }
 const [profile="full",game="Bydgoszcz-Drive.html"]=process.argv.slice(2)
-assert(profiles[profile],"Use foot, full, small or audio as the profile")
+assert(profiles[profile],"Use foot, full, small, suit or audio as the profile")
 const {width,height,n,cases}=profiles[profile]
 
 async function check(browser){
@@ -85,6 +86,11 @@ async function check(browser){
     key(true,"KeyF");key(false,"KeyF")
     key(true,"ShiftLeft")
    }
+   const suit=["catch","cruise","afterburner","nitroII","bankRain"].includes(name)
+   if(suit){
+    test.conditions.select(name==="bankRain"?3:0)
+    test.gamepad.exercise("suit")
+   }
    if(name==="jetpack")test.gamepad.exercise("jetpack")
    if(name==="hover"){
     test.gamepad.exercise("swim");key(true,"KeyJ");key(false,"KeyJ")
@@ -94,6 +100,10 @@ async function check(browser){
    for(let i=0;i<38;i++){await refresh();frame()}
    const driving=["gersona","runway","kossaka","rain","bridge"].includes(name)
    if(name==="jetpack"){key(true,"Space");key(true,"ShiftLeft")}
+   if(suit&&name!=="catch")key(true,"KeyW")
+   if(name==="afterburner"||name==="bankRain")key(true,"ShiftLeft")
+   if(name==="nitroII"||name==="bankRain")key(true,"KeyN")
+   let peak=0
    if(driving||walking)key(true,"KeyW")
    if(["runway","sprint","swimming","rainSwim"].includes(name))key(true,"ShiftLeft")
    const modes=new Set(),interval=[],cpu=[],triangles=[],draws=[],x=car.x,z=car.z
@@ -102,17 +112,24 @@ async function check(browser){
     await refresh()
     r.info.reset()
     const before=performance.now()
+    if(name==="bankRain"&&(i===89||i===172))key(i===89,"KeyD")
+    if(name==="catch"&&(i===19||i===91||i===185)){
+     const code=i===19?"KeyZ":i===91?"KeyF":"KeyZ"
+     key(true,code);key(false,code)
+    }
     if(name==="jetpack"&&i===92)key(true,"KeyW")
     if(name==="fold"&&(i===78||i===124)){
      key(true,"Space");key(false,"Space")
     }
     frame()
     const end=performance.now()
-    if(car.onFoot)modes.add(car.person.mode)
+    if(car.onFoot)modes.add(suit&&car.person.suit?"suit":car.person.mode)
+    if(suit&&car.person?.suit)peak=Math.max(peak,car.person.speed)
     cpu.push(end-before);interval.push(end-previous);previous=end
     triangles.push(r.info.render.triangles);draws.push(r.info.render.calls)
    }
    if(name==="jetpack"){key(false,"Space");key(false,"ShiftLeft");key(false,"KeyW")}
+   if(suit){key(false,"KeyN");key(false,"ShiftLeft");key(false,"KeyD");key(false,"KeyW")}
    if(name==="dive")key(false,"ShiftLeft")
    if(driving||walking)key(false,"KeyW")
    if(["runway","sprint","swimming","rainSwim"].includes(name))key(false,"ShiftLeft")
@@ -124,11 +141,18 @@ async function check(browser){
    const elapsed=stats(interval),gl=r.getContext()
    await refresh();frame()
    gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
-   return {modes:[...modes],fps:1000/elapsed.mean,elapsed,cpu:stats(cpu),triangles:stats(triangles),draws:stats(draws),
+   return {...(suit?{peakKmh:peak*3.6}:{}),modes:[...modes],fps:1000/elapsed.mean,elapsed,cpu:stats(cpu),triangles:stats(triangles),draws:stats(draws),
     ratio:r.getPixelRatio(),metres:Math.hypot(car.x-x,car.z-z),jump,webgl:gl.getError()}
   },{name,n})
   assert.deepEqual(errors,[])
   const q=scenes[name]
+  if(name==="catch")assert(["suit","freefall","chute"].every(k=>q.modes.includes(k)))
+  if(name==="cruise"||name==="bankRain"||name==="afterburner"||name==="nitroII"){
+   assert.deepEqual(q.modes,["suit"])
+   const cap=name==="cruise"?153:name==="afterburner"?315:630
+   assert(q.peakKmh>cap-3&&q.peakKmh<=cap+.01,"Sokół did not reach its target speed")
+   assert(q.metres>135)
+  }
   if(name==="fold")assert(q.modes.includes("freefall")&&q.modes.includes("chute"))
   if(name==="dive")assert.deepEqual(q.modes,["freefall"])
   if(name==="jetpack"||name==="hover")assert.deepEqual(q.modes,["jetpack"])

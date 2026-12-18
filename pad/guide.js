@@ -6,7 +6,7 @@ const tips={
  swim:[["LS","Płyń"],["X","Szybciej"],["A","Na brzeg"],["B","Jetpack"]],
  freefall:[["A","Spadochron"],["X","Nurkuj"],["LT","Hamuj"],["B","Jetpack"]],
  chute:[["LS","Steruj"],["LT","Hamuj"],["A","Zwiń"],["B","Jetpack"]],
- suit:[["LS","Lot"],["RT","W górę"],["LT","W dół"],["X","Turbo"],["LS↓","Zdejmij"],["Y","Spadochron"]],
+ suit:[["LS","Lot"],["RT","W górę"],["LT","W dół"],["X","Turbo"],["RB","2× nitro"],["Y","Spadochron"]],
  jetpack:[["RT","W górę"],["LT","W dół"],["X","Turbo"],["B","Wyłącz"],["Y","Spadochron"]],
  heli:[["RT","W górę"],["LT","W dół"],["LB/RB","Obrót"],["A","Zawis"],["LS↓","Ląduj"]],
  jet:[["RT","Ciąg"],["LS","Stery"],["X","Turbo"],["B","Podwozie"],["A","Poziomuj"]],
@@ -26,7 +26,7 @@ export function padGuide(p,state){
  const triggers=[...help.querySelectorAll(".padGas s")],dots=[...help.querySelectorAll(".padLever i")]
  const colors="ABXY".split("").map(k=>help.querySelector('[data-face="'+k+'"]'))
  let previous="",last=-1
- for(const [selector,key] of [["#mini kbd","View"],["#jetToggle kbd","B"],["#suitToggle kbd","LS↓"],["#actionKey","Y"],["#aeroGarage kbd","Menu"],["#openCars span","☰"],["#launchKX kbd","B"],["#landKX kbd","B"],["#damage kbd","↓"]]){
+ for(const [selector,key] of [["#mini kbd","View"],["#jetToggle kbd","B"],["#suitToggle kbd","LS↓"],["#suitNitro kbd","RB"],["#actionKey","Y"],["#aeroGarage kbd","Menu"],["#openCars span","☰"],["#launchKX kbd","B"],["#landKX kbd","B"],["#damage kbd","↓"]]){
   const el=document.querySelector(selector)
   if(el)el.dataset.padLabel=key
  }
@@ -71,6 +71,8 @@ export function padMessage(text){
  return text
   .replace("↑ w dół · ↓ w górę · A i D skręcają","LS steruje lotem · LB i RB obracają")
   .replace("Spacja w górę · X w dół","RT w górę · LT w dół")
+  .replace("W lot · N podwójne nitro · F spadochron","LS lot · RB podwójne nitro · Y spadochron")
+  .replace("Z anuluje","LS anuluje")
   .replace("Spacja hamuje","A hamuje")
   .replace("B przerywa manewr","Wciśnij LS, aby przerwać")
   .replace("X przerywa manewr","B przerywa manewr")

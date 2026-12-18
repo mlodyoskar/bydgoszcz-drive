@@ -2,6 +2,7 @@
 const places=[
  ["most","Mostowa",75.35,232.5,.409,0,-.165],
  ["port","Stary Port",111,157.5,1.263,0,-.382],
+ ["spichrze","Spichrze nad Brdą",143,169,-3.0323,0,-.172],
  ["rynek","Stary Rynek",13.2,341,3.261,0,-.344],
  ["kawiarnia","Witryny Rynku",24.06,375.25,-1.86,0,-.286],
  ["gersona","Gersona",-1410.3,1579.1,1.2894,0,-.206],

@@ -250,11 +250,16 @@ export function onFoot({scene,env,d,camera,player:p,car,flight,flow,garage,fx,ge
   const pack=s.mode==="jetpack",falling=s.mode==="freefall"
   const sprint=keys.has("ShiftLeft")||keys.has("ShiftRight")||keys.has("Nitro")||!!pad?.fast||!!(pad&&!pack&&pad.rt>.39)
   const padForward=-(pad?.y||0),padTurn=pad?.x||0
+  // N, the right bumper and the touch accelerator each command forward
+  // thrust on their own. Pulling back cancels it, including on a stick.
+  const hot=pack&&s.suit&&!down&&Math.min(stick.forward,padForward)>-.14&&(
+    keys.has("KeyN")||keys.has("DoubleShiftLeft")||keys.has("DoubleShiftRight")||
+    keys.has("SuitBurn")||keys.has("Nitro")||!!pad?.overdrive)
   const before=s.door
-  const drive=s.mode==="chute"&&sprint?1:up
+  const drive=hot||s.mode==="chute"&&sprint?1:up
   const controls=view.controls(s,dt,{up:Math.max(drive,stick.forward,padForward),down:Math.max(down,-stick.forward,-padForward,falling||s.mode==="chute"?pad?.lt||0:0),
    turn:clamp(right-left+stick.turn+padTurn,-1,1),ascend:keys.has("Space")||pad?.a||pad?.rt||0,descend:keys.has("KeyX")||pad?.lt||0,
-   boost:sprint||stick.sprint,dive:s.mode==="freefall"&&sprint,sprint:sprint||stick.sprint,analog:!!(stick.forward||stick.turn||padForward||padTurn)})
+   overdrive:hot,boost:hot||sprint||stick.sprint,dive:s.mode==="freefall"&&sprint,sprint:sprint||stick.sprint,analog:!!(stick.forward||stick.turn||padForward||padTurn)})
   if(approach&&(!waiting(s)||up||down||left||right||stick.forward||stick.turn||padForward||padTurn))approach=null
   motion.step(dt,approach&&approachDoor(dt)||controls)
   if(before>.06&&s.door<=.06)game().personSound("latch",1,s)

@@ -5,14 +5,18 @@ const unit=v=>clamp(Number(v)||0,0,1)
 const ease=t=>(t=unit(t),t*t*(3-2*t))
 const damp=(a,b,k,h)=>b+(a-b)*Math.exp(-k*h)
 const move=(a,b,step)=>a+clamp(b-a,-step,step)
-export const suitCruise=42.5,suitBoost=87.5
+export const suitCruise=42.5,suitBoost=87.5,suitOverdrive=175
 
 export function flySuit(s,input,dt,agl,ceiling){
  const height=Number.isFinite(agl)?Math.max(0,agl):100
  const turn=clamp(Number(input.turn)||0,-1,1)
  const drive=unit(input.up)-unit(input.down)
  const climb=unit(input.ascend)-unit(input.descend)
- const accelerate=unit(input.boost)*(drive||climb?1:0)
+ const second=drive>0?unit(input.overdrive):0
+ const accelerate=Math.max(unit(input.boost),second)*(drive||climb?1:0)
+ // The central nozzle progressively unloads within the last few metres.
+ // A hard reverse command takes precedence over either accelerator.
+ const clearance=ease((height-.86)/2.57)
  const ground=ease((height-.35)/2.13)
  const landing=climb<0?ease((height-.6)/19.4):1
  const n=Math.max(1,Math.ceil(dt*120)),h=dt/n
@@ -22,19 +26,27 @@ export function flySuit(s,input,dt,agl,ceiling){
    s.open=Math.max(0,s.open-h*3.43)
    s.boost=damp(s.boost,accelerate*ignition,accelerate?4.3:7.8,h)
    const speed=Math.hypot(s.vx,s.vz)
+   const want=second*ease((s.boost-.083)/.54)*ignition
+   // The dorsal cowls part before the long burn starts. Its exhaust
+   // trails off on button release while drag acts immediately.
+   s.overdrive=damp(s.overdrive||0,want,want?5.56:9.25,h)
+   if(!want&&s.overdrive<.0005)s.overdrive=0
+   const burn=ease((s.overdrive-.13)/.84)*clearance*second
+   const excess=clamp((speed-suitBoost)/(suitOverdrive-suitBoost),0,1)
    const load=clamp(speed/suitBoost,0,1)
-   const lean=turn*(.305+load*.712)
+   const lean=turn*(.305+load*.712+.191*excess)
    s.bank=damp(s.bank,lean,7.37,h)
-   const yaw=s.bank*(2.18-1.157*load)/(.305+load*.712)
+   const yaw=s.bank*(2.18-1.157*load-.166*excess)/(.305+load*.712+.191*excess)
    const angle=s.a+yaw*h*.5,sn=Math.sin(angle),cs=Math.cos(angle)
    const forward=sn*s.vx-cs*s.vz
    s.a+=yaw*h
    // Leave enough distance to enter a feet-first landing. A strut or
    // pavement edge just below the boots is not a request to land.
-   const ideal=drive*(drive>0?suitCruise+(suitBoost-suitCruise)*s.boost:10+8*s.boost)
+   const ideal=drive*(drive>0?suitCruise+(suitBoost-suitCruise)*s.boost+(suitOverdrive-suitBoost)*burn:10+8*s.boost)
    const cruise=ideal*(.283+.717*ground)*(.072+.928*landing)*ignition
    const brake=!drive||forward*drive<0||forward>cruise+4
-   const force=(brake?51:31)+s.boost*16+load*Math.abs(turn)*77+(1-landing)*38
+   const normal=(brake?51:31)+s.boost*16+load*Math.abs(turn)*77+(1-landing)*38
+   const force=normal+(brake?excess*159:burn*92)+excess*Math.abs(turn)*94
    const dx=sn*cruise-s.vx,dz=-cs*cruise-s.vz
    const error=Math.hypot(dx,dz)
    const gain=Math.min(1-Math.exp(-(brake?6.89:5.21)*h),force*h/Math.max(.0001,error))
@@ -46,13 +58,13 @@ export function flySuit(s,input,dt,agl,ceiling){
    const bankedPitch=1.562-clamp(path,-.73,.91)
    const hover=clamp((cruise-forward)*.010+drive*.184,-.447,.478)
    s.pitch=damp(s.pitch,hover+(bankedPitch-hover)*horizontal,6.69,h)
-   let vertical=climb>0?climb*(18+17*s.boost):climb*(1.68+landing*(12.32+10*s.boost))
+   let vertical=climb>0?climb*(18+17*s.boost+14*burn):climb*(1.68+landing*(12.32+10*s.boost))
    if(s.jetLift!=null){
     const gap=s.jetLift-(s.y||0)
     if(gap<.024)s.jetLift=null
     else vertical=Math.min(7.5,gap*3.94)
    }
-   vertical=Math.min(vertical,clamp((ceiling-height)*1.31,-12,35))
+   vertical=Math.min(vertical,clamp((ceiling-height)*1.31,-12,49))
    const old=s.vy
    const upward=Math.min(89,38+14*s.boost+Math.max(0,-old-5)*4.65)
    const downward=31.4+8.8*s.boost

@@ -102,6 +102,7 @@ const combine=`
  uniform sampler2D image,coarse,depth,bloom1,bloom2,bloom3;
  uniform vec2 clipDepth,inverseSize;
  uniform float occlusionStrength,glowStrength,grade,boost;
+ uniform vec4 jetRush;
  float linearDepth(vec2 p){return 1./mix(clipDepth.x,clipDepth.y,texture2D(depth,p).x);}
  uniform vec3 eyePos;
  ${wetRoad}
@@ -157,7 +158,24 @@ const combine=`
    color+=max(vec3(0.),bloom)*glowStrength;
    // Mild peripheral motion only. Keep the centre of the road, mirrors
    // and the instruments stable while using nitrous.
-   if(boost>.006&&z>4.5&&radial>.302){
+   if(jetRush.w>.002&&z>4.5&&radial>.134){
+     // Per-pixel translation through the previous shutter interval. The
+     // projected focus follows the flight path during a bank or a dive.
+     // A short cap keeps nearby windows and road edges recognisable.
+     vec2 trail=(jetRush.xy+p2*jetRush.z)*(.0125/max(8.,z));
+     trail*=min(1.,.049/max(.0001,length(trail)));
+     float edge=smoothstep(.134,.98,radial)*jetRush.w;
+     vec3 blur=texture2D(image,uv0+trail*.125).rgb;
+     blur+=texture2D(image,uv0+trail*.25).rgb;
+     blur+=texture2D(image,uv0+trail*.375).rgb;
+     blur+=texture2D(image,uv0+trail*.5).rgb;
+     blur+=texture2D(image,uv0+trail*.625).rgb;
+     blur+=texture2D(image,uv0+trail*.75).rgb;
+     blur+=texture2D(image,uv0+trail*.875).rgb;
+     blur+=texture2D(image,uv0+trail).rgb;
+     color=mix(color,blur*.125,.86*edge);
+     color*=1.-edge*.134;
+   }else if(boost>.006&&z>4.5&&radial>.302){
      vec2 stride=p2*(.00185*boost*min(1.3,radial));
      vec3 smear=texture2D(image,uv0-stride).rgb;
      smear+=texture2D(image,uv0-2.*stride).rgb;
@@ -183,7 +201,7 @@ const combine=`
 `
 export function optics(r){
  const can=r.extensions.has("EXT_color_buffer_float")&&r.capabilities.isWebGL2!==false
- const options={boost:0,body:null,wet:0,env:null,rainTime:0,enabled:can,ao:.978,glow:.075,grade:1,samples:4}
+ const options={boost:0,suit:null,body:null,wet:0,env:null,rainTime:0,enabled:can,ao:.978,glow:.075,grade:1,samples:4}
  if(!can)return {options,draw:(scene,camera)=>r.render(scene,camera)}
  let unit=new T.BufferGeometry()
  unit.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3))
@@ -205,7 +223,8 @@ export function optics(r){
  const blur=pass(glow,{image:{value:null},size:{value:new T.Vector2()},extract:{value:0}})
  const viewAxes={value:new T.Matrix3()},eyePos={value:new T.Vector3()}
  const mist=pass(scatter,{depth,lens,clipDepth,viewAxes,eyePos,worldToSun:{value:new T.Matrix4()},occluders:{value:null}})
- const final=pass(combine,{particulate:{value:0},sunTint:{value:new T.Color()},lightDirection:{value:new T.Vector3()},airField:texture(air),boost:{value:0},lens,drivingRain:{value:0},bodyFrame:{value:new T.Matrix3()},viewAxes,wet:{value:0},timeRain:{value:0},fallbackSky:{value:null},eyePos,depth,image,coarse:texture(shade),bloom1:texture(down[0]),bloom2:texture(down[1]),bloom3:texture(down[2]),inverseSize,clipDepth,occlusionStrength:{value:1},glowStrength:{value:.07},grade:{value:1}},true)
+ const jetRush={value:new T.Vector4(0,0,0,0)}
+ const final=pass(combine,{jetRush,particulate:{value:0},sunTint:{value:new T.Color()},lightDirection:{value:new T.Vector3()},airField:texture(air),boost:{value:0},lens,drivingRain:{value:0},bodyFrame:{value:new T.Matrix3()},viewAxes,wet:{value:0},timeRain:{value:0},fallbackSky:{value:null},eyePos,depth,image,coarse:texture(shade),bloom1:texture(down[0]),bloom2:texture(down[1]),bloom3:texture(down[2]),inverseSize,clipDepth,occlusionStrength:{value:1},glowStrength:{value:.07},grade:{value:1}},true)
  function drawFull(target,mat){
    quad.material=mat;r.setRenderTarget(target);r.render(quad,cam)
  }
@@ -258,6 +277,13 @@ export function optics(r){
    final.uniforms.glowStrength.value=options.glow
    final.uniforms.grade.value=options.grade
    final.uniforms.boost.value=options.boost
+   const suit=options.suit
+   if(suit&&(suit.overdrive>.015||suit.speed>89)){
+     // w=0 cancels the camera translation, leaving a velocity in view space.
+     const velocity=jetRush.value.set(suit.vx,suit.vy,suit.vz,0).applyMatrix4(camera.matrixWorldInverse)
+     velocity.x/=lens.value.x;velocity.y/=lens.value.y
+     velocity.w=Math.min(1,.41*suit.overdrive+.72*T.MathUtils.smoothstep(suit.speed,76,165))
+   }else jetRush.value.set(0,0,0,0)
    drawFull(null,final)
    r.autoClear=auto
    // With autoReset disabled Three already accumulated all passes.

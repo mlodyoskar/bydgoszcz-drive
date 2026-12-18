@@ -304,9 +304,11 @@ async function init() {
       lastEnv = time;
     }
     let parked=garage.active()
+    post.options.suit=null
     document.body.classList.toggle("pilot",flying&&cam===2)
     if(walking){
       post.options.body=null;post.options.boost=foot.s.suit&&!parked&&!photo.active()?foot.s.boost*clamp((foot.s.speed-43)/47,0,.81):0
+      if(foot.s.suit&&!parked&&!photo.active())post.options.suit=foot.s
       foot.render(dt,time,parked)
       windowView.update(legendTarget(d),!parked&&foot.s.mode==="idle"&&!foot.view.manual&&!photo.active())
       waterContact()

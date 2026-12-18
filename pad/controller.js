@@ -10,16 +10,19 @@ export function xbox(options){
  const state=inputState(),{tap,held,signals}=state
  const menu=navigation(state,options),guide=padGuide(p,state)
  let inUse=false,wasConnected=false,priorMode=mode(),blocked=false
- let damage=0,recoil=0,lastPulse=-1000
+ let damage=0,recoil=0,lastPulse=-1000,ignited=false
  function pulse(pad,now){
-  const force=Math.min(1,Math.max((p.damage-damage)*4,(p.recoil-recoil)*1.25))
+  const fire=p.onFoot&&p.person?.suit?p.person.overdrive||0:0
+  const impulse=fire>.42&&!ignited
+  if(impulse||fire<.1)ignited=impulse
+  const force=p.onFoot?(impulse?.53:0):Math.min(1,Math.max((p.damage-damage)*4,(p.recoil-recoil)*1.25))
   damage=p.damage||0;recoil=p.recoil||0
-  if(!inUse||!(force>.045)||now-lastPulse<210||p.onFoot)return
+  if(!inUse||!(force>.045)||now-lastPulse<210)return
   const actuator=pad?.vibrationActuator
   if(!actuator?.playEffect)return
   lastPulse=now
   try{
-   actuator.playEffect("dual-rumble",{duration:45+Math.round(115*force),weakMagnitude:Math.min(1,.21+force),strongMagnitude:force,startDelay:0})?.catch(()=>{})
+   actuator.playEffect("dual-rumble",{duration:impulse?162:45+Math.round(115*force),weakMagnitude:impulse?.37:Math.min(1,.21+force),strongMagnitude:force,startDelay:0})?.catch(()=>{})
   }catch{}
  }
  function use(on){
@@ -87,7 +90,7 @@ export function xbox(options){
    menu.clear()
    priorMode=mode()
   }
-  signals.a=held(A);signals.fast=held(X)
+  signals.a=held(A);signals.fast=held(X);signals.overdrive=held(RB)
   signals.shoulder=+held(RB)-held(LB)
   if(priorMode==="drive"){
    pulse(pads[state.index],now)

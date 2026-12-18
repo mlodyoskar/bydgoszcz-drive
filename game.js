@@ -161,6 +161,7 @@ export function game(d, p, jump, view) {
       return p.onFoot
     }
   });
+  let lastBurn=-Infinity
   const down = (e) => {
     let code = e.code;
     if(mode==="online")return
@@ -229,6 +230,13 @@ export function game(d, p, jump, view) {
     if (mode != "drive") return;
     if(code==="KeyF"){e.preventDefault();foot.toggle();walking.update();return}
     if(p.onFoot){
+      if((code==="ShiftLeft"||code==="ShiftRight")&&foot.s.suit){
+        const now=performance.now()
+        if(now-lastBurn<355&&now-lastBurn>22){
+          keys.add("Double"+code)
+          lastBurn=-Infinity
+        }else lastBurn=now
+      }
       if(code==="Space"){if(foot.s.mode==="jetpack")keys.add("Space");else foot.action();return}
       if(code==="KeyR"){foot.restore();return}
     }
@@ -271,7 +279,10 @@ export function game(d, p, jump, view) {
     }
   })
   window.addEventListener("keydown", down);
-  window.addEventListener("keyup", (e) => keys.delete(e.code));
+  window.addEventListener("keyup", e=>{
+    keys.delete(e.code)
+    if(e.code==="ShiftLeft"||e.code==="ShiftRight")keys.delete("Double"+e.code)
+  });
   window.addEventListener("blur", () => {
     keys.clear();foot.stick.clear();foot.view.clear();
     if (mode == "drive"&&!view.online()?.net.active && (Math.abs(p.v) > 0.2||(p.helicopter||p.winged)&&!p.flight.onGround)) set("pause");
@@ -313,7 +324,7 @@ export function game(d, p, jump, view) {
       const x=86.4,z=193.4,a=1.387
       jump(x,z,a)
       foot.walkAt(x,z,a,d.surface(x,z).y,92)
-      if(foot.jet(true))toast("Sokół · W do przodu · Shift dopalacz · F spadochron")
+      if(foot.jet(true))toast("Sokół · W lot · N podwójne nitro · F spadochron")
       walking.update()
     }else if(k==="jetpack"){
       const launched=walk({name:"Stary Rynek",x:20,z:333,a:3.26})
@@ -375,8 +386,9 @@ export function game(d, p, jump, view) {
     set("drive")
     toast("Jazda próbna · "+label)
   }
-  for (let el of document.querySelectorAll("#touch button")) {
+  for (let el of document.querySelectorAll("#touch button, #suitNitro")) {
     el.onpointerdown = (e) => {
+      if(el.id==="suitNitro")e.preventDefault()
       el.setPointerCapture(e.pointerId);
       if(p.onFoot&&el.dataset.code==="Space"&&foot.s.mode!=="jetpack"){if(foot.s.mode==="chute")keys.add("TouchBrake");else foot.action()}
       else if(el.dataset.code)keys.add(el.dataset.code);

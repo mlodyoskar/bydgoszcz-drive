@@ -152,6 +152,16 @@ async function verify(){
     return s?.suit&&s.mode==="jetpack"&&s.speed>85&&s.pitch>1.47
   })
   await other.keyboard.up("w");await other.keyboard.up("Shift")
+  await other.keyboard.down("n")
+  await p.waitForFunction(()=>{
+    const r=test.online.cars.slots.get(2)
+    return r?.p?.overdrive>.7&&r.model?.mesh.getObjectByName("Dopalacze drugiego stopnia")?.visible
+  })
+  await p.waitForFunction(()=>{
+    const s=test.online.net.peers.get(2).track.last
+    return s?.suit&&s.overdrive>.98&&s.speed>174.6
+  })
+  await other.keyboard.up("n")
   await key("j",other)
   await p.waitForFunction(()=>{
     const remote=test.online.cars.slots.get(2)
@@ -159,7 +169,7 @@ async function verify(){
   })
   await key("z",other);await p.waitForFunction(()=>test.online.net.peers.get(2).track.last.suit)
   await key("f",other);await relay("chute",1)
-  console.log("Passed remote rescue suit visibility, 300 km/h flight, switching and parachute recovery.")
+  console.log("Passed remote rescue suit visibility, 315/630 km/h, five exhausts, switching and parachute recovery.")
   await other.close()
   await p.waitForFunction(()=>test.online.net.peers.size===1)
   assert.deepEqual(network,[]);assert.deepEqual(errors,[])

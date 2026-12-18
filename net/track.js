@@ -73,6 +73,7 @@ export class Track {
    if(a.onFoot){
     if(a.mode===b.mode){
      for(const k of ["age","progress","dive","thrust","open","door","flare","agl","swimSpeed","waterY","depth"])p[k]=mix(a[k],b[k],f)
+     if(a.suit&&b.suit)p.overdrive=mix(a.overdrive||0,b.overdrive||0,f)
      p.stroke=(a.stroke+((b.stroke-a.stroke+1.5)%1-.5)*f+1)%1
     }
     if(a.mode!==b.mode&&(a.mode==="chute"||a.mode==="freefall")&&(b.mode==="chute"||b.mode==="freefall")){

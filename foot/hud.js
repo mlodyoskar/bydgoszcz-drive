@@ -6,6 +6,27 @@ const names={idle:"Pieszo",walk:"Marsz",run:"Bieg",jump:"Skok",land:"Lądowanie"
 const decimal=v=>v.toFixed(1).replace(".",",")
 export function footHud(p,d,foot){
  const btn=$("vehicleAction"),action=$("actionLabel"),key=$("actionKey"),guide=$("walkKeys")
+ const meter=$("suitThrust"),throttle=$("suitNitro"),[core,burst]=meter.querySelectorAll("i")
+ let lastJet=-1,lastBurn=-1
+ function gauge(s,armored){
+  if(!armored){
+   if(!meter.hidden){
+    meter.hidden=true
+    lastJet=lastBurn=-1
+    throttle.setAttribute("aria-pressed","false")
+    $("footPanel").classList.remove("fullThrust")
+   }
+   return
+  }
+  meter.hidden=false
+  const p=Math.round(100*s.boost),q=Math.round(100*s.overdrive)
+  if(p!==lastJet){core.style.transform="scaleX("+p/100+")";lastJet=p}
+  if(q!==lastBurn){
+   burst.style.transform="scaleX("+q/100+")";lastBurn=q
+   $("footPanel").classList.toggle("fullThrust",q>17)
+   throttle.setAttribute("aria-pressed",String(q>17))
+  }
+ }
  const suitButton=$("suitToggle"),suitText=suitButton.querySelector("span")
  const packButton=$("jetToggle"),drop=$("packDown"),packText=packButton.querySelector("span")
  const sprint=$("nitroKey"),jump=document.querySelector('[data-code="Space"]')
@@ -32,6 +53,7 @@ export function footHud(p,d,foot){
  }
  function update(){
   if(!p.onFoot){
+   gauge(null,false)
    suitButton.hidden=packButton.hidden=drop.hidden=true
    if(control==="foot"&&!p.flying){set(sprint,"NITRO");set(jump,"DRIFT")}
    control=p.flying?"sky":"car"
@@ -43,6 +65,7 @@ export function footHud(p,d,foot){
   const s=foot.s,pack=s.mode==="jetpack",fall=s.mode==="freefall",sky=pack||fall||s.mode==="chute",wade=s.mode==="wade",river=s.mode==="swim"
   const wait=["enter","exit","climb","ragdoll","recover"].includes(s.mode)
   const armored=pack&&s.suit
+  gauge(s,armored)
   suitButton.hidden=packButton.hidden=wait
   suitButton.setAttribute("aria-pressed",String(!!armored))
   const suitLabel=armored?"Zdejmij pancerz":"Sokół"
@@ -54,7 +77,7 @@ export function footHud(p,d,foot){
   const dist=foot.distance
   const label=sky?Math.round(s.agl)+" m":Math.round((river?s.swimDistance:s.walkDistance))+" m"
   const levelFlight=s.pitch>1.18
-  const phase=armored?(s.age<.52?"Sokół · Start":s.boost>.45?"Sokół · Dopalacz":levelFlight?"Sokół · Lot":s.speed<.24&&Math.abs(s.vy)<.28?"Sokół · Zawis":"Sokół"):pack?(s.boost>.45?"Jetpack · Turbo":s.speed<.24&&Math.abs(s.vy)<.28?"Jetpack · Zawis":null):fall&&s.open>.01?"Zwijanie":s.mode==="chute"&&s.open<1?(s.rotorWait>0?"Pod wirnikiem":"Rozwijanie"):null
+  const phase=armored?(s.age<.52?"Sokół · Start":s.overdrive>.17?"Sokół · Nitro ×2":s.boost>.45?"Sokół · Dopalacz":levelFlight?"Sokół · Lot":s.speed<.24&&Math.abs(s.vy)<.28?"Sokół · Zawis":"Sokół"):pack?(s.boost>.45?"Jetpack · Turbo":s.speed<.24&&Math.abs(s.vy)<.28?"Jetpack · Zawis":null):fall&&s.open>.01?"Zwijanie":s.mode==="chute"&&s.open<1?(s.rotorWait>0?"Pod wirnikiem":"Rozwijanie"):null
   write("footState",phase||(fall&&s.dive>.25?"Nurkowanie":names[s.mode]||"Pieszo"))
   write("footRead",pack?Math.round(Math.hypot(s.speed,s.vy)*3.6)+" km/h":sky?"↓ "+decimal(Math.max(0,-s.vy))+" m/s":decimal(s.speed*3.6)+" km/h")
   write("footTrip",wade?"Głębokość "+decimal(s.depth)+" m":sky?label+" nad terenem":label+(river?" wpław":" pieszo"))
@@ -74,7 +97,7 @@ export function footHud(p,d,foot){
   else if(!sky)prompt("Wróć na drogę","R")
   else prompt("")
   set(jump,pack?"W GÓRĘ":fall?"OTWÓRZ":sky?"HAMUJ":river||wade&&s.depth>=.74?"BRZEG":"SKOK")
-  set(sprint,pack?"TURBO":fall?"NURKUJ":river||wade||sky?"SZYBCIEJ":"BIEG")
+  set(sprint,armored?"2× NITRO":pack?"TURBO":fall?"NURKUJ":river||wade||sky?"SZYBCIEJ":"BIEG")
   show(wait?[]:pack?[["WASD","Lot"],["Spacja","W górę"],["X","W dół"],["Shift","Turbo"]]:fall?[["Shift","Nurkuj"],["A D","Skręt"],["W","Naprzód"],["S","Hamuj"]]:sky?[["A D","Skręt"],["W","Przyspiesz"],["S","Hamuj"]]:
     river||wade?[["WASD",wade?"Brodź":"Płyń"],["Shift","Szybciej"],["Spacja","Na brzeg"]]:
     [["WASD","Chód"],["Shift","Bieg"],["Spacja","Skok"],["A D","Skręt"]])

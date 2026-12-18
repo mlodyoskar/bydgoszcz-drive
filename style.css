@@ -1473,3 +1473,31 @@ input::placeholder {
 #labPlaces button:hover{border-color:var(--accent);color:var(--accent)}
 @media(max-width:486px){#labPlaces{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
+/* Sokół. Both thrust stages share the speed readout, keeping the flight
+   path and the lower corners of the scene unobstructed. */
+#suitThrust:not([hidden]){display:grid;gap:7px;min-width:132px;margin:2px 0}
+#suitThrust .jetMeter{display:grid;grid-template-columns:1fr 1fr;gap:4px;transform:skewX(-19deg)}
+#suitThrust .jetMeter::before,#suitThrust .jetMeter::after{content:"";grid-row:1;grid-column:1;background:#e4fffd28}
+#suitThrust .jetMeter::after{grid-column:2}
+#suitThrust i{height:4px;grid-row:1;grid-column:1;transform-origin:left center;transform:scaleX(0);background:var(--accent);box-shadow:0 0 7px #3cfcc88c}
+#suitThrust i+i{grid-column:2;background:#ff993d;box-shadow:0 0 9px #ff8c43cc}
+#suitNitro{touch-action:none;pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:8px;
+ border:1px solid #ffc98150;border-radius:8px;background:#ff9a3817;color:#ffd9a3;font-size:11px;font-weight:770;
+ letter-spacing:.72px;line-height:1;padding:5px 8px;white-space:nowrap;transition:background .12s}
+#suitNitro kbd{font-size:11px;border:1px solid #ffc9848f;min-width:20px;line-height:17px;padding:0 4px;color:#ffcb8d}
+#suitNitro:hover{background:#ff9a383b}
+#footPanel.fullThrust{border-color:#ffae63a1;background:linear-gradient(125deg,#151f29ed,#361f19ec)}
+#footPanel.fullThrust #footState{color:#ffb35f}
+#footPanel.fullThrust #footRead{color:#fff7e2;text-shadow:0 0 13px #ff95476b}
+#footPanel.fullThrust #suitNitro{background:#ff99362b;border-color:#ffc284b3;color:#ffe1b9}
+@media(pointer:coarse){
+ #suitNitro{display:none}
+ #suitThrust:not([hidden]){min-width:92px;margin:2px 0 4px}
+ .onFoot:has(#suitThrust:not([hidden])) #touch #nitroKey{color:#ffdb9a;border-color:#f9ad55;background:#382419e0;line-height:1.04}
+ .onFoot:has(#suitThrust:not([hidden])) #touch #nitroKey:active{background:#e67621ed;color:white}
+}
+@media(max-height:500px){
+ #suitThrust:not([hidden]){min-width:105px;gap:4px}
+ #suitNitro{font-size:10px;padding:3px 4px;gap:5px}
+}
+

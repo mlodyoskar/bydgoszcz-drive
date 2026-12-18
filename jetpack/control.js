@@ -36,7 +36,7 @@ export function startJet(s,flight,suit=false){
  const launch=s.wet||s.grounded||((s.agl??Infinity)<1.36&&(s.vy||0)>-2.1)
  s.mode='jetpack'
  s.bank=clamp(s.bank||0,-.62,.62)
- s.pitch=s.boost=0
+ s.pitch=s.boost=s.overdrive=0
  s.thrust=launch?.72:.51
  s.open=level(s.open)
  s.vx=s.vx||0;s.vz=s.vz||0;s.vy=s.vy||0

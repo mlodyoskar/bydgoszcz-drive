@@ -163,7 +163,9 @@ export function avatars({scene,d,env,player,net,camera}){
     s.park.mesh.visible=true
     s.park.pose({...site,vacant:true,side:p.side,door:p.door,flight:{...site.flight}},dt,t,player.wet||0,!!player.raining)
    }
-   const visible=range<(player.flying||p.flying?2050:485)&&now-peer.track.at<15000
+   // In a powered chase the two pilots can separate by 350 m in a second.
+   // Keep the low-poly airborne suit and its trail visible across the river.
+   const visible=range<(player.flying||p.flying?2050:p.suit?1320:485)&&now-peer.track.at<15000
    if(s.model&&(s.model.id!==id||(!visible&&range>2600))){
     retire(s.model);s.model=null
    }
@@ -187,7 +189,7 @@ export function avatars({scene,d,env,player,net,camera}){
   for(const s of [...slots.values()].sort((a,b)=>a.range-b.range)){
    const {el,p,range}=s
    el.hidden=true
-   if(!p||!s.model?.mesh.visible||range>(p.flying||player.flying?1530:385))continue
+   if(!p||!s.model?.mesh.visible||range>(p.flying||player.flying?1530:p.suit?935:385))continue
    elevation.set(p.x,p.y+(p.onFoot&&p.down?.94:labelHeight[p.kind]),p.z)
    if((p.x-camera.position.x)*view.x+(elevation.y-camera.position.y)*view.y+(p.z-camera.position.z)*view.z<=0)continue
    elevation.project(camera)
