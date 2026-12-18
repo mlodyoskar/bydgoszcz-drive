@@ -391,6 +391,8 @@ export function atlas() {
             R() * 6 + 2,
             R() * 83,
           );
+        // Preserve the deterministic atlas stream used by subsequent tiles.
+        if(art.kora)c.drawImage(art.kora,0,0,W,W);
       }
       if (k == 31) {
         rect("#b4b1a5", 0, 0, W, W);
