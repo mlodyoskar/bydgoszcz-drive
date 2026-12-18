@@ -1,6 +1,6 @@
 const places=[
  ["most","Mostowa",75.35,232.5,.409,0],
- ["port","Stary Port",107,159,1.263,0],
+ ["port","Stary Port",111,157.5,1.263,0],
  ["rynek","Stary Rynek",13.2,341,3.261,0],
  ["kawiarnia","Witryny Rynku",24.06,375.25,-1.86,1],
  ["gersona","Gersona",-1415.4,1581.49,1.2894,0],
@@ -9,7 +9,7 @@ const places=[
  ["wieczor","Rynek po zmroku",13.2,341,3.261,2],
  ["deszcz","Po burzy",21,310,-.557,4]
 ]
-export function cityTour(game,conditions){
+export function cityTour(game,conditions,view){
  const root=document.getElementById("labPlaces")
  let current=-1
  function visit(i){
@@ -20,6 +20,8 @@ export function cityTour(game,conditions){
   game.set("drive")
   if(game.walk({name,x,z,a})){
     if(conditions.current()!==weather)conditions.select(weather)
+    view.preview(a,[-.165,-.382,-.344,-.286,-.206,-.178,-.192,-.345,-.276][i])
+    game.map.update()
     game.toast(name+"  ·  "+(i+1)+" / "+places.length+"  ·  I dalej")
   }else game.toast("Brak miejsca na chodniku")
  }

@@ -489,7 +489,7 @@ async function init() {
     jump(pose.x,pose.z,pose.a,pose)
     gamepad.toast(arrivalMessage(point))
   }
-  cityTour(gamepad,conditions)
+  cityTour(gamepad,conditions,foot.view)
   gamepad.update(0);
   const detachPreview=world3d.wrecks.prime()
   render(0);

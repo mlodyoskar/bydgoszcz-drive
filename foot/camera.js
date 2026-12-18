@@ -5,8 +5,10 @@ import {turnBy} from "./ground.js"
 export function followCamera(camera,world){
  const steer=steering()
  let yaw=0,tilt=0,zoom=0,mode=0,held=0,drag=null,range,eyeY,focus,lateral,boom,declination,last
+ let scenic=false
  let shake=0,clock=0,doorOrbit=0,impactOrbit=0,lift=0,settle=0,wingSide=1
  function reset(s,interior=false){
+  scenic=false
   steer.reset()
   yaw=s.a;tilt=zoom=held=doorOrbit=impactOrbit=lift=0;drag=null
   eyeY=focus=lateral=range=declination=undefined;settle=0
@@ -18,6 +20,7 @@ export function followCamera(camera,world){
   return ["Zza ramienia","Szerszy kadr","Bliski kadr"][mode]
  }
  function grab(e){
+  scenic=false
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,tilt}
  }
  function move(e){
@@ -30,6 +33,7 @@ export function followCamera(camera,world){
  function dolly(y){zoom=clamp(zoom+y*.0018,-1.02,3.8)}
  function turn(dt,k,vertical=0){
   if((k||vertical)&&!drag){
+   scenic=false
    yaw+=k*dt*2.15
    tilt=clamp(tilt+vertical*dt*1.52,-.64,.86);held=.54
   }
@@ -53,7 +57,8 @@ export function followCamera(camera,world){
   const driverSide=approach?.side??s.side??-1
   const wide=mode===1,close=mode===2
   if(door&&!drag&&(s.mode==="enter"||approach))yaw+=turnBy(yaw,approach?.a??s.a)*(1-Math.exp(-dt*5.22))
-  const auto=!drag&&held<=0&&!door&&!low
+  if(scenic&&(s.mode!=="idle"||s.speed>.08))scenic=false
+  const auto=!scenic&&!drag&&held<=0&&!door&&!low
   yaw=steer.follow(yaw,s,dt,auto)
   if(auto)tilt=damp(tilt,0,dt*(sky?2.4:2.16))
   const drop=s.target
@@ -143,6 +148,7 @@ export function followCamera(camera,world){
   next,pose,grab,move,release,dolly,turn,reset,
   controls(s,dt,input){return steer.drive(s,dt,yaw,!!drag||held>0,input)},
   clear(){steer.reset();release()},
+  preview(a,angle){scenic=true;yaw=a;tilt=angle;held=0;range=eyeY=focus=boom=declination=undefined},
   face(a){yaw=a;held=1.35},kick(v){shake=Math.max(shake,clamp(v,0,1.3))}}
 }
 
