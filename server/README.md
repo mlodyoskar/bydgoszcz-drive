@@ -8,6 +8,14 @@ Panel gry i strona zaproszenia generują QR lokalnie. Zakodowany link zawiera ad
 
 Polecenie `npm run test:qr` sprawdza zaproszenia w Chrome. Wariant `WEBKIT=1 npm run test:qr` wymaga WebKit dla bieżącej wersji Playwright. Test renderuje stronę bez dostępu do serwera i odczytuje zrzuty ekranu niezależnym dekoderem. Obejmuje wpisanie kodu, wklejenie adresu, zmianę fragmentu URL i powiększenie na dziewięciu rozmiarach ekranu.
 
+### Profil mobilny 3.5.3
+
+Na telefonach i iPadach strona zaproszenia dodaje do żądań `/join` i `/pack/N` nagłówek `X-Brda-Profile` o wartości `phone1`. Zasady dostępu i protokół pozostają wspólne. Manifest `mobile.json` wskazuje kolejność plików i granice zasobów wewnątrz każdej części. Gra sprawdza sumę SHA-256 przed użyciem części i zwalnia bufor po jej odczytaniu. Tylko obrazy oraz dwie siatki przeznaczone do renderowania mają niższą rozdzielczość. Wysokości terenu, obiekty i graf ruchu są zgodne z wersją komputerową. Bez nagłówka serwer udostępnia pierwotny format `bundle.json`.
+
+`npm run test:mobile` sprawdza wybór profilu, kolejność i kompletność danych oraz obsługę skrzyżowań. `Oszczędzaj pamięć` dodatkowo ogranicza bufor obrazu, tekstury, zasięg widoku i cienie. Znacznik przerwanego startu zawiera tylko czas i jest kasowany po uruchomieniu grafiki.
+
+Po kompilacji polecenie `npm run test:scale` odtwarza spadek do 30 kl./s i sprawdza, czy obraz jest widoczny w tej samej klatce, w której zmienia się rozdzielczość. Wariant `WK=1 npm run test:scale` uruchamia ten test w WebKit.
+
 ## Ponowna kompilacja prywatnej kopii
 
 Wszystkie poniższe polecenia uruchom w katalogu głównym projektu, w którym znajduje się `package.json`. Potrzebujesz Node.js 24 i npm. Standardowe `npm run build` bez konfiguracji generuje plik do gry solo. Żeby odbudować wersję online z już działającym serwerem, zachowaj swój prywatny plik poza katalogiem kompilacji. Przy pierwszej kompilacji ze źródeł zaimportuj konfigurację z własnego pliku.

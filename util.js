@@ -1,3 +1,4 @@
+import {textureScale} from "./device.js"
 import * as T from "three";
 export const TAU = Math.PI * 2,
   clamp = (x, a, b) => Math.max(a, Math.min(x, b)),
@@ -12,9 +13,11 @@ export function rng(seed) {
 export const vec = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 export function canvas(w, h, paint, repeat = false) {
   const el = document.createElement("canvas");
-  el.width = w;
-  el.height = h;
+  const scale=textureScale(w,h)
+  el.width = w*scale;
+  el.height = h*scale;
   const c = el.getContext("2d", { willReadFrequently: true });
+  if(scale!==1)c.scale(scale,scale)
   paint(c, w, h);
   const tex = new T.CanvasTexture(el);
   tex.colorSpace = T.SRGBColorSpace;

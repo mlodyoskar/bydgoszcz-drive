@@ -1,8 +1,30 @@
+import {handheld} from "../device.js"
+import {phoneReader,fetchPart} from "./mobile.js"
 import {invitationQR} from "../net/qr.js"
 import {normalizeCode,pretty} from "../net/wire.js"
 
 const $id=id=>document.getElementById(id)
 const qr=invitationQR(location.origin)
+const pendingKey="bd.pending3d"
+const setPending=on=>{
+ if(!handheld)return
+ try{
+  if(on)sessionStorage.setItem(pendingKey,String(Date.now()))
+  else sessionStorage.removeItem(pendingKey)
+ }catch{}
+}
+let recovery=false
+if(handheld){
+ const size=$id("packSize")
+ size.textContent=size.dataset.phone
+ try{
+  const time=Number(sessionStorage.getItem(pendingKey))
+  recovery=time>0 && Date.now()-time<10*60000
+ }catch{}
+ $id("safeMode").hidden=false
+ $id("safeCheck").checked=recovery
+ if(recovery)$id("notice").textContent="Po przerwanym ładowaniu włączyliśmy tryb oszczędny."
+}
 const room=$id('room'),nick=$id('nick'),button=$id("enter"),notice=$id("notice"),bar=$id("bar")
 function fill(){
  const c=normalizeCode(location.hash)
@@ -43,12 +65,33 @@ if(navigator.getGamepads){
  requestAnimationFrame(invitationPad)
 }
 const SHA=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),x=>x.toString(16).padStart(2,"0")).join("")
-const decompress=bytes=>new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text()
+const decompress=bytes=>new Response(new Response(bytes).body.pipeThrough(new DecompressionStream("gzip"))).text()
 async function download(code){
  const opts={cache:"no-store",headers:{"X-Brda-Code":code},signal:AbortSignal.timeout(180000)}
+ if(handheld)opts.headers["X-Brda-Profile"]="phone1"
  const r=await fetch("/join",opts)
  if(!r.ok)throw Error(r.status===409?"Ten pokój jest pełny.":r.status===404?"Pokój jest już zamknięty lub kod jest niepoprawny.":"Nie udało się połączyć. Sprawdź kod i spróbuj ponownie.")
- const {size,files,entries}=await r.json()
+ const manifest=await r.json()
+ if(handheld&&manifest.profile==="phone1"){
+   setPending(true)
+   const pack=phoneReader(manifest,(i,info,report)=>fetchPart(i,info,report,opts.headers,SHA),fraction=>{
+     const status=document.querySelector("#load p")
+     const value=Math.min(100,Math.floor(fraction*100))
+     if(status){
+       const meter=document.querySelector("#load .loader")
+       if(meter)meter.style.setProperty("--download",value+"%")
+       status.textContent="Pobieranie gry · "+value+"%"
+     }else{
+       bar.value=fraction
+       button.firstElementChild.textContent="Wczytywanie gry · "+value+"%"
+     }
+   })
+   const markup=await decompress(await pack.take("html"))
+   const doc=new DOMParser().parseFromString(markup,"text/html")
+   const script=await decompress(await pack.take("script"))
+   return {pack,script,doc}
+ }
+ const {size,files,entries}=manifest
  const bytes=new Uint8Array(size)
  let downloaded=0,offset=0
  const show=()=>{
@@ -85,18 +128,26 @@ $id("invite").onsubmit=async e=>{
  if(!code){notice.textContent="Wpisz 10 znaków z zaproszenia.";return}
  if(!window.WebGL2RenderingContext||!window.DecompressionStream){notice.textContent="Do gry potrzebujesz nowszej przeglądarki z WebGL 2.";return}
  notice.textContent=""
+ $id("safeCheck").disabled=true
  room.disabled=nick.disabled=button.disabled=true;bar.hidden=false
  button.firstElementChild.textContent="Łączenie…"
  try{
   const {pack,script,doc}=await download(code)
   window.onhashchange=null;qr.hide()
   window.__driveBundle=pack;window.__driveInvite={name,code}
+  if(handheld){
+   window.__driveSafe=$id("safeCheck").checked
+   window.__driveLoaded=()=>{setPending(false);delete window.__driveLoaded}
+   try{localStorage.setItem("bd.nick",name)}catch{}
+  }
   history.replaceState(null,"","#"+code)
   document.head.replaceChildren(...doc.head.childNodes)
   document.body.replaceWith(doc.body)
   const app=document.createElement("script")
   app.textContent=script;document.body.appendChild(app)
  }catch(err){
+  setPending(false)
+  $id("safeCheck").disabled=false
   room.disabled=nick.disabled=button.disabled=false;bar.hidden=true
   button.firstElementChild.textContent="Spróbuj ponownie"
   notice.textContent=err.message.startsWith("Nie")||err.message.startsWith("Przerwano")||err.message.startsWith("Pokój")||err.message.startsWith("Ten ")?err.message:"Problem z pobieraniem gry. Sprawdź połączenie z internetem."

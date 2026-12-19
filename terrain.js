@@ -42,6 +42,8 @@ export function terrain(d,tiles){
  d.districtField=tiles.district
  d.airCodes=tiles.panorama
  d.groundCodes=cover
+ d.airStride=tiles.panorama?.length===3675*3000?2:1
+ d.districtStride=tiles.district?.length===1200*1085*2?2:1
  zawiszaGrade(field,N)
  poloniaGrade(field,N)
  arenaGrade(field,N)
@@ -84,7 +86,8 @@ export function terrain(d,tiles){
  function biome(x,z){
    const i=clamp(Math.round((x+9120)*.25),0,N-1),j=clamp(Math.round((z+10080)*.25),0,H-1)
    if(d.districtField&&x>=-2730&&x< -330&&z>=470&&z<2640){
-    const confidence=d.districtField[(Math.floor(x+2730)+Math.floor(z-470)*2400)*2]
+    const k=d.districtStride
+    const confidence=d.districtField[(Math.floor((x+2730)/k)+Math.floor((z-470)/k)*(2400/k))*2]
     if(confidence<60)return 2
     if(confidence>174)return 7
    }

@@ -34,15 +34,44 @@ function addQR(markup){
   .replace("<!--JOIN_QR-->",()=>fs.readFileSync("net/qr.html","utf8"))
   .replace("/*QR_STYLE*/",()=>fs.readFileSync("net/qr.css","utf8"))
 }
-function invitationPage(size){
+function invitationPage(size,phoneSize=size){
  const boot=require("esbuild").buildSync({entryPoints:["server/invite.js"],bundle:true,format:"iife",target:"es2021",minify:true,write:false}).outputFiles[0].text
  return addQR(fs.readFileSync("server/invite.html","utf8"))
   .replace("{{GAME_MB}}",Math.round(size/1e6))
+  .replace("{{PHONE_MB}}",Math.round(phoneSize/1e6))
   .replace("/*INVITATION*/",()=>boot.replace(/<\/script/gi,"<\\/script"))
   .replace("/*QR_LICENSE*/",()=>fs.readFileSync("node_modules/uqr/LICENSE","utf8"))
 }
 const sha=b=>crypto.createHash("sha256").update(b).digest("hex")
-function packGuest(markup,script,packs){
+// The loader consumes mobile entries in document order. No asset spans
+// files, so only one verified part needs to remain in memory at a time.
+function packMobile(dir,bootstrap,phone){
+ const files=[],entries=[]
+ let total=0,offset=0,chunk=[]
+ function flush(){
+   if(!chunk.length)return
+   const bytes=Buffer.concat(chunk)
+   fs.writeFileSync(dir+'/mobile-'+files.length+'.bin',bytes)
+   files.push({size:bytes.length,sha:sha(bytes)})
+   total+=bytes.length;offset=0;chunk=[]
+ }
+ function add(id,bytes,raw=0){
+   if(offset+bytes.length>4*1024*1024)flush()
+   entries.push([id,files.length,offset,bytes.length,raw])
+   chunk.push(bytes)
+   offset+=bytes.length
+ }
+ add('html',bootstrap[0]);add('script',bootstrap[1]);flush()
+ for(const {id,data,format} of phone){
+   const b=Buffer.from(data,'base64')
+   add(id,b,format==='bin'?b.readUInt32LE(b.length-4):0)
+ }
+ flush()
+ fs.writeFileSync(dir+'/mobile.json',JSON.stringify({profile:"phone1",files,entries,size:total}))
+ console.log("Mobile portal",total,"bytes in",files.length,"chunks")
+ return total
+}
+function packGuest(markup,script,packs,phone=packs){
  if(!config.key)throw Error("Initialize multiplayer first with node server/pack.cjs URL")
  if(script.includes(config.key)||markup.includes(config.key))throw Error("Private key in guest code")
  const dir="reports/portal"
@@ -64,7 +93,8 @@ function packGuest(markup,script,packs){
   files.push({size:block.length,sha:sha(block)})
  }
  fs.writeFileSync(dir+"/bundle.json",JSON.stringify({files,entries,size:cursor}))
- const invite=invitationPage(cursor)
+ const mobileSize=packMobile(dir,parts,phone)
+ const invite=invitationPage(cursor,mobileSize)
  if(invite.includes(config.key))throw Error("Private key in invitation page")
  fs.writeFileSync(dir+"/invite.html",invite)
  const hostname=new URL(config.origin).hostname,name=hostname.endsWith(".workers.dev")?hostname.split(".")[0]:"brda-drive"

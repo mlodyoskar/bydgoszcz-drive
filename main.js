@@ -1,3 +1,4 @@
+import {handheld,compact,yieldFrame,frameScale} from "./device.js"
 import {airstream} from "./sokol-air.js"
 import {rangeProbe} from "./coatProbe.js"
 import {cityTour} from "./labTour.js"
@@ -33,31 +34,39 @@ import { world } from "./world.js";
 const $ = (id) => document.getElementById(id);
 async function init() {
   const files=await resources()
+  const progress=text=>{const el=document.querySelector("#load p");if(el)el.textContent=text;return yieldFrame()}
+  if(handheld)await progress("Przygotowywanie ulic i budynków…")
   const d=createData(files.world,files)
+  if(handheld){
+    for(const key of ["roofs","wood","props","curbs","furniture","addresses"])delete files[key]
+    await progress("Odtwarzanie terenu…")
+  }
   terrain(d,files)
   for(const key of Object.keys(files))delete files[key]
+  if(handheld)await progress("Przygotowywanie oświetlenia…")
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(54, innerWidth / innerHeight, 0.125, 1950);
   const windowView=marketView(camera),reversing=reversingView(d)
   const renderer = new T.WebGLRenderer({
     canvas: $("view"),
-    antialias: true,
+    antialias: !handheld,
     powerPreference: "high-performance",
   });
   const post=optics(renderer),stream=airstream(scene,renderer)
   let mode=0
   const resolution=automaticResolution()
   const heavy=post.options.enabled
+  if(handheld){post.options.enabled=false;post.options.samples=0}
   function selectQuality(i){
     mode=i
-    post.options.enabled=heavy&&i!==1
-    post.options.samples=i===1?0:4
+    post.options.enabled=heavy&&i!==1&&(!handheld||!compact&&i>=2)
+    post.options.samples=handheld||i===1?0:4
     resize()
   }
   const resize = () => {
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
-    resolution.reset(renderScale(mode,innerWidth,innerHeight,devicePixelRatio))
+    resolution.reset(frameScale(renderScale(mode,innerWidth,innerHeight,devicePixelRatio),mode,innerWidth,innerHeight))
     applyScale()
   }
   function applyScale(){
@@ -78,8 +87,8 @@ async function init() {
   const air=sky(scene,sunDir,renderer);
   const sun=daylight(scene,sunDir)
   const {light}=sun
-  const target = new T.WebGLCubeRenderTarget(256, {
-    type: T.HalfFloatType,
+  const target = new T.WebGLCubeRenderTarget(handheld?96:256, {
+    type: handheld?T.UnsignedByteType:T.HalfFloatType,
     generateMipmaps: true,
     minFilter: T.LinearMipmapLinearFilter,
   });
@@ -88,6 +97,7 @@ async function init() {
   post.options.env=target.texture;
   const car = makeCar(target.texture);
   scene.add(car.root);
+  if(handheld)await progress("Przygotowywanie materiałów…")
   let world3d = world(scene, d, target.texture);
   const airport=runwayScenery(scene,d,world3d.materials.mat)
   const panorama=cityView(scene,d,world3d,camera)
@@ -120,6 +130,7 @@ async function init() {
       }
     }
   })
+  if(handheld)await progress("Przygotowywanie pojazdów…")
   const flight=createFlight({
     scene,d,player,car,env:target.texture,
     toast:s=>gamepad?.toast(s),
@@ -481,7 +492,11 @@ async function init() {
     garage.step()
     if(photo.active())photo.step(dt,time,gamepad.controller.current)
     online.step(now,dt,time)
-    if (gamepad.update(dt,now)) {
+    const redraw=gamepad.update(dt,now)
+    // Resizing discards the drawing buffer. Do this before drawing the
+    // new frame so the compositor never sees an empty city for one tick.
+    if(mode===0 && resolution.step(elapsed,redraw && !document.hidden && gamepad.mode()==="drive"))applyScale()
+    if (redraw) {
       time+=dt
       flow.update(dt);
       if(player.onFoot)foot.after(dt)
@@ -490,9 +505,9 @@ async function init() {
       gamepad.street(crowd.walkers,camera,player,cam===2)
       online.after(now)
     }
-    if(mode===0&&resolution.step(elapsed,!document.hidden&&gamepad.mode()==="drive"))applyScale()
     requestAnimationFrame(frame);
   }
+  if(handheld)await progress("Uruchamianie widoku 3D…")
   const opening=startFromView(d,pois,location.hash)
   if(location.hash==="#sokol")$("suitTrial").click()
   else if(opening){
@@ -502,11 +517,12 @@ async function init() {
   }
   cityTour(gamepad,conditions,foot.view)
   gamepad.update(0);
-  const detachPreview=world3d.wrecks.prime(),detachRunway=airport.prepare()
+  const detachPreview=handheld?()=>{}:world3d.wrecks.prime(),detachRunway=handheld?()=>{}:airport.prepare()
   try{render(0)}finally{detachRunway();detachPreview()}
   prev=performance.now()
   $("load").remove();
   window.ready = true;
+  if(handheld)window.__driveLoaded?.()
   if (location.hash === "#diagnostyka")
     window.test = {
       jump,launchFlight,flight,foot,online,crowd,airport,panorama,photo,post,sun,air,conditions,garage,renderer,flow,gamepad,world3d,scene,camera,car,render,
@@ -528,5 +544,16 @@ async function init() {
 }
 init().catch((err) => {
   console.error(err.stack);
-  $("load").textContent = err.message;
+  const load=$("load")
+  if(!load)return
+  if(!handheld||!window.__driveBundle&&!window.__driveLoaded){load.textContent=err.message;return}
+  window.__driveBundle?.clear()
+  delete window.__driveBundle
+  const p=load.querySelector("p")
+  p.textContent=/^(Niepełne|Pokój|Przerwano)/.test(err.message)?err.message:"Nie udało się uruchomić gry. Spróbuj w trybie oszczędnym."
+  load.querySelector(".loader")?.remove()
+  const retry=document.createElement("button")
+  retry.textContent="Wróć do zaproszenia"
+  retry.onclick=()=>location.reload()
+  p.after(retry)
 });

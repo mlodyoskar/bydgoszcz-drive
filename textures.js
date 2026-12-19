@@ -1,3 +1,4 @@
+import {textureScale} from "./device.js"
 import {signPanel} from "./signs.js"
 import {art} from "./assets.js"
 import * as T from "three";
@@ -17,13 +18,14 @@ export function atlas() {
       return g;
     };
     function noise(mul = 12) {
-      let px = c.getImageData(ox, oy, W, W),
+      const scale=textureScale(W*8,W*8)
+      let px = c.getImageData(ox*scale, oy*scale, W*scale, W*scale),
         b = px.data;
       for (let i = 0; i < b.length; i += 4) {
         let a = (R() + R() + R() - 1.5) * mul;
         for (let j = i; j < i + 3; j++) b[j] += a;
       }
-      c.putImageData(px, ox, oy);
+      c.putImageData(px, ox*scale, oy*scale);
     }
     function clouds(power) {
       for (let size of [4, 8, 16, 32, 64, 128]) {

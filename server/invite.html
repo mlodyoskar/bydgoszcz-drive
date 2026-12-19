@@ -46,6 +46,9 @@ footer span:last-child{text-align:right}
 }
 @media(max-height:520px) and (min-width:550px){header,footer{padding:10px 0}.layout{width:min(540px,94%);padding:4px 0}.copy{display:none}form{width:100%;padding:16px 22px}h2{font-size:22px;margin-bottom:9px}
 .field{display:inline-block;width:49%}label{margin-top:5px}input,button{height:44px;font-size:14px}button{margin-top:16px}p{margin-top:9px}}
+#safeMode:not([hidden]){display:flex;cursor:pointer;align-items:center;gap:11px;min-height:36px;margin:10px 0 -12px;font-size:14px;color:#d4e5e6}
+#safeMode input{margin:0;padding:0;width:19px;height:19px;accent-color:#6af3c9}
+@media(max-height:520px){#safeMode:not([hidden]){min-height:30px;margin:5px 0 -8px}}
 /*QR_STYLE*/
 .intro{min-width:0;flex:1}
 .intro #joinQr{margin:clamp(23px,4.4vh,44px) 0 0;width:fit-content;max-width:100%}
@@ -167,10 +170,11 @@ footer span:last-child{text-align:right}
   <h2>Dołącz do gry</h2>
   <div class="field"><label for="nick">Twój pseudonim</label><input id="nick" required maxlength="16" placeholder="Np. Kierowca" autocapitalize="words" spellcheck="false"></div>
   <div class="field"><label for="room">Kod pokoju</label><input id="room" required maxlength="192" placeholder="XXXXX–XXXXX" autocapitalize="characters" spellcheck="false"></div>
+  <label id="safeMode" hidden><input type="checkbox" id="safeCheck"><span>Oszczędzaj pamięć</span></label>
   <p id="notice" role="status"></p>
   <button type="submit" id="enter"><span>Dołącz do gry</span><b id="joinPad" hidden>A</b><svg viewBox="0 0 24 24"><path d="M3 12h17M13 5l7 7-7 7"/></svg></button>
   <progress id="bar" max="1" value="0" hidden></progress>
-  <p>Inni gracze zobaczą Twój pseudonim i pojazd. Przy pierwszym wejściu pobierzesz około {{GAME_MB}} MB danych gry.</p>
+  <p>Inni gracze zobaczą Twój pseudonim i pojazd. Przy pierwszym wejściu pobierzesz około <span id="packSize" data-phone="{{PHONE_MB}}">{{GAME_MB}}</span> MB danych gry.</p>
  </form>
 </div>
 <footer><span>Prywatny pokój dla maksymalnie 16 osób</span><span>Wymagany WebGL 2</span></footer>

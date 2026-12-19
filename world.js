@@ -1,3 +1,4 @@
+import {handheld,compact} from "./device.js"
 import {legend} from "./twardowski.js"
 import {partition} from "./range.js"
 import {residentBays} from "./districtBays.js"
@@ -160,7 +161,7 @@ export function world(scene, d, env) {
     previousLOD = 0, queue = [],job=null;
   function update(x,z,force=false,height=0){
     const lod=height>(previousLOD===2?615:722)?2:height>(previousLOD===1?68:95)?1:0
-    const radius=lod===2?0:lod===1?535:648
+    const radius=lod===2?0:handheld?(compact?246:lod===1?304:356):lod===1?535:648
     if(force&&job){
       let a;do{a=job.gen.next()}while(!a.done)
       drop(a.value);job=null
@@ -192,7 +193,7 @@ export function world(scene, d, env) {
         if(dist>radius)return
         req.add(c.n);
         let old = loaded.get(c.n),
-          detail=lod===0&&dist<(old?.detail?276:218);
+          detail=lod===0&&dist<(handheld?(old?.detail?178:compact?122:144):(old?.detail?276:218));
         if (!old || old.detail != detail) queue.push({ c, detail, dist });
       });
       queue.sort((a, b) => a.dist - b.dist);

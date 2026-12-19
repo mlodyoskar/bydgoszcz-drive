@@ -1,3 +1,4 @@
+import {handheld,compact} from "./device.js"
 import * as T from "three"
 import {freeze} from "./range.js"
 import {terrainTile,groundSize} from "./horizon.js"
@@ -5,7 +6,8 @@ import {skyline,citySize,panoramaSurface} from "./skyline.js"
 
 // Distances are in metres from the driver. City cells have a 160 m side,
 // every backdrop parcel belongs to exactly one of those cells.
-const street=[1820,1580,1230],flight=[10150,4770,2220]
+const street=handheld?[1160,860,550]:[1820,1580,1230]
+const flight=handheld?(compact?[3250,1690,750]:[5250,2320,1040]):[10150,4770,2220]
 const width=[groundSize,citySize*2,citySize]
 function quality(k,r,road,prior=-1){
  const margin=k===0?670:180
@@ -83,7 +85,7 @@ export function cityView(scene,d,world,camera){
      const dist=Math.hypot(cx-x,cz-z)
      if(dist>radius)continue
      const key=(i+120)*1000+j+k*1000000,old=blocks.get(key)
-     const level=quality(k,dist,road,transition?-1:old?.level)
+     const level=Math.max(quality(k,dist,road,transition?-1:old?.level),handheld&&dist>650?1:0)
      const loss=k===2?treeLosses(d,i,j):0
      if(old?.level===level&&old.loss===loss)continue
      const ahead=((cx-x)*forward.x+(cz-z)*forward.z)/Math.max(dist,1)

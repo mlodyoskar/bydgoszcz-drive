@@ -169,7 +169,7 @@ export function aerialAtlas(){
      if(row<0||row>=6000)continue
      const offset=row*7350+start
      for(let i=l,k=2*(j*n+l);i<r;i++){
-       const code=source[offset+i]
+       const code=source[d.airStride===2?(row>>1)*3675+((start+i)>>1):offset+i]
        texels[k++]=code===1?0:255
        texels[k++]=code>=17&&code<=19?255:code>=21?169:0
      }

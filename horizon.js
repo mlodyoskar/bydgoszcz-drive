@@ -144,7 +144,7 @@ export function terrainTile(d,i,j,stride=1,coverage=null){
     const u=.88*I+.48*J,v=-.48*I+.88*J
     swatch=outer+(hash(u*.014,v*.03)>>>21)%9
    }else{
-    const code=map[base+I],ground=soil[row+Math.round(I*.8)]
+    const code=map[d.airStride===2?(J>>1)*3675+(I>>1):base+I],ground=soil[row+Math.round(I*.8)]
     swatch=(ground<land.length?ground:0)*codes+(code<masks.length?code:code===undefined?codes-1:codes-2)
    }
    pixels[n++]=colors[(swatch<<8)+key]

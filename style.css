@@ -648,6 +648,12 @@ input::placeholder {
   background: var(--accent);
   animation: load 1.15s ease-in-out infinite alternate;
 }
+#load .loader[style*="--download"]:before {
+  width: var(--download);
+  animation: none;
+  left: 0;
+}
+#load button {background:var(--accent);color:#08211c;border-radius:12px;padding:14px 19px;margin-top:18px;font-weight:700}
 @keyframes load {
   to {
     left: 65%;

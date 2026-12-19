@@ -1,11 +1,13 @@
-# Bydgoszcz Drive 3.5.1
+# Bydgoszcz Drive 3.5.3
 
 ## Gra ze znajomymi
 
-1. Otwórz prywatny plik **Bydgoszcz-Drive.html** w aktualnej przeglądarce z WebGL 2 i akceleracją grafiki. Użyj wydania 3.5.1. Jeśli karta gry była już otwarta, odśwież ją przed utworzeniem pokoju.
+1. Otwórz prywatny plik **Bydgoszcz-Drive.html** w aktualnej przeglądarce z WebGL 2 i akceleracją grafiki. Użyj wydania 3.5.3. Jeśli karta gry była już otwarta, odśwież ją przed utworzeniem pokoju.
 2. Naciśnij **O**, wpisz pseudonim i wybierz **Utwórz pokój**. Pokaż znajomym kod QR widoczny przy kodzie pokoju lub wyślij zaproszenie przez **Kopiuj link**. Plik gospodarza zawiera prywatne uprawnienie do zakładania pokoi. Zachowaj go dla siebie.
 3. Znajomi skanują kod aparatem telefonu, otwierają link, wpisują pseudonim i wybierają **Dołącz do gry**. Numer pokoju jest już uzupełniony. Z zaproszenia można też dołączyć padem. Goście pobierają zasoby bezpośrednio z serwera. Pokój mieści gospodarza i do 15 gości.
 4. Wybierz **Wróć do gry**. Spotkajcie się na mapie, zagrajcie w sprint na pasie 08 albo spróbujcie trasy pieszo i jetpackiem. **Enter** otwiera czat. **O** przywraca panel pokoju.
+
+**Na telefonie** po otwarciu linku lub zeskanowaniu QR gra pobiera około 45 MB danych w kolejnych częściach. Zasięg szczegółowej zabudowy i rozdzielczość materiałów są mniejsze. Mapa, fizyka i gracze pozostają wspólne. Jeśli przeglądarka przerwała ładowanie, otwórz zaproszenie ponownie i zaznacz **Oszczędzaj pamięć**. Gra zaznacza tę opcję sama, jeśli w tej samej karcie wykryje niedokończone ładowanie z ostatnich 10 minut.
 
 Kliknij **Powiększ kod**, jeśli znajomi skanują z daleka. Klawisz **Esc** zamyka powiększenie. W panelu pokoju na padzie Xbox naciśnij strzałkę w prawo z przycisku **Kopiuj link**, a następnie **A**. **B** zamyka powiększenie. Skrót `Bydgoszcz-Drive.html#online` otwiera od razu panel gry online.
 

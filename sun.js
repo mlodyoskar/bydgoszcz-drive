@@ -1,3 +1,4 @@
+import {handheld,compact} from "./device.js"
 import {sunContact} from "./sunContact.js"
 import * as T from "three"
 import {vec,clamp} from "./util.js"
@@ -50,7 +51,8 @@ export function daylight(scene,sunDir){
  const configure=(light,half,reach,bias,normal)=>{
    light.castShadow=true
    let s=light.shadow
-   s.mapSize.set(2048,2048)
+   const side=handheld?(light===far||compact?512:1024):2048
+   s.mapSize.set(side,side)
    Object.assign(s.camera,{left:-half,right:half,top:half,bottom:-half,near:1,far:2*reach})
    s.camera.updateProjectionMatrix()
    s.bias=bias;s.normalBias=normal;s.radius=1.84

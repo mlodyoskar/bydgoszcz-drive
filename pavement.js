@@ -1,3 +1,4 @@
+import {streetPixels} from "./device.js"
 import {lawn} from "./lawn.js"
 import {pavingShadow} from "./quarry.js"
 import {vergeScan,vergeFunctions,vergeFinish,vergeWater,dirtTracks} from "./verges.js"
@@ -37,7 +38,7 @@ export function sideWidth(s){
 export function materials(d){
  // Texture-free classification and local shelter estimated at 1 m.
  const values=d?.districtField
- const local=values?new T.DataTexture(values,2400,2170,T.RGFormat):new T.DataTexture(new Uint8Array([126,0]),1,1,T.RGFormat)
+ const local=values?new T.DataTexture(values,2400/(d.districtStride||1),2170/(d.districtStride||1),T.RGFormat):new T.DataTexture(new Uint8Array([126,0]),1,1,T.RGFormat)
  local.minFilter=local.magFilter=T.LinearFilter;local.needsUpdate=true
  const samples=new T.Texture(art.nawierzchnie)
  samples.colorSpace=T.SRGBColorSpace;samples.needsUpdate=true;samples.anisotropy=6
@@ -142,7 +143,7 @@ export function materials(d){
 }
 export function mask(d,c,detail,far=false){
  let el=document.createElement("canvas")
- const size=far?160:detail?1536:384,scale=size/S,extent=size+padding*2
+ const size=streetPixels(detail,far),scale=size/S,extent=size+padding*2
  el.width=el.height=extent
  let ctx=el.getContext("2d",{alpha:!!detail,willReadFrequently:true})
  if(detail){ctx.fillStyle="#000";ctx.fillRect(0,0,extent,extent)}
@@ -278,7 +279,7 @@ function topology(n,size,ext){
 const lookBytes=looks.map(a=>a.map(v=>Math.round(255*v)))
 export function terrainPatch(d,c,m,detail,far=false){
  let geom=new T.BufferGeometry(),x=c.i*S,z=c.j*S
- const size=far?160:detail?1536:384,ext=size+padding*2
+ const size=streetPixels(detail,far),ext=size+padding*2
  const n=far?16:detail?80:40,step=S/n
  const {count,idx,uv,skirt}=topology(n,size,ext)
  const pos=new Float32Array(count*3),normal=new Int16Array(count*3),colors=new Uint8Array(count*3)

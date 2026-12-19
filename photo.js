@@ -1,3 +1,4 @@
+import {handheld} from "./device.js"
 import {portraits} from "./foot/frames.js"
 import {waterAt} from "./riverFlow.js"
 import {frames} from "./postcards.js"
@@ -144,7 +145,7 @@ export function photographer({footWorld,crowd,relight,flight,panorama,conditions
   if(world.streaming())world.update(camera.position.x,camera.position.z,true,p.person?.agl||p.flight?.agl||0)
   if(p.flying||p.person?.agl>38)panorama.update(camera.position.x,camera.position.z,p.person?.agl||p.flight.agl,true)
   else panorama.drive(camera.position.x,camera.position.z,true)
-  let scale=Math.min(3.1,Math.sqrt(7700000/(innerWidth*innerHeight)),3840/innerWidth,3840/innerHeight)
+  let scale=Math.min(3.1,Math.sqrt((handheld?1350000:7700000)/(innerWidth*innerHeight)),3840/innerWidth,3840/innerHeight)
   renderer.setPixelRatio(scale);renderer.setSize(innerWidth,innerHeight,false)
   paint()
   renderer.domElement.toBlob(blob=>{

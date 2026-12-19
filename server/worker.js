@@ -61,11 +61,12 @@ export default {
    if(!validCode(code))return reply(403,"code")
    const count=await stub(env,code).count()
    if(!count)return reply(404,"gone")
+   const phone=req.headers.get("X-Brda-Profile")==="phone1"
    if(path==="/join"){
     if(count>=CAPACITY)return reply(409,"full")
-    return asset(env,"bundle.json","application/json")
+    return asset(env,phone?"mobile.json":"bundle.json","application/json")
    }
-   return asset(env,"piece-"+path.slice(6)+".bin","application/octet-stream")
+   return asset(env,(phone?"mobile-":"piece-")+path.slice(6)+".bin","application/octet-stream")
   }
   return reply(404,"missing")
  }

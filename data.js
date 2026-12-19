@@ -1,3 +1,5 @@
+import {handheld} from "./device.js"
+import {StreetPart,Junction} from "./compactRoads.js"
 import {oldTownFloor} from "./embankment.js"
 import {attachKossakaUnits} from "./kossakaUnits.js"
 import {attachArena} from "./arena.js"
@@ -256,7 +258,7 @@ export function createData(d,files={}) {
   const graph = new Map();
   function node(x, z) {
     let k = Math.round(x * 10) * 400000 + Math.round(z * 10);
-    if (!graph.has(k)) graph.set(k, { x, z, e: [] });
+    if (!graph.has(k)) graph.set(k,handheld?new Junction(x,z):{ x, z, e: [] });
     return graph.get(k);
   }
   for (let r of d.roads) {
@@ -274,7 +276,7 @@ export function createData(d,files={}) {
         len = Math.hypot(X - x, Z - z);
       if (!len) continue;
       const metres=(r.widths?.[i/2-1]??w)/10
-      let s = {
+      let s = handheld?new StreetPart(r,i/2-1,segments.length,len,length,name,metres,cl<=4&&metres<4.5?1:lanes):{
         r,
         x,
         z,
@@ -313,8 +315,13 @@ export function createData(d,files={}) {
         s.b = b;
         const k = s.track?2.45:cl < 4 ? 1 : cl == 4 ? 1.12 : cl == 5 ? 1.66 : cl===6?2.23:3.58;
         s.cost=k;s.rev=(flags&1)?52:1
-        a.e.push([b, len * k]);
-        b.e.push([a, len * k * s.rev]);
+        if(handheld){
+          a.add(b,len*k)
+          b.add(a,len*k*s.rev)
+        }else{
+          a.e.push([b, len * k]);
+          b.e.push([a, len * k * s.rev]);
+        }
         if (sid) {
           if (!names.has(name)) names.set(name, []);
           names.get(name).push(s);
@@ -329,6 +336,7 @@ export function createData(d,files={}) {
       );
     }
   }
+  if(handheld)graph.clear()
   box(d.niemcz);
   for (let p of d.points) {
     p[1] /= 10;
