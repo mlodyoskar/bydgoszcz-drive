@@ -63,7 +63,7 @@ export function frame(g,x0,z0,a=0){
  function compose(x,z,theta=0){
    let [X,,Z]=P(x,0,z);return frame(g,X,Z,a+theta)
  }
- return {P,a,panel,box,tube,pole,poly,relief,disk,watch,pitch,compose}
+ return {g,P,a,panel,box,tube,pole,poly,relief,disk,watch,pitch,compose}
 }
 export const along=(g,x,z,X,Z)=>frame(g,(x+X)/2,(z+Z)/2,Math.atan2(Z-z,X-x))
 export function flag(frame,x,y,z,h,width=1.6){

@@ -18,7 +18,7 @@ export function attachPolonia(d){
  for(let [x,z] of poles)stop(x,z,x,z,.59,'maszt')
  trackStops(stop)
  gateStops(stop)
- tennisStops(stop)
+ tennisStops(d,F)
  // The mapped raceway and pit road end a few metres short of one
  // another. Link the two genuine lane ends across the open gates for
  // route-finding. This is a technical access, excluded from city traffic.

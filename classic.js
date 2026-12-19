@@ -1,6 +1,6 @@
 // Historic joinery, masonry profiles and hipped roofs, in building coordinates.
 // The spring line is independent of the height of the arch.
-import {lerp, TAU} from "./util.js"
+import {lerp, TAU, hash} from "./util.js"
 export const trim=0xf3eddf
 export const stone=0xc9c2b5
 export const black=0x343032
@@ -20,24 +20,58 @@ export function casing(F,x,y,z,w,h,b,r,m,n=10){
  if(!b){F.panel(x,y+h,z,w+2*r,r,m);return}
  for(let i=1;i<inner.length;i++)F.poly([[...inner[i-1],z],[...inner[i],z],[...outer[i],z],[...outer[i-1],z]],m)
 }
-export function sash(F,x,y,z,w,h,b,detail,m=0x473732,casement=trim,divisions=2,lights=2){
- const {panel,box}=F
- let H=h-b,T=b>0?b+.082:0
- arched(F,x,y-.06,z,w+.254,H+.13,T,0x948878,19,detail?9:5)
- arched(F,x,y,z+.016,w,H,b,0x3e4655,-22,detail?9:5)
- if(!detail)return
- // Recessed opening, projecting cap, transoms and thin putty bars
- casing(F,x,y-.027,z+.055,w+.109,H+.107,T,.108,casement,9)
- casing(F,x,y,z+.041,w-.108,H,b,.067,m)
- box(x,y-.106,z+.025,w+.427,.107,.342,casement)
- box(x,y-.151,z+.009,w+.28,.048,.207,stone)
- panel(x,y,z+.043,w,.055,m)
- let z0=z+.068
- for(let j=1;j<divisions;j++){
-    let t=j/divisions-.5
-    panel(x+w*t,y,z0,.071,h-b*(1-Math.sqrt(1-t*t*4)),m)
+// Carry one room and one reflection across the straight sash and the fanlight.
+// Using the same UV basis on every arch triangle also keeps the lamp stable
+// while moving along the square.
+function fanlight(F,x,y,z,w,H,b,detail,office){
+ const {g,P}=F
+ const [px,,pz]=P(x,y,z),seed=hash(81*px+36*y,57*pz)
+ const u=256+(office?128:0)+(seed&127)+.002,v=((seed>>>8)&255)+.002
+ const h=H+Math.min(b,w*.5),high=H/h*.996
+ const tint=office?0x536069:[0x515e69,0x434d52,0x455158,0x4e5053][(seed>>>3)&3]
+ const left=x-w*.5,right=x+w*.5
+ const glass=(a,t)=>P(a,t,z)
+ g.quad(glass(left,y),glass(right,y),glass(right,y+H),glass(left,y+H),-21,tint,.996,high,v,u)
+ const arc=crown(x,y+H,w,b,detail?9:5)
+ if(b>0){
+   const emit=([a,t])=>g.v(glass(a,t),u+(a-left)/w*.996,v+(t-y)/h*.996,tint,-21)
+   for(let j=2;j<arc.length;j++){
+     emit(arc[0]);emit(arc[j-1]);emit(arc[j])
+   }
  }
- for(let j=1;j<=lights;j++)panel(x,y+H*j/(lights+1),z0+.009,w,j===lights?.069:.031,m)
+ if(!detail)return
+ // Splayed jambs and the underside of the curved head connect the outer
+ // limestone moulding to the inset timber frame.
+ const back=z+.015,face=z+.121
+ const outer=crown(x,y+H+.054,w+.109,b>0?b+.066:0,9)
+ for(const a of [-1,1]){
+   const u=x+a*(w*.5-.011),r=x+a*(w*.5+.0545)
+   g.quad(P(u,y,back),P(r,y,face),P(r,y+H+.054,face),P(u,y+H,back),19,0xbfb5a4)
+ }
+ for(let j=1;j<arc.length;j++){
+   g.quad(P(...arc[j-1],back),P(...arc[j],back),P(...outer[j],face),P(...outer[j-1],face),19,0xa69b8a)
+ }
+}
+export function sash(F,x,y,z,w,h,b,detail,m=0x473732,casement=trim,divisions=2,lights=2,office=false){
+ const {panel,box}=F
+ const H=h-b,T=b>0?b+.066:0
+ arched(F,x,y-.06,z,w+.254,H+.13,T,0x948878,19,detail?9:5)
+ fanlight(F,x,y,z+.016,w,H,b,detail,office)
+ if(!detail)return
+ casing(F,x,y-.027,z+.137,w+.109,H+.081,T,.108,casement,9)
+ casing(F,x,y,z+.049,w-.112,H,b,.067,m,9)
+ box(x,y-.106,z+.055,w+.427,.107,.416,casement)
+ box(x,y-.151,z+.009,w+.28,.048,.207,stone)
+ panel(x,y,z+.055,w,.061,m)
+ const z0=z+.068
+ for(let j=1;j<divisions;j++){
+    const t=j/divisions-.5
+    panel(x+w*t,y,z0,.071,H+Math.min(b,w*.5)*Math.sqrt(1-t*t*4),m)
+ }
+ for(let j=1;j<=lights;j++){
+    const u=office&&lights===1?(b>.4?.56:.677):j/(lights+1)
+    panel(x,y+H*u,z0+.009,w,j===lights?.069:.031,m)
+ }
  if(b)panel(x,y+H-.022,z0+.01,w,.063,m)
 }
 export function classicalColumn(F,x,y,z,w,h,detail,m=trim){

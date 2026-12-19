@@ -1,3 +1,4 @@
+import {fittedFence} from './fittedFence.js'
 import {flagStaff,ground,line} from './gorzHistoryLot.js'
 import {each} from './gdanska-stone.js'
 import {bush} from './wood.js'
@@ -8,22 +9,23 @@ export function rails(F,l,z,r,Z,h,H,ink=0x919a9f){
  for(let i=0;i<=n;i++)F.tube(P(i/n,-.032),P(i/n,1.093),.028,ink,6)
  for(let y of [.728,1.078])F.tube(P(0,y),P(1,y),.033,ink,6)
 }
-export function schoolFence(g,d,F,l,z,r,Z,detail,m,height=1.547){
+export function schoolFence(g,d,F,l,z,r,Z,detail,m,height=1.547,kind='ogrodzenie',extra){
  let U=r-l,V=Z-z,L=Math.hypot(U,V),A=F.compose(l,z,Math.atan2(V,U)),n=Math.ceil(L/2.63)
  let h=i=>ground(d,A,i,0,g.base)
- for(let i=0;i<n;i++){
-   let x=L*i/n,H=L*(i+1)/n,y=h(x),Y=h(H)
+ fittedFence(g,d,F,l,z,r,Z,n,height,(i,a,b)=>{
+   const x=L*a,H=L*b,y=h(x),Y=h(H)
+   if(i===n-1)A.box(L,h(L)-.178,0,.099,height+.211,.099,m)
    if(detail||i%3===0)A.box(x,y-.13,0,.089,height+.183,.089,m)
    for(let p of [.175,height-.087]){
       g.quad(A.P(x,y+p,0),A.P(H,Y+p,0),A.P(H,Y+p+.057,0),A.P(x,y+p+.057,0),19,m)
    }
-   if(!detail)continue
+   extra?.(i)
+   if(!detail)return
    each(x,H,15,u=>{
       let t=y+(Y-y)*(u-x)/(H-x)
       A.panel(u,t+.099,.012,.024,height-.091,m)
    })
- }
- A.box(L,h(L)-.178,0,.099,height+.211,.099,m)
+ },{kind,strength:kind==='furtka'?.59:.88})
 }
 export function crest(A,x,y,z,label,n){
  // Red government plate, national emblem and number beside the vestibule.

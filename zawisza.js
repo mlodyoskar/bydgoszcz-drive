@@ -9,13 +9,13 @@ import {frontage,press} from './zawiszaEast.js'
 
 export const stadiumFrame=g=>frame(g,sx,sz,az)
 export function attachZawisza(d){
- let {P}=stadiumFrame(null)
+ const F=stadiumFrame(null),{P}=F
  const stop=(x,z,X,Z,r,kind)=>{
   let [u,,v]=P(x,0,z),[U,,V]=P(X,0,Z)
   if(x===X&&z===Z)d.obstacle({x:u,z:v,r,kind})
   else d.obstacle({x:u,z:v,X:U,Z:V,r,kind})
  }
- plazaStops(stop)
+ plazaStops(stop,d,F)
  for(let [x,z] of masts)stop(x,z,x,z,1.169,'maszt')
  stop(103.691,-21.326,103.691,17.163,.298,'schody')
  for(let k of [-1,1]){

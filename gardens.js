@@ -1,3 +1,6 @@
+import {art} from "./assets.js"
+import {byParish,lineType,lineSpans} from "./breakLines.js"
+import {recordPart} from "./fittings.js"
 import {localShopFence} from "./kossakaShop.js"
 import {hash,clamp,lerp,near,rng,canvas} from "./util.js"
 import {bush,tuft} from "./wood.js"
@@ -73,13 +76,32 @@ export function fenceMaterial(){
     for(let z of [8,256,504])fill(0,z,512,6,'#63645e')
    }else if(i===3){
     fill(0,96,512,22,'#60483e');fill(0,393,512,22,'#513830')
+    // Eight individual boards in the scan. Use the same centre seams
+    // and rail heights when the texture is split into solid planks.
+    const cuts=[62,172,286,403,516,631,746,861,973]
+    c.imageSmoothingQuality="high"
     for(let j=0;j<14;j++){
-     let x=j*36.571,y=5+23*r()
-     let grad=c.createLinearGradient(x,0,x+32,0);grad.addColorStop(0,'#654633')
-     grad.addColorStop(.15,'#976443');grad.addColorStop(.82,'#815538');grad.addColorStop(1,'#614734')
-     fill(x,y,31.7,512-y,grad)
-     for(let q=0;q<45;q++)fill(x+2+r()*27,y+r()*405,.86+r(),50+r()*130,'#24120419')
-     for(let y of [106,403])fill(x+14,y,4.8,5.4,'#352926')
+     const x=5+j*35.86,y=6+19*r(),i=(j*5+(j>7?3:0))%8
+     c.save()
+     c.beginPath();c.moveTo(x,512);c.lineTo(x,y+3);c.lineTo(x+2,y)
+     c.lineTo(x+29,y+r()*2);c.lineTo(x+31,y+4);c.lineTo(x+31,512);c.closePath();c.clip()
+     fill(x,y,31,512-y,'#8e5c39')
+     if(art.deski){
+      c.globalAlpha=.87
+      c.drawImage(art.deski,cuts[i]+3,38*r(),cuts[i+1]-cuts[i]-6,984,x,y,31,512-y)
+      c.globalAlpha=1
+     }
+     fill(x,y,31,512-y,j%3===0?'#d5883529':'#f2893820')
+     fill(x+.3,y+1,1.8,511,'#ffdea133');fill(x+28.6,y,2.4,512,'#22170c7a')
+     fill(x,y+2,31,1.8,'#e5c9a754')
+     const dirt=c.createLinearGradient(0,387,0,512)
+     dirt.addColorStop(0,'#291c1200');dirt.addColorStop(1,'#29221187')
+     fill(x,387,31,125,dirt)
+     for(let z of [106,403]){
+      const n=x+14.1+2*r()
+      fill(n-1,z,4.3,4.4,'#271c17');fill(n,z,2.5,2.3,'#9b9088')
+     }
+     c.restore()
     }
    }else if(i===4||i===5){
     for(let j=0;j<11;j++){
@@ -134,7 +156,7 @@ export function fences(d,c,g,screens,plants,shade,detail){
   if(o.arkady)continue
   let {x,z,X,Z,gate,flags}=o
   let style=flags&15,front=(flags&16)!==0
-  const parish=style===1&&x>=2354&&x<2407&&z>-6137&&z<-6076
+  const parish=byParish(o)
   if(parish)style=2
   if(!detail&&!front&&style!==4&&style!==5&&style!==6)continue
   let len=Math.hypot(X-x,Z-z)
@@ -176,13 +198,19 @@ export function fences(d,c,g,screens,plants,shade,detail){
    }
    if(detail)g.quad(point(a,y+h,-r),point(b,Y+h,-r),point(b,Y+h,r),point(a,y+h,r),k,m,(b-a)/3,r)
   }
-  function spans(from,to,door=false){
-   let length=to-from
-   if(length<.112)return
-   const n=door?1:Math.max(1,Math.round(length/(detail?parish?2.66:front?2.911:3.85:5.72)))
-   let w=length/n
-   for(let j=0;j<n;j++){
-    let a=from+j*w,b=a+w,y=at(a),Y=at(b),mid=(a+b)*.5
+  const breakable=lineType(o)
+  function bay(a,b,door,j,n){
+    const w=b-a,y=at(a),Y=at(b),mid=(a+b)*.5
+    const first=g.count,screen=screens.count,sprays=plants.count,shadow=shade.count
+    const cx=((x+a*ux)+(x+b*ux))*.5,cz=((z+a*uz)+(z+b*uz))*.5
+    const floor=(y+Y)*.5
+    const mark=(batch,start,kind)=>recordPart(batch,start,cx,cz,kind,null,floor)
+    if(breakable&&detail){
+     shade.quad(point(a,.068,-.78),point(b,.068,-.78),point(b,.068,.92),point(a,.068,.92),19,0xffffff,.535,1,0,.236)
+     const patch=mark(shade,shadow,door?"fence":breakable)
+     if(patch)patch.shadow=true
+    }
+
     let A=height
     if(guard){
      if(detail){
@@ -191,18 +219,19 @@ export function fences(d,c,g,screens,plants,shade,detail){
      }
      if(style===7)g.quad(point(a,y+.408),point(b,Y+.408),point(b,Y+.713),point(a,y+.713),19,0xc3c5c6)
      else if(detail)g.bar(point(a,y+.48),point(b,Y+.48),.032,iron)
-     continue
+     return
     }
-    if(!door&&wall){panel(a,b,y,Y,.135,A,style===5?0xebd2b7:0xa7a29a,style===5?56:53);continue}
+    if(!door&&wall){panel(a,b,y,Y,.135,A,style===5?0xebd2b7:0xa7a29a,style===5?56:53);return}
     if(!door&&hedge){
-     const n=detail?Math.ceil(w/1.49):2
+     const n=detail?Math.ceil(w/1.68):1
      for(let i=0;i<n;i++){
       const u=a+w*(i+.5)/n,H=height*(.84+.19*random())
       let [X,,Z]=point(u,0)
       tuft(plants,X,lerp(y,Y,(i+.5)/n)-.122,Z,Math.max(1.91,w/n*1.52),H,1,angle,0xe5e5ce,0,-.18)
       if(detail)tuft(plants,X,at(u)-.12,Z,1.97,H*.89,4,angle+1.1,0xb7bd8a,.08,.28)
      }
-     continue
+     mark(plants,sprays,"hedge")
+     return
     }
     let low=door?.071:columns?.257:.122
     let k=door?style===10?4:6:style===10?4:style===9?2:style===3?3:style===1?1:style===2?2:0
@@ -214,12 +243,11 @@ export function fences(d,c,g,screens,plants,shade,detail){
     if(parish&&detail){panel(a,b,y,Y,.115,.203,0xe68c74,56);if(j===0)postAt(a,y,A+.16,0x944c3b,.3)}
     postAt(a,y,A+.036,columns?post:o.green?0x315344:iron)
     if(j===n-1||door)postAt(b,Y,A+.036,columns?post:o.green?0x315344:iron)
-    if(!detail)continue
-    if(door){
+    if(detail&&door){
      const [a0,,b0]=point(a,.065,-.194)
      g.block(a0,y+1,b0,.27,.249,.096,0x283237,19,angle)
      g.block(a0+uz*.055,y+1.137,b0-ux*.055,.212,.013,.031,0xa8aa9d,19,angle)
-    }else if(front&&w>1.31&&random()<.605){
+    }else if(detail&&front&&w>1.31&&random()<.605){
      const [a0,,b0]=point(mid,0,.98)
      if(!d.hazard(a0,b0)){
       const plant=random(),c=plant<.45?6:plant<.74?4:5
@@ -227,13 +255,14 @@ export function fences(d,c,g,screens,plants,shade,detail){
       bush(plants,a0,d.ground(a0,b0)-.12,b0,c===6?2.38:2.02,h,c,c===6?0xb7c49c:0xdbdfca)
      }
     }
-   }
+    if(breakable){
+     mark(g,first,"fence")
+     const panel=mark(screens,screen,"fence")
+     if(panel)panel.rails=k===3?"timber":k===1?"wire":"iron"
+    }
   }
-  if(gate){
-   let mid=(gate-1)/254*len,a=Math.max(0,mid-2),b=Math.min(len,mid+2)
-   spans(0,a);spans(a,b,true);spans(b,len)
-  }else spans(0,len)
-  if(detail){
+  lineSpans(o,bay)
+  if(detail&&!breakable){
    shade.quad(point(0,.068,-.78),point(len,.068,-.78),point(len,.068,.92),point(0,.068,.92),19,0xffffff,.535,1,0,.236)
   }
  }

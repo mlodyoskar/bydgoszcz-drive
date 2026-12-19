@@ -16,11 +16,27 @@ const base=70.6,cream=0xe5cc9d,honey=0xd4b474,plinth=0x9a8b79,zinc=0xb4b5ad,iron
 const fence=[[-15.72,-21.683,-6.47,-20.908],[-4.921,-20.763,23.49,-17.719]]
 const play=F=>F.compose(-3.728,41.677,.821)
 const staging=F=>F.compose(15.076,9.791,-Math.PI/2)
+function boundary(g,d,F,detail){
+ const B=F.compose(-5.6955,-20.8355,Math.PI+Math.atan2(.145,1.549))
+ // The notice is fixed to the last bay on the left. The intercom and
+ // handle travel with the narrow leaf, so neither floats over the breach.
+ for(let [k,a] of fence.entries()){
+   const n=Math.ceil(Math.hypot(a[2]-a[0],a[3]-a[1])/2.63)
+   schoolFence(g,d,F,...a,detail,0x485344,1.567,'ogrodzenie',i=>{
+     if(k===0&&i===n-1)B.panel(1.944,.707,.068,2.194,.782,0xffffff,d.gorzLabels.retrofit)
+   })
+ }
+ schoolFence(g,d,F,-6.47,-20.908,-4.921,-20.763,detail,0x536152,1.57,'furtka',()=>{
+   B.box(-.728,-.071,.103,.119,1.629,.105,shade)
+   B.panel(-.728,1.147,.167,.101,.224,0xababab)
+   B.box(.586,.875,.076,.188,.034,.077,0xb7b8b2)
+   B.tube([-.685,.158,.031],[.722,1.488,.031],.026,0x475343,4)
+ })
+}
 export function attachDmowskiego(d){
  const F=F34(null)
  open(d,F,62,(x,z)=>z>-22.087&&z< -17.394&&x>-14.1&&x<18.644)
- for(let p of fence)line(d,F,...p,.061)
- line(d,F,-6.47,-20.908,-4.921,-20.763,.057,'furtka')
+ boundary(null,d,F,false)
  line(d,F,-23.943,12.481,-23.943,12.481,.093,'filar')
  line(d,F,-18.427,12.481,-18.427,12.481,.093,'filar')
  line(d,F,-7.635,-.762,-5.572,-.762,.906,'schody')
@@ -205,12 +221,7 @@ export function dmowskiego(g,d,b,detail,f){
  oldTerrace(g,d,F,f,detail)
  stagingWorks(g,d,F,detail)
  if(detail)playground(g,d,play(F),0,0,detail)
- for(let a of fence)schoolFence(g,d,F,...a,detail,0x485344,1.567)
- let B=F.compose(-5.663,-20.829,Math.PI+.093)
- schoolFence(g,d,B,-.782,0,.782,0,detail,0x536152,1.57)
- B.panel(2.248,.707,.068,2.562,.782,0xffffff,d.gorzLabels.retrofit)
- B.box(-.997,-.071,.143,.157,1.629,.177,shade)
- B.panel(-.997,1.147,.247,.131,.224,0xababab)
+ boundary(g,d,F,detail)
  if(!detail)return
  border(g,d,F)
  for(let [x,z,y] of [[-13.145,6.882,5.777],[2.442,6.451,5.817],[7.011,6.872,5.745],[3.322,-10.297,4.843],[9.263,-10.841,4.754]]){

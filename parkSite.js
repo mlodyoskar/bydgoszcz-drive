@@ -1,3 +1,4 @@
+import {fittedFence} from './fittedFence.js'
 import {face} from './shell.js'
 import {aperture,glass} from './villaWindows.js'
 
@@ -29,23 +30,25 @@ export function facade(g,F,detail,w,H,color,tile,lights,frame=milk,sill=steel,sk
 // Timber battens between load-bearing posts, with a top cap and through
 // rail. All heights follow the rendered ground triangle at each end.
 export function palings(g,d,F,x,z,X,Z,h,color,detail,space=.172){
- let edge=side(F,x,z,X,Z),width=Math.hypot(X-x,Z-z),a=-width*.5
- let level=s=>grade(g,d,edge,s,0),n=Math.ceil(width/2.5),mid=level(0)
- let {box,tube}=edge
- if(!detail){box(0,mid-.005,0,width,h,.075,color);return}
- for(let i=0;i<=n;i++){
-  let b=a+i*width/n,y=level(b)
-  box(b,y-.12,0,.108,h+.198,.108,color)
-  box(b,y+h+.073,0,.118,.039,.118,metal)
-  if(!i)continue
-  let c=b-width/n,Y=level(c)
-  for(let m of [.234,h-.145,h+.021])tube([c,Y+m,-.017],[b,y+m,-.017],.048,color,4)
-  let count=Math.floor((b-c)/space)
+ const width=Math.hypot(X-x,Z-z),n=Math.ceil(width/2.5)
+ const edge=side(F,x,z,X,Z),level=s=>grade(g,d,edge,s,0)
+ const {box,tube}=edge
+ const post=(s,y)=>{
+  box(s,y-.12,0,.108,h+.198,.108,color)
+  box(s,y+h+.073,0,.118,.039,.118,metal)
+ }
+ return fittedFence(g,d,F,x,z,X,Z,n,h,(i,t0,t1)=>{
+  const c=(t0-.5)*width,b=(t1-.5)*width,y=level(b),Y=level(c)
+  if(!detail){box((b+c)/2,(y+Y)/2-.005,0,b-c,h,.075,color);return}
+  if(!i)post(c,Y)
+  post(b,y)
+  for(const m of [.234,h-.145,h+.021])tube([c,Y+m,-.017],[b,y+m,-.017],.048,color,4)
+  const count=Math.floor((b-c)/space)
   for(let j=0;j<count;j++){
-   let u=c+(j+.5)*(b-c)/count
+   const u=c+(j+.5)*(b-c)/count
    box(u,level(u)+.101,.02,space*.721,h-.094,.04,color)
   }
- }
+ },{radius:h<1?.086:.075,strength:h<1?.67:.97})
 }
 export function bench(F,x,y,z,a=0){
  let W=F.compose(x,z,a),{box,tube}=W

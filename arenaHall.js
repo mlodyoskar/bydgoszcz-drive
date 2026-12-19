@@ -5,6 +5,8 @@ import {white,zinc,steel,metal,graphite,glass,concrete,doors,curtain,stairs,pale
 import {lettering} from './villaText.js'
 import {bush} from './wood.js'
 import {pavers,parking} from './villaShop.js'
+import {markPart} from './fittings.js'
+import {cafePart} from './cafeFurniture.js'
 import {centre} from './arenaGrade.js'
 
 const elevations=[47.879,47.237,44.78,47.238]
@@ -123,19 +125,26 @@ function grounds(g,F,d,f){
    bush(f,u,g.base+2.473,v,1.612,.778+.089*Math.sin(j),4,0xc0d79a)
   }
  }
+ arenaRacks(g,F,d)
  for(let i=-1;i<=1;i+=2){
-  for(let j=0;j<5;j++){
-   const x=i*(21.886+j*1.174)
-   for(let z of [52.227,53.302])pole(x,2.079,z,.921,.044,.044,metal,6)
-   tube([x,3,52.227],[x,3,53.302],.045,steel,6)
-  }
   for(let j=0;j<4;j++){
-   let x=i*(32.681+j*2.736)
+   const start=g.count,x=i*(32.681+j*2.736)
    let [a,,b]=P(x,0,55.472)
    let y=d.drawY(a,b)-g.base
    pole(x,y-.162,55.472,.906,.191,.136,0x8c8981,8,53)
    pole(x,y+.601,55.472,.063,.151,.152,white,8)
+   markPart(g,start,F,x,55.472,"post",null,g.base+y)
   }
+ }
+}
+export function arenaRacks(g,F,d){
+ for(const s of [-1,1])for(let j=0;j<5;j++){
+   const T=F.compose(s*(21.886+j*1.174),52.7645,Math.PI*.5)
+   if(!g){cafePart(d,T,"rack",.065,.97,.5375,"stojak",.73);continue}
+   const [u,,v]=T.P(0,0,0),y=d.drawY(u,v)-g.base,first=g.count
+   for(const x of [-.5375,.5375])T.pole(x,y-.07,0,.996,.044,.044,metal,6)
+   T.tube([-.5375,y+.926,0],[.5375,y+.926,0],.045,steel,6)
+   markPart(g,first,T,0,0,"rack",null,g.base+y)
  }
 }
 export function luczniczka(g,F,d,f,detail){

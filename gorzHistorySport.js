@@ -1,3 +1,4 @@
+import {fittedFence} from './fittedFence.js'
 import {ground,line,paving} from './gorzHistoryLot.js'
 import {each} from './gdanska-stone.js'
 const white=0xe6e5d8,iron=0x5d6366,net=0xb6b8ad,red=0xc74328,green=0x416853
@@ -34,18 +35,40 @@ function goal(g,F,x,y,z,w=4.892,h=1.996){
  each(-r,r,26,u=>F.panel(x+u,y+.019,z-1.107,.018,h-.073,net))
  for(let i=1;i<12;i++)F.panel(x,y+i*h/12,z-1.108,w,.019,net)
 }
+// Both ends and both sidelines use the same local axes for physics and
+// rendering. The access gap stops just before the last post on each side.
+function perimeter(g,d,F,w,h,detail){
+ for(let side of [-1,1])for(let end of [true,false]){
+   const B=end?F:F.compose(0,0,Math.PI/2)
+   const t=end?side*h:side*w,l=end?-w:-h,r=end?w:h-.911
+   const tall=end?4.611:3.678,n=Math.ceil((r-l)*.31)
+   const P=(u,y)=>[u,ground(d,B,u,t,g.base)+y,t]
+   fittedFence(g,d,B,l,t,r,t,n,tall+.113,(i,a,b)=>{
+     const x=l+(r-l)*a,X=l+(r-l)*b
+     B.box(x,P(x,-.224)[1],t,.089,tall+.337,.087,green)
+     if(i===n-1)B.box(X,P(X,-.224)[1],t,.089,tall+.337,.087,green)
+     B.tube(P(x,tall),P(X,tall),.026,green,4)
+     if(!detail)return
+     for(let k=1;k<11;k++){
+       const y=tall*k/11
+       g.quad(B.P(...P(x,y)),B.P(...P(X,y)),B.P(...P(X,y+.016)),B.P(...P(x,y+.016)),19,green)
+     }
+     each(x,X,6,u=>B.panel(u,P(u,.014)[1],t,.018,tall,green))
+   },{kind:'siatka',radius:.051,strength:.68})
+ }
+}
 export function attachPitch(d,F,length,width,basket=false){
  let w=.5*width,h=.5*length
+ perimeter(null,d,F,w,h,false)
  for(let s of [-1,1]){
     let z=s*(h-1.97)
     line(d,F,basket?0:-2.418,z,basket?0:2.418,z,basket?.132:.114,basket?'kosz do koszykówki':'bramka')
-    line(d,F,-w,h*s,w,h*s,.051,'siatka')
-    line(d,F,w*s,-h,w*s,h-.911,.049,'siatka')
  }
 }
 export function pitch(g,d,F,length,width,detail,basket=false){
  let w=width*.5,h=length*.5,W=w-1.591,H=h-2.097,mark=white
  paving(g,d,F,0,-h,0,h,width,19,basket?0x946151:0x538351,.047,detail?1.438:3.88)
+ perimeter(g,d,F,w,h,detail)
  if(!detail)return
  function stripe(x,z,X,Z,m=mark,t=.096){
     let h=Math.hypot(X-x,Z-z),n=Math.ceil(h/1.45),u=(Z-z)*t/h*.5,v=(x-X)*t/h*.5
@@ -64,21 +87,6 @@ export function pitch(g,d,F,length,width,detail,basket=false){
     let w1=basket?2.459:W*.51,h1=basket?5.334:5.779
     stripe(-w1,s*(H-h1),w1,s*(H-h1))
     for(let a of [-w1,w1])stripe(a,s*H,a,s*(H-h1))
-    for(let [B,t,span,tall] of [[A,-h,w,4.611],[F.compose(0,0,s*Math.PI/2),-w,h,3.678]]){
-       let n=Math.ceil(span*.62)
-       const P=(u,l)=>[u,ground(d,B,u,t,g.base)+l,t]
-       for(let j=0;j<=n;j++){
-          let x=span*(2*j/n-1),X=x+2*span/n
-          B.box(x,P(x,-.224)[1],t,.089,tall+.337,.087,green)
-          if(j===n)continue
-          B.tube(P(x,tall),P(X,tall),.026,green,4)
-          for(let k=1;k<11;k++){
-             let r=tall*k/11
-             g.quad(B.P(...P(x,r)),B.P(...P(X,r)),B.P(...P(X,r+.016)),B.P(...P(x,r+.016)),19,green)
-          }
-          each(x,X,6,u=>B.panel(u,P(u,.014)[1],t,.018,tall,green))
-       }
-    }
  }
  stripe(-W,0,W,0)
  let r=basket?1.79:4.491

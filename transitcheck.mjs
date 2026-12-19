@@ -76,3 +76,33 @@ for(let idx of pois.map(o=>o.id)){
  console.log(idx,elapsed.toFixed(3),"ms",t.pool.filter(h=>h.active).map(h=>h.r.number+" @"+h.speed.toFixed(1)).join(", "),excess)
 }
 console.log("peak cost",high.toFixed(3))
+// Line 94 turns onto Bydgoska at Urocza. Its front corner briefly
+// occupies the opposing lane. Use the actual service and chassis, with
+// the observer overhead, and let both vehicles clear the bend naturally.
+{
+ const dest=d.destination(pois[30])
+ Object.assign(p,{...dest,y:d.surface(dest.x,dest.z).y+25,flying:true,flight:{agl:25}})
+ const segment=d.segments[28243],car=f.fleet[14]
+ assert.equal(segment.name,"Bydgoska")
+ for(const hz of [30,60,144]){
+  clear()
+  for(const other of f.fleet)other.group.visible=false
+  const h=t.deploy(18,6245,8.13),bus=h.members[0]
+  Object.assign(car,{aggression:1,free:false})
+  assert(f.adopt(car,{segment:segment.segmentId,dir:1,vx:0,vz:-6.1,t:9}))
+  car.group.visible=true;f.place(car)
+  let yielded=false
+  for(let n=0;n<12*hz;n++){
+   m.wind.value+=1/hz;f.update(1/hz)
+   assert(h.active&&car.group.visible)
+   if(car.speed<1.4&&car.braking)yielded=true
+   // Leave a 10 cm safety margin on all four sides of the car.
+   const pose={x:car.x,z:car.z,fx:car.ux,fz:car.uz,rx:-car.uz,rz:car.ux,
+     h:car.halfLength+.1,w:car.halfWidth+.1}
+   assert(!box(pose,bus),"Line 94 clipped oncoming traffic at "+hz+" Hz")
+   if(h.t>6285&&car.s!==segment)break
+  }
+  assert(yielded&&h.t>6285&&car.s!==segment&&car.speed>2)
+ }
+ console.log("Line 94 and oncoming traffic clear the Bydgoska bend at 30, 60 and 144 Hz")
+}

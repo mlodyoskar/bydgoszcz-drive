@@ -1,3 +1,4 @@
+import {fittedFence} from './fittedFence.js'
 // Krucza 5a, ZS 32. The 2024 city survey shows the existing panel
 // joints, raised peach-coloured porch and the two different gym sides.
 import {frame} from './masonry.js'
@@ -17,11 +18,20 @@ function fixtures(g,d,F){
  schoolLamp(g,d,F,-9.237,27.529,7.595)
  park(g,d,F,parked)
 }
+function boundary(g,d,F,detail){
+ for(let [l,r] of fence)schoolFence(g,d,F,-48.406+l*.006,l,-48.406+r*.006,r,detail,green)
+ fittedFence(g,d,F,-36.039,-15.573,-24.12,-15.609,4,.52,(i,a,b)=>{
+   const x=-36.039+11.919*a,z=-15.573-.036*a
+   F.box(x,-.503,z,.077,.969,.065,green)
+   F.box(x+1.49,.424,z-.004,2.98,.079,.077,green)
+   if(i===3)F.box(-24.12,-.503,-15.609,.077,.969,.065,green)
+ },{radius:.056,strength:.41})
+}
 export function attachKrucza(d){
  let F=school(null)
  open(d,F,74,(u,v)=>u>-48.81&&u< -47.88&&v>-16.15&&v<49.112)
- for(let [l,r] of fence)line(d,F,-48.406+l*.006,l,-48.406+r*.006,r,.069)
- for(let [l,z,r,Z,w,m] of [[-30.222,-7.156,-13.319,-7.156,1.124,'budynek'],[10.624,-7.294,13.858,-7.294,1.159,'klatka schodowa'],[-15.898,-9.219,-15.898,-12.891,1.226,'schody'],[-29.834,-9.248,-14.116,-9.248,.902,'podest'],[-36.039,-15.573,-24.12,-15.609,.056],[-43.034,-4.081,-43.857,-4.114,.923,'schody']])line(d,F,l,z,r,Z,w,m)
+ boundary(null,d,F,false)
+ for(let [l,z,r,Z,w,m] of [[-30.222,-7.156,-13.319,-7.156,1.124,'budynek'],[10.624,-7.294,13.858,-7.294,1.159,'klatka schodowa'],[-15.898,-9.219,-15.898,-12.891,1.226,'schody'],[-29.834,-9.248,-14.116,-9.248,.902,'podest'],[-43.034,-4.081,-43.857,-4.114,.923,'schody']])line(d,F,l,z,r,Z,w,m)
  fixtures(null,d,F)
 }
 function courses(g,A,l,r,rows,detail,m){
@@ -95,11 +105,9 @@ function staircase(g,F,detail){
  A.box(0,13.51,-1.11,5.29,.194,2.401,zinc)
 }
 function grounds(g,d,F,detail,f){
- for(let [l,r] of fence)schoolFence(g,d,F,-48.406+l*.006,l,-48.406+r*.006,r,detail,green)
+ boundary(g,d,F,detail)
  if(!detail)return
  for(let [u,v,U,V,w,t,c] of [[-39.212,-12.427,26.06,-12.451,7.376,50,0xaba7a2],[-44.879,-10.475,-35.405,-14.145,2.051,50,0xd3cfc6],[-35.901,-14.541,-12.163,-14.472,2.08,50,0xd8cdbe],[-15.922,-8.193,-15.93,-15.489,3.141,50],[-6.256,12.916,-6.239,42.537,8.035,50,0xd0ceca],[-35.046,9.738,-34.715,25.322,22.404,50,0xb7b8b2]])paving(g,d,F,u,v,U,V,w,t,c,.047)
- for(let i=0;i<5;i++)F.box(-36.039+2.98*i,-.503,-15.577,.077,.969,.065,green)
- F.box(-30.083,.424,-15.593,11.933,.079,.077,green)
  fixtures(g,d,F)
  flowerbed(g,d,F,f,-23.547,-11.847,4.075,2.618,0xa3958d)
 }

@@ -1,3 +1,4 @@
+import {streetCabin} from "./streetCabin.js"
 import {rng,clamp,lerp,TAU} from "./util.js"
 // Variants share a small library of profiles. u measures right, v forward.
 // Half length/width, belt height, roof, rear and front window stations,
@@ -32,6 +33,7 @@ export function vehicle(g,x,z,ux,uz,seed,running=false,model=-1){
   let a=p(u,h,v)
   g.block(a[0],a[1],a[2],w,t,l,c,k,Math.atan2(ux,-uz))
  }
+ const cabin=g.cabins&&g.panes&&streetCabin(g,p,Q,box,A,forms[type],type,ink,seed,running,ux,uz)
  const blackTop=type===3&&rand()<.62
  function front(v){
    const f=Math.max(.0,(v-v3)/(L-v3)),r=Math.max(.0,(v0-v)/(L+v0))
@@ -59,7 +61,8 @@ export function vehicle(g,x,z,ux,uz,seed,running=false,model=-1){
    if(r-l<.00005)continue
    for(let s of [-1,1]){
     let a=shell(l,s),b=shell(r,s)
-    for(let j=0;j<4;j++){
+    const levels=cabin&&l>=v0&&r<=v3?3:4
+    for(let j=0;j<levels;j++){
       Q(a[j],b[j],b[j+1],a[j+1])
     }
     const mid=Math.abs((r+l)*.5)
@@ -73,7 +76,7 @@ export function vehicle(g,x,z,ux,uz,seed,running=false,model=-1){
  }
  Q(p(-W*.84,.196,-L),p(W*.84,.196,-L),p(W*.84,.196,L),p(-W*.84,.196,L),19,black)
  for(let s of [-1,1]){
-   const f=s===1
+   const f=s===1,unit=f?(type===1||type===3||type===5?-55:-53):-54
    const {w,belt:h,cap}=front(s*L)
    const face=(u,y,r=.005)=>p(u,y,s*(L+r))
    const patch=(u,v,y,Y,k,m,r=.005)=>{
@@ -90,6 +93,19 @@ export function vehicle(g,x,z,ux,uz,seed,running=false,model=-1){
     patch(-w+.047,w-.047,.275,.396,-52,0xc8cccf)
     patch(-.386,.386,h-.204,h-.008,-52,0xeeeeee)
     patch(-.383,.383,h-.023,h-.009,19,alloy,.01)
+    if(cabin){
+      // A recessed lower intake, louvres and contrasting front lip.
+      const chrome=type===3?0xbcc0c3:0x858990
+      for(let j=0;j<4;j++)patch(-.37+j*.013,.37-j*.013,h-.058-.041*j,h-.049-.041*j,19,chrome,.012)
+      patch(-w+.048,w-.048,.249,.268,19,chrome,.012)
+      for(const sign of [-1,1]){
+       const u=(w-.168)*sign
+       patch(u-.089,u+.089,.304,.334,19,0x24303a,.015)
+       patch(u-.071,u+.071,.303,.315,19,0xb7bdc3,.017)
+       const l=sign*.29,k=sign*.38
+       Q(face(l,h-.225,.011),face(l+sign*.024,h-.225,.012),face(k,h-.017,.012),face(k-sign*.018,h-.017,.012),19,chrome)
+      }
+    }
    }else{
     patch(-w+.057,w-.057,.251,.281,19,black)
     patch(-.321,.321,.403,.606,19,0x24252a)
@@ -97,21 +113,25 @@ export function vehicle(g,x,z,ux,uz,seed,running=false,model=-1){
    const y=f?.401:.446
    patch(-.281,.281,y-.009,y+.13,19,black,.012)
    patch(-.268,.268,y,y+.113,plate,0xffffff,.017)
-   patch(-.037,.037,h-.143,h-.067,19,alloy,.016)
+   const badge=(u,y,r=.021)=>face(u,h-.113+y,r)
+   for(const sign of [-1,1]){
+     Q(badge(0,-.045),badge(sign*.071,0),badge(sign*.061,.023),badge(0,.039),19,0xc0c7ca)
+     g.tri(badge(0,-.021,.024),badge(sign*.047,.01,.024),badge(0,.018,.024),19,0x24343f)
+   }
    for(let side of [-1,1]){
     let u=side*w,edge=f?.406:.364,y=h-(f?.166:.172)
     let a0=face(edge*side,y,.021),a1=face(u,y+.023,.011)
     let a2=face(u,y+.16,.011),a3=face((edge-.04)*side,y+.11,.022)
-    Q(a0,a1,a2,a3,f?-53:-54,0xffffff)
+    g.quad(a0,a1,a2,a3,unit,0xffffff,.609,1)
     const ix=running?f?-27:-28:19,m=f?0xfffce5:0xb81911
-    Q(A(a0,a3,.665),A(a1,a2,.668),A(a1,a2,.809),A(a0,a3,.811),ix,m)
+    if(running)Q(A(a0,a3,.665),A(a1,a2,.668),A(a1,a2,.809),A(a0,a3,.811),ix,m)
     const {w:b}=front(s*(L-.21))
     const b0=p((b+.004)*side,y+.074,(L-.211)*s),b1=p((b-.016)*side,y+.18,(L-.211)*s)
     const ix0=front(s*(L-.106))
     let l0=p((ix0.w+.011)*side,y+.053,(L-.102)*s)
     let l1=p((ix0.w+.013)*side,y+.168,(L-.102)*s)
-    Q(a1,l0,l1,a2,f?-53:-54,f?0xe9eef3:0x9e5948)
-    Q(l0,b0,b1,l1,f?-53:-54,f?0xe9eef3:0x9e5948)
+    g.quad(a1,l0,l1,a2,unit,f?0xe9eef3:0x9e5948,.196,1,0,.609)
+    g.quad(l0,b0,b1,l1,unit,f?0xe9eef3:0x9e5948,.195,1,0,.805)
     if(!f)patch(side*(w-.24),side*(w-.108),.309,.344,19,0xaf1b0e,.014)
    }
    // The glass is recessed within a continuous painted surround.
@@ -124,7 +144,8 @@ export function vehicle(g,x,z,ux,uz,seed,running=false,model=-1){
      Q(lower1,b,c,upper1)
      const left=A(lower0,upper0,.057),right=A(lower1,upper1,.057)
      Q(lower0,lower1,right,left,19,black)
-     Q(left,right,upper1,upper0,-22,glass)
+     if(cabin)cabin.wind(left,right,upper1,upper0,f)
+     else Q(left,right,upper1,upper0,-22,glass)
      // Upper seal.
      Q(upper0,upper1,A(upper1,lower1,.053),A(upper0,lower0,.053),19,black)
    }
@@ -141,7 +162,8 @@ export function vehicle(g,x,z,ux,uz,seed,running=false,model=-1){
      const q=bottom(l),w=bottom(r),t=top(r),u=top(l)
      const inside=i===2&&!van||i===4
      const panel=inside?-22:i===3?19:paint
-     Q(q,w,t,u,panel,inside?glass:i===3?black:ink)
+     if(inside&&cabin)cabin.pane(q,w,t,u,i===4?-63:-64)
+     else Q(q,w,t,u,panel,inside?glass:i===3?black:ink)
      if(inside){
        Q(q,w,A(w,t,.039),A(q,u,.039),19,alloy)
        Q(u,t,A(t,w,.057),A(u,q,.057),19,black)
@@ -166,8 +188,11 @@ export function vehicle(g,x,z,ux,uz,seed,running=false,model=-1){
    Q(P(.981,.249),P(.993,.249),P(1.023,H-.062),P(1.012,H-.061),19,black)
    Q(P(-B+R,.207),P(B-R,.207),P(B-R,.239),P(-B+R,.239),19,black)
    for(let v of [-.031,-.933])box(s*W,H-.117,v,.034,.032,.168,black)
-   box(s*(W+.011),H+.122,v3-.363,.217,.092,.127,ink,paint)
-   box(s*(W+.019),H+.121,v3-.435,.199,.071,.011,black)
+   if(cabin)cabin.mirror(s)
+   else{
+    box(s*(W+.011),H+.122,v3-.363,.217,.092,.127,ink,paint)
+    box(s*(W+.019),H+.121,v3-.435,.199,.071,.011,black)
+   }
    for(let f of [-1,1]){
      let r=R,v=f*B
      const sidewall=alpha=>p((W+.012)*s,R+Math.sin(alpha)*r,v+Math.cos(alpha)*r)

@@ -1,3 +1,4 @@
+import {drives,approach,arrivalMessage} from "./approaches.js"
 import {displayAirfield} from "./taxiways.js"
 import {local,numberLabels,simplify} from "./address.js"
 import { pois } from "./data.js";
@@ -14,7 +15,7 @@ const normalize = (s) =>
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/ł/g, "l");
 const tone = (p) =>
-  p.type==="lądowisko"?"#6bf1d6":p.type == "park"
+  p.approach||p.type==="lądowisko"?"#6bf1d6":p.type == "park"
     ? "#75e4a6"
     : p.type==="adres"?"#9ebcd0":p.type==="szkoła"?"#b8afff"
     : p.type == "szpital"
@@ -27,6 +28,8 @@ const tone = (p) =>
           ? "#8bc5ff"
           : "#ffc775";
 const icons = {
+  pokaz:"M-5 5V-2Q0-8 5-2V5H-5M-5-2H5M0-2V5M-6 5H6",
+  przejazd:"M-4-1L-3-4H3L4-1M-5 3V-1H5V3H-5M-4 3V5M4 3V5M-3 1H-2M3 1H2",
   osiedle:"M-5 5V-5H1V5M1-2H5V5M-6 5H6M-2-2H-1M-2 1H-1",
   park: "M-5 4L-2 0H-4L0-6L4 0H2L5 4H-5M0 4V6",
   most: "M-6 4V-3M6 4V-3M-6 1H6M-6-3Q0 3 6-3",
@@ -42,7 +45,7 @@ const icons = {
   rynek: "M0-6L1.7-2L6-2L2.5 1L4 5L0 3L-4 5L-2.5 1L-6-2L-1.7-2Z",
   zabytek: "M-6-2L0-6L6-2ZM-4 0V4M0 0V4M4 0V4M-6 5H6",
 };
-for (let p of pois) p.icon = new Path2D(icons[p.type] || icons.zabytek);
+for (let p of [...pois,...drives]) p.icon = new Path2D(icons[p.type] || icons.zabytek);
 function size(c) {
   let w = c.clientWidth,
     h = c.clientHeight,
@@ -276,7 +279,7 @@ export function cartography(d, car, ui) {
     selected = null,
     route = null,
     dest = null,
-    tab = 0,
+    tab = 0,drivePoints=drives,
     mode = false,
     visited = new Set(),
     counter = 0;
@@ -306,7 +309,7 @@ export function cartography(d, car, ui) {
        occupied.push({x:ax,z:az,r:16,h:18})
        if(selected)occupied.push({x:u(selected.x),z:v(selected.z),r:16,h:16})
     }
-    const points=car.helicopter?landingSites.concat(pois):small?pois:pois.concat(landingSites)
+    const points=!small&&tab===4?drivePoints:car.helicopter?landingSites.concat(pois):small?pois:pois.concat(landingSites)
     for (let p of points) {
       let X = u(p.x),
         Z = v(p.z),
@@ -334,12 +337,13 @@ export function cartography(d, car, ui) {
       c.restore();
       if(!small)occupied.push({x:X,z:Z,r:r+3,h:r+3})
     }
+    ui.online?.()?.mapDraw(c,u,v,w,h,small,occupied,ax,az)
     if (!small) {
        shown=visible
        c.font="bold 12px Arial"
        for(let q of visible){
          const {X,Z,p}=q
-         if(a<=.24&&![0,29,24].includes(p.id))continue
+         if(a<=.24&&!p.approach&&![0,29,24].includes(p.id))continue
          const text=p.name,half=c.measureText(text).width*.5+4
          for(let [x,z] of [[X,Z+25],[X,Z-25],[X+half+17,Z],[X-half-17,Z]]){
            if(x-half<3||x+half>w-3||z<11||z>h-11)continue
@@ -458,17 +462,17 @@ export function cartography(d, car, ui) {
       $("dest").querySelector("strong").textContent = p.name;
       $("heliJump").lastChild.textContent=p.pad!=null?"Start z H":"Helikopter"
       $("heliJump").title=p.pad!=null?"Start z lądowiska":"Zawiśnij nad tym miejscem"
-      let safe = d.destination(p);
+      let safe = approach(d,p,car.vehicle) || d.destination(p);
       $("description").textContent =
-        d.nearby(p.x, p.z) +
+        localAddress(p) +
         " · " +
-        (safe?.s.name || "Pobliska droga") +
+        (p.show?"Pokaz w oknie":p.approach?"Przejazd":safe?.s?.name || "Pobliska droga") +
         " · " +
         length(dist(p, car));
       if (focus) {
         map.x = p.x;
         map.z = p.z;
-        map.a = p.street?Math.max(2.26,map.a):p.type==="osiedle"&&p.id==null ? .27 : Math.max(p.id>=51?1.18:.56,map.a);
+        map.a = p.approach?Math.max(1.45,map.a):p.street?Math.max(2.26,map.a):p.type==="osiedle"&&p.id==null ? .27 : Math.max(p.id>=51?1.18:.56,map.a);
       }
     }
     for (let btn of $("list").children)
@@ -477,7 +481,7 @@ export function cartography(d, car, ui) {
   }
   let streets = [],gorzStreets=[]
   const matchesLocal=p=>d.inGorz(p.x,p.z)||p.name.includes("Górzyskowo")
-  const localAddress=p=>d.nearby(p.x,p.z)
+  const localAddress=p=>p.key==="molo"?"Myślęcinek":d.nearby(p.x,p.z)
   const normalizeQuery=q=>simplify(q).replace(/(\d)\s+([a-z])$/,"$1$2")
   function streetScore(p,q){
     const key=simplify(p.name)
@@ -531,16 +535,24 @@ export function cartography(d, car, ui) {
     let visible=(car.helicopter&&!q&&!area?landingSites.concat(pois):pois.concat(q?landingSites:[])).concat(q||area?group:[],q&&!area?d.districtNames:[])
        .filter(p=>!q||simplify(p.name).includes(q)||p.pad!=null&&("helikopter smiglowiec heliport "+(p.pad===3?"zoledowo":"")).includes(q))
     if(q)visible.push(...d.findNumbers(q,area))
-    visible=visible.filter(p=>area?matchesLocal(p):!tab||(p.location||d.place(p.x,p.z))===(tab===1?"Bydgoszcz":"Niemcz"))
+    if(tab===4||!car.helicopter)for(const p of drives){
+      if(q&&!simplify(p.name+" "+p.hints+" przejazd").includes(q))continue
+      // Keep the square's drive next to its landmark in the initial list.
+      if(!q&&!area&&p.key==="bistro")visible.splice(2,0,p)
+      else visible.push(p)
+    }
+    if(tab===4)visible=visible.filter(p=>p.approach&&(!area||matchesLocal(p)))
+    else visible=visible.filter(p=>area?matchesLocal(p):!tab||(p.location||d.place(p.x,p.z))===(tab===1?"Bydgoszcz":"Niemcz"))
     if(q){
        const score=new Map(visible.map(p=>[p,streetScore(p,q)]))
        visible.sort((a,b)=>score.get(a)-score.get(b)||dist(a,car)-dist(b,car))
     }else if(area)visible.sort((a,b)=>priority(a)-priority(b)||a.name.localeCompare(b.name,"pl"))
+    if(tab===4)drivePoints=visible
     for (let p of (q?visible.slice(0,Math.max(128,pois.length)):visible)) {
       let el = document.createElement("button");
       el.innerHTML =
         '<svg><use href="#' +
-        (p.pad!=null?"heliIcon":p.type == "ulica" ? "go" : "pin") +
+        (p.pad!=null?"heliIcon":p.approach||p.type == "ulica" ? "go" : "pin") +
         '"/></svg><span></span><em></em>';
       el.firstElementChild.style.color = tone(p);
       el.point = p;
@@ -561,7 +573,7 @@ export function cartography(d, car, ui) {
     if (!visible.length) items.innerHTML = "<p>Nie znaleziono miejsca.</p>";
     items.scrollTop = 0;
     $("found").textContent =
-      visited.size + " / " + pois.length + " odwiedzonych";
+      tab===4?visible.length+" / "+drives.length+" przejazdów":visited.size + " / " + pois.length + " odwiedzonych";
   }
   $("query").oninput = list;
   $("query").onkeydown = (e) => {
@@ -570,12 +582,19 @@ export function cartography(d, car, ui) {
       $("query").blur();
     }
   };
-  for (let [i, el] of [...$("tabs").children].entries())
+  for (let el of $("tabs").children)
     el.onclick = () => {
-      tab = i;
+      tab = Number(el.dataset.view);
       for (let btn of $("tabs").children) btn.classList.toggle("on", btn == el);
       list();
-      if (tab===3){
+      if (tab===4){
+        const points=drivePoints.length?drivePoints:drives
+        const xs=points.map(p=>p.x),zs=points.map(p=>p.z)
+        const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...zs),bottom=Math.max(...zs)
+        map.x=(left+right)*.5;map.z=(top+bottom)*.5
+        map.a=clamp(Math.min((big.clientWidth-73)/(right-left+160),(big.clientHeight-127)/(bottom-top+160)),.033,1.51)
+        choose(null)
+      }else if (tab===3){
         map.x=-1533;map.z=1561
         map.a=clamp(Math.min((big.clientWidth-48)/1963,(big.clientHeight-70)/1850),.06,.693)
         choose(null)
@@ -597,8 +616,8 @@ export function cartography(d, car, ui) {
     map.x = car.x;
     map.z = car.z;
     map.a=car.helicopter?.249:car.flying?.103:.53
-    $("follow").title=car.helicopter?"Pokaż helikopter":car.flying?"Pokaż odrzutowiec":"Pokaż auto"
-    $("teleport").lastChild.nodeValue=car.flying?"Wsiądź do auta":"Teleportuj"
+    $("follow").title=car.winged?"Pokaż koparko-samolot":car.helicopter?"Pokaż helikopter":car.flying?"Pokaż odrzutowiec":"Pokaż auto"
+    $("teleport").lastChild.nodeValue=car.flying?car.vehicle===3?"Wróć do koparki":"Wsiądź do auta":"Teleportuj"
     $("route").lastChild.nodeValue=car.flying?"Wskaż kurs":"Wyznacz trasę"
     $("query").value = "";
     tab = 0;
@@ -632,6 +651,7 @@ export function cartography(d, car, ui) {
     let rect = big.getBoundingClientRect(),
       X = e.clientX - rect.x,
       Z = e.clientY - rect.y;
+    if(ui.online?.()?.mapClick(X,Z))return
     let found = shown.find((p) => Math.hypot(p.X - X, p.Z - Z) < 16);
     if(!found)found=shown.find(p=>p.caption&&Math.abs(X-p.caption[0])<p.caption[2]&&Math.abs(Z-p.caption[1])<10)
     if (found) {
@@ -680,7 +700,7 @@ export function cartography(d, car, ui) {
   $("cancel").onclick = cancel;
   $("teleport").onclick = () => {
     if (!selected) return;
-    let p = d.destination(selected);
+    let p = approach(d,selected,car.vehicle) || d.destination(selected);
     if (!p) {
       $("description").textContent =
         "Brak miejsca na drodze. Wybierz inny punkt.";
@@ -689,7 +709,7 @@ export function cartography(d, car, ui) {
     cancel();
     ui.jump(p.x, p.z, p.a,p);
     close();
-    ui.toast("Cel podróży · " + selected.name);
+    ui.toast(arrivalMessage(selected));
   };
   $("heliJump").onclick=()=>{
     if(!selected)return
@@ -710,12 +730,14 @@ export function cartography(d, car, ui) {
   }
   $("route").onclick = () => {
     if (!selected) return;
-    dest = selected;
+    routeTo(selected);close()
+  };
+  function routeTo(point){
+    dest = point;
     route=car.flying?[dest]:d.route(car.x,car.z,dest,car.y);
     if (!route) route = [d.safe(dest.x, dest.z) || dest];
     dest = { ...dest, x: route.at(-1).x, z: route.at(-1).z };
     $("nav").hidden = false;
-    close();
     guide();
   };
   function guide() {
@@ -797,5 +819,5 @@ export function cartography(d, car, ui) {
     if (mode) bigDraw();
     else miniDraw();
   });
-  return { open, close, update, cancel };
+  return { open, close, update, cancel, redraw:bigDraw,routeTo };
 }

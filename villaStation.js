@@ -1,5 +1,5 @@
 import {frame,flag,lay} from './masonry.js'
-import {stationFrame} from './villaParcels.js'
+import {stationFrame,stationPanels} from './villaParcels.js'
 import {face} from './shell.js'
 import {glass,aperture} from './villaWindows.js'
 import {lettering} from './villaText.js'
@@ -171,13 +171,6 @@ function apron(g,d,F,foliage){
  lettering(g,A,'POLICJI',0,base+1.316,.179,.104,white,0)
  lettering(g,A,'W NIEMCZU',0,base+1.168,.179,.104,white,0)
  for(let z of [1.71,3.83,5.95])flag(F,-13.21,h(-13.21,z)-.13,z,7.26,1.341)
- for(let i=0;i<5;i++){
-  let j=6.72+i*2.08
-  let b=h(-11.78,j)
-  pole(-11.78,b-.13,j,2.05,.062,.062,black,5)
-  if(i<4)for(let k=1;k<13;k++)box(-11.78,b+.018,j+k*.16,.043,1.759,.041,flint)
- }
- for(let y of [.33,1.521])box(-11.78,h(-11.78,10)+y,10.882,.05,.06,8.251,black)
  if(foliage)for(let j of [-1,1]){
   let [x,,z]=P(-3.46+j*1.14,0,13.08)
   bush(foliage,x,d.ground(x,z),z,.973,.876,4)
@@ -192,6 +185,17 @@ export function station(g,d,detail,foliage){
  cladding(g,F.compose(11.81,0,-Math.PI*.5),13.4,height,detail,9,[[-4.3,1.342,1.62,1.92],[1.43,1.342,1.62,1.92],[4.32,1.342,1.62,1.92]],j=>[2,5,8].includes(j)?panelGray:lightGray)
  cladding(g,F.compose(0,-6.701,Math.PI),23.62,height,detail,16,[[-9.531,1.338,1.61,1.924],[-6.672,1.338,1.61,1.924],[-2.86,1.338,2.23,1.924],[.119,Y,1.65,2.409,true],[3.867,1.338,1.628,1.924],[6.68,1.338,1.628,1.924],[9.533,1.338,1.628,1.924]],j=>[0,3,7,12,15].includes(j)?panelGray:lightGray)
  F.box(0,-.911,0,22.991,6.394,12.81,0xc8cacb,53)
+ const heightAt=z=>{const [x,,Z]=F.P(-11.78,0,z);return d.drawY(x,Z)-g.base}
+ stationPanels(g,d,F,(i,t0,t1)=>{
+  const u=6.72+t0*8.32,v=6.72+t1*8.32,y=heightAt(u),Y=heightAt(v)
+  if(!i)F.pole(-11.78,y-.13,u,2.05,.062,.062,black,5)
+  F.pole(-11.78,Y-.13,v,2.05,.062,.062,black,5)
+  for(const s of [.33,1.521])F.tube([-11.78,y+s,u],[-11.78,Y+s,v],.038,black,4)
+  if(detail)for(let k=1;k<13;k++){
+   const j=u+k*.16
+   F.box(-11.78,heightAt(j)+.018,j,.043,1.759,.041,flint)
+  }
+ })
  if(!detail)return
  // Recesses have their own glass and backing. The services plant and
  // rooftop PV are separate meshes within the same streamed city batch.

@@ -24,7 +24,7 @@ function spans(f) {
   const { s, l, face } = f,
     id = f.b.index
   const out = []
-  if (f.blocked || l < 1.811 || f.h - f.base < 4.207) return out
+  if (f.blocked || l < 1.811 || f.h - f.base < 4.207 || s.estate?.clear.includes(face)) return out
   // Surveyed balcony runs, with corner profiles resolved from the
   // street inclinations and the returns on the two adjoining elevations.
   let points = s.balcs[face]
@@ -86,6 +86,17 @@ export function layout(f) {
       cols.push({ a: a + ((e - a) * i) / n, e: a + ((e - a) * (i + 1)) / n, deck, index: cols.length })
   }
   let x = 0
+  // The six projecting vestibules on Kossaka 51 are not centred on an
+  // evenly spaced window grid. Reserve their stair bays before dividing
+  // the remaining light into rooms. Pins use decimetres along each wing.
+  if (f.b.index === 4771 && s.entries[face] && !f.base) {
+    for (const pin of s.entries[face]) {
+      const centre = pin * .1, left = centre - 1.53
+      if (left - x > .01) cut(x, left)
+      x = centre + 1.53
+      cols.push({ a: left, e: x, deck: null, index: cols.length, vestibule: true })
+    }
+  }
   for (const span of balconies) {
     if (span.start - x > 1.16) cut(x, span.start)
     else span.start = x

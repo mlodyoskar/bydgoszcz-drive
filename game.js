@@ -19,14 +19,16 @@ export function game(d, p, jump, view) {
     lastUpdate = -1;
   const sound=engine(),panel=flightDisplay(d,p)
   let launchPoint,airTime=0
-  function ground(){
-    keys.clear();map.cancel();lastUpdate=-1
+  function ground(keepInput=false){
+    if(!keepInput)keys.clear()
+    map.cancel();lastUpdate=-1
     panel.stop()
     $("toast").hidden=true
   }
   function fly(options={},preview=false){
     if(!p.flying||!options.heli||options.air||(!p.helicopter&&p.flying))launchPoint=options.air?{x:options.x,z:options.z,a:options.a}:{x:p.x,z:p.z,a:p.a}
-    keys.clear();map.cancel();clearTimeout(toastTimer)
+    if(!options.winged)keys.clear()
+    map.cancel();clearTimeout(toastTimer)
     $("toast").hidden=$("drift").hidden=true;$("intro").style.opacity=0
     airTime=0;lastUpdate=-1;driftTime=-10
     view.launchFlight(options)
@@ -34,6 +36,20 @@ export function game(d, p, jump, view) {
     if(!preview&&mode!=="drive"&&mode!=="map")set("drive")
     if(options.approach)toast("Podejście automatyczne · pas 08")
     view.garage.redraw()
+  }
+  function morph(){
+    if(p.vehicle!==3||mode!=="drive"&&mode!=="pause")return
+    if(mode==="pause")set("drive")
+    if(p.winged){
+      if(p.flight.crashed){view.restore();toast("Brda KX · z powrotem na drodze")}
+      else view.flight.key("KeyX")
+      return
+    }
+    if(p.flying)return
+    if(Number.isFinite(d.ceiling?.(p.x,p.z,p.y,5.25))){
+      toast("Wyjedź spod zadaszenia przed startem");return
+    }
+    fly({winged:true})
   }
   const boostIndicator=$("nitro"),boostKey=$("nitroKey")
   function nitroDisplay(){
@@ -52,11 +68,12 @@ export function game(d, p, jump, view) {
   })
   const physics=chassis(d,p,view.flow,{
     impact(h){
-      sound.impact(h);view.impact(h)
-      if(!h.fragile&&h.speed>5.85&&clock-crash>3.1){
+      view.impact(h);sound.impact(h)
+      if(!h.online&&!h.fragile&&h.speed>5.85&&clock-crash>3.1){
        crash=clock;toast("Kolizja · R naprawia auto i przywraca je na drogę")
       }
     },
+    wheelHit:sound.wheelHit,
     touchdown(info){
       sound.touchdown(info.speed)
       view.bump(info.speed)
@@ -105,9 +122,10 @@ export function game(d, p, jump, view) {
     $("toast").textContent = s;
     toastTimer = setTimeout(() => ($("toast").hidden = true), 2400);
   }
-  const map = cartography(d,p,{toast,jump,set,fly});
+  const map = cartography(d,p,{toast,jump,set,fly,online:view.online});
   const down = (e) => {
     let code = e.code;
+    if(mode==="online")return
     if (code == "Escape") {
       e.preventDefault();
       if(mode==="photo")set("drive");
@@ -126,21 +144,31 @@ export function game(d, p, jump, view) {
       return;
     }
     if (mode == "map") return;
+    if(code==="KeyO"){view.online()?.open();return}
+    if((code==="Enter"||code==="NumpadEnter")&&mode==="drive"&&view.online()?.net.active){
+      e.preventDefault();view.online().chat();return
+    }
+    if(code==="KeyJ"&&mode==="drive"){
+      if(view.online()?.net.active)view.online().signal(0)
+      else if(!p.flying)horn()
+      return
+    }
     if(/^(Digit|Numpad)5$/.test(code)){
       if(!p.helicopter)fly({heli:true},mode==="pause")
       else if(mode==="drive")toast("Brda Heli · G otwiera hangar")
       return
     }
     if(/^(Digit|Numpad)4$/.test(code)){
-      if(!p.flying||p.helicopter)fly({},mode==="pause")
+      if(!p.flying||p.helicopter||p.winged)fly({},mode==="pause")
       else if(mode==="drive")toast("Brda Aero · G otwiera hangar")
       return
     }
-    if (/^(Digit|Numpad)[1-3]$/.test(code)&&(mode==="pause"||mode==="drive")){
-      let label=view.garage.select(Number(code.at(-1))-1)
-      if(mode==="drive"){lastUpdate=-1;toast(label)}
+    if (/^(Digit|Numpad)[1-36]$/.test(code)&&(mode==="pause"||mode==="drive")){
+      let label=view.garage.select(code.endsWith("6")?3:Number(code.at(-1))-1)
+      if(mode==="drive"){lastUpdate=-1;toast(p.vehicle===3?"Brda KX · X start · Q / E ruch ramienia":label)}
       return
     }
+    if(code==="KeyX"&&(p.winged||p.vehicle===3&&!p.flying)){morph();return}
     if (code == "KeyP" || code == "KeyH" || code==="KeyG") {
       set(mode == "pause" ? "drive" : "pause");
       if(code==="KeyH"&&mode==="pause")$("helpList").open=true
@@ -149,6 +177,9 @@ export function game(d, p, jump, view) {
     if(mode==="pause"){view.garage.key(code);return}
     if (mode != "drive") return;
     if(p.flying){
+      if(code==="KeyR"&&p.winged){
+        view.restore();toast("Brda KX · z powrotem na drodze");return
+      }
       if(code==="KeyR"){fly(p.helicopter?{heli:true,pad:p.flight.startPad}:{});return}
       if(view.flight.key(code))return
     }
@@ -156,7 +187,7 @@ export function game(d, p, jump, view) {
       let q = d.safe(p.x, p.z,{a:p.a,y:p.y});
       if (q) {
         jump(q.x, q.z, q.a,q);
-        toast("Auto naprawione");
+        toast(p.vehicle===3?"Koparka naprawiona":"Auto naprawione");
       }
     }
     if (code == "KeyV") sound.toggle();
@@ -176,7 +207,7 @@ export function game(d, p, jump, view) {
   window.addEventListener("keyup", (e) => keys.delete(e.code));
   window.addEventListener("blur", () => {
     keys.clear();
-    if (mode == "drive" && (Math.abs(p.v) > 0.2||p.helicopter&&!p.flight.onGround)) set("pause");
+    if (mode == "drive" && (Math.abs(p.v) > 0.2||(p.helicopter||p.winged)&&!p.flight.onGround)) set("pause");
   });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && mode == "drive") set("pause");
@@ -197,7 +228,8 @@ export function game(d, p, jump, view) {
   }
   $("above").onclick=()=>fly({air:true,...launchPoint,height:360,speed:138})
   $("finalApproach").onclick=()=>fly({approach:true})
-  $("touchGear").onclick=()=>{if(p.flying)view.flight.key("KeyX")}
+  $("launchKX").onclick=$("landKX").onclick=morph
+  $("touchGear").onclick=()=>{if(p.winged)morph();else if(p.flying)view.flight.key("KeyX")}
   $("openCars").onclick = $("pausebtn").onclick = () => set("pause");
   $("help").onclick = () => {
     set("pause");
@@ -225,13 +257,20 @@ export function game(d, p, jump, view) {
   let bars = [];
   for (let i = 0; i < 22; i++)
     bars.push($("tach").appendChild(document.createElement("i")));
-  function update(dt) {
+  function update(dt,now=performance.now()) {
     if (mode != "drive") return false;
     clock += dt;
+    view.flow?.people?.begin(dt)
     if(p.flying){
       const s=p.flight
       let landed=s.landings
       view.flight.step(dt,keys);airTime+=dt
+      if(p.winged&&s.finished){
+        view.touchdown();sound.touchdown(1.64);toast("Gąsienice na ziemi · W rusza · X startuje")
+        return true
+      }
+      view.online()?.constrain(now)
+      view.flow?.people?.driver(dt)
       sound.update(p.rpm,p,mode)
       if(s.landings>landed)sound.touchdown?.(s.landingRate)
       panel.refresh(airTime)
@@ -253,7 +292,11 @@ export function game(d, p, jump, view) {
       if (driveTime > 2.65) $("intro").style.opacity = 0;
     }
     let turn=(right?1:0)-(left?1:0)
-    distance=physics.update(dt,{forward,back,turn,hand,nitro})
+    if(p.vehicle===3)p.armHeight=clamp((p.armHeight||0)+(Number(keys.has("KeyE"))-Number(keys.has("KeyQ")))*dt*.41,-.119,.32)
+    const staging=view.online()?.race.locked()
+    distance=physics.update(dt,staging?{forward:false,back:false,turn:0,hand:true,nitro:false}:{forward,back,turn,hand,nitro})
+    view.online()?.constrain(now)
+    view.flow?.people?.driver(dt)
     nitroDisplay()
     let v=p.v,speed=Math.abs(v)
     const ratio=transmission(p,speed), gear=p.gear;
@@ -308,5 +351,10 @@ export function game(d, p, jump, view) {
     }
     return true;
   }
-  return { update, toast, ground,fly,collision:sound.impact,map, reset:physics.reset, physics, mode: () => mode };
+  function horn(who){
+    const range=who?Math.hypot(who.x-p.x,who.z-p.z,who.y-p.y):0
+    if(!(who??p).flying)view.flow?.people?.horn(who?.x??p.x,who?.z??p.z,who?.y??p.y)
+    sound.horn(range)
+  }
+  return { update, toast, ground,set,fly,horn,street:sound.street,onlineHit:h=>p.flying?view.flight.onlineHit(h):physics.onlineHit(h),chime:sound.chime,collision:sound.impact,map, reset:physics.reset, physics, mode: () => mode };
 }

@@ -1,0 +1,81 @@
+<dialog id="mp" aria-labelledby="mpTitle">
+ <div class="mpHead">
+  <svg class="mpArt" viewBox="0 0 462 128" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+   <defs>
+    <pattern id="plots" patternUnits="userSpaceOnUse" width="93" height="90" patternTransform="rotate(-27)">
+     <path stroke="#bcebdd" opacity=".145" stroke-width="1" d="M4 -2v63h33V24h58M38 61h26v12h30M54 -1v15h20v48H52V32H19V5H42v11H21M23 90V75H-1M10 61V45h26m2 15v20h37v18" />
+    </pattern>
+    <linearGradient id="tint"><stop stop-color="#12222c"/><stop offset="1" stop-color="#12222c" stop-opacity="0"/></linearGradient>
+   </defs>
+   <path fill="url(#plots)" stroke="none" d="M0 0h462v128H0z"/>
+   <path stroke="#337184" opacity=".5" stroke-width="14" d="M248 -10C262 64 303 88 364 64S447 57 480 85"/>
+   <path stroke="#60e9c2" stroke-width="3" d="M218 144L283 109Q292 104 302 105L334 108Q343 109 349 103L374 72Q379 65 377 59L366 31 463 -17"/>
+   <path fill="url(#tint)" stroke="none" d="M0 0h372v128H0z"/>
+   <circle cx="366" cy="31" r="10" stroke="#60e9c2" fill="#132732" stroke-width="2"/><circle cx="366" cy="31" r="4" fill="#60e9c2" stroke="none"/>
+   <g transform="translate(360 89) rotate(39)"><circle r="16" stroke="#60e9c2" stroke-width="1" fill="#11242b"/><path d="M0 -10L8 9L0 5L-8 9Z" stroke="none" fill="#60e9c2"/></g>
+   <g transform="translate(306 106) rotate(96)"><circle r="14" stroke="#ffc070" stroke-width="1" fill="#11242b"/><path d="M0 -8L7 7L0 4L-7 7Z" stroke="none" fill="#ffc070"/></g>
+  </svg>
+  <div class="mpKicker"><svg><use href="#crew"/></svg> Bydgoszcz Drive <i></i> Online</div>
+  <h2 id="mpTitle">Wspólna jazda</h2>
+  <div id="mpSub">Prywatny pokój dla maksymalnie 16 osób</div>
+  <button id="mpClose" aria-label="Zamknij"><svg><use href="#close"/></svg></button>
+ </div>
+ <div class="mpInner">
+  <form id="mpForm" autocomplete="off">
+   <label for="mpNick">Twój pseudonim</label>
+   <div class="mpName"><input id="mpNick" maxlength="16" spellcheck="false" placeholder="Np. Kierowca" required><button type="button" id="mpDice" title="Losuj pseudonim" aria-label="Losuj pseudonim"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4" transform="rotate(-10 12 12)"/><path stroke-width="3" d="M7.5 9h.01M16.5 15h.01M12 12h.01"/></svg></button></div>
+   <button id="mpCreate" type="button" class="mpMain"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>Utwórz pokój</button>
+   <div class="mpSep"><span>lub dołącz do znajomych</span></div>
+   <label for="mpCode">Kod pokoju lub link</label>
+   <div class="mpJoinBar"><input id="mpCode" maxlength="192" spellcheck="false" placeholder="XXXXX–XXXXX"><button type="submit" id="mpJoin">Dołącz <svg viewBox="0 0 24 24"><path d="M3 12h17M13 5l7 7-7 7"/></svg></button></div>
+   <p class="mpNote">W pokoju inni widzą Twój pseudonim i pojazd na mapie. W grze solo połączenie z serwerem jest wyłączone.</p>
+  </form>
+  <div id="mpWait" hidden><div class="mpSpin"></div><strong>Łączenie…</strong><button id="mpCancel">Anuluj</button></div>
+  <section id="mpRoom" hidden>
+   <div class="mpShare">
+    <button id="mpCopyCode" title="Kopiuj kod" aria-label="Kopiuj kod pokoju"><span>Kod pokoju</span><b></b></button>
+    <button id="mpCopy" class="mpMain"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l2-2"/></svg><span>Kopiuj link</span></button>
+   </div>
+   <input id="mpManual" aria-label="Link do skopiowania" readonly hidden>
+   <p class="mpNote" id="mpCopyNote" aria-live="polite">Link otwiera grę w przeglądarce. Wyślij go tylko znajomym.</p>
+   <div class="mpLine mpPlayers"><b id="mpCount"></b>
+    <label id="mpFind" hidden>
+     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/></svg>
+     <input type="search" id="mpFilter" aria-label="Znajdź gracza" placeholder="Znajdź gracza" maxlength="32" autocomplete="off" spellcheck="false">
+    </label><span id="mpPing"></span>
+    <button id="mpTalk" title="Czat pokoju (Enter)"><svg viewBox="0 0 24 24"><path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9l-6 4V5a1 1 0 0 1 1-1M7 9h10M7 13h7"/></svg>Czat <b hidden></b></button></div>
+   <div id="mpRoster"><p id="mpEmpty" role="status" hidden>Nie znaleziono gracza.</p></div>
+   <div id="mpMeet"><button id="mpLocate"><svg><use href="#pin"/></svg><span>Ustal punkt zbiórki</span></button><button id="mpRoute" hidden>Trasa</button><button id="mpClear" hidden title="Usuń punkt zbiórki" aria-label="Usuń punkt zbiórki"><svg><use href="#close"/></svg></button></div>
+   <div id="mpChoose" hidden><select id="mpPlaces" aria-label="Miejsce zbiórki"></select><button id="mpMark">Ustaw</button></div>
+   <div id="mpSignals" aria-label="Szybkie sygnały"></div>
+   <div id="mpExtras">
+    <div class="mpSprint">
+     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V4m0 1q4-3 8-1t8-1v10q-4 3-8 1t-8 1"/><path fill="currentColor" stroke="none" d="M4 5l5-1v5H4zm5 4 6 1v5l-6-2zm6-4 5-2v5l-5 2z"/></svg>
+     <div><b>Sprint 1 km</b><span id="mpRaceStatus"></span></div>
+     <button id="mpReady" aria-pressed="false">Zapisz się</button><button id="mpStart" hidden>Start</button>
+    </div>
+    <div id="mpResults" aria-live="polite" hidden></div>
+   </div>
+   <div class="mpActions"><button id="mpLeave">Opuść pokój</button><button id="mpDrive" class="mpMain">Wróć do gry <svg><use href="#go"/></svg></button></div>
+  </section>
+  <section id="mpChat" hidden>
+   <div class="mpLine">
+    <button id="mpBack"><svg viewBox="0 0 24 24"><path d="M21 12H3m8-8-8 8 8 8"/></svg>Pokój</button>
+    <button id="mpMute" aria-pressed="false">Ukryj podczas jazdy</button>
+   </div>
+   <div id="mpHistory" role="log" aria-live="polite" aria-label="Wiadomości"></div>
+   <form id="mpCompose" autocomplete="off">
+    <input id="mpText" placeholder="Napisz do ekipy…" aria-label="Treść wiadomości" maxlength="140" required>
+    <button id="mpSubmit" class="mpMain" type="submit" title="Wyślij (Enter)" aria-label="Wyślij"><svg viewBox="0 0 24 24"><path d="M21 3 3 10l8 3 3 8 7-18L11 13"/></svg></button>
+   </form>
+   <p class="mpNote">Wiadomości widzą osoby obecne w pokoju. Po wyjściu Twoja historia znika.</p>
+   <button id="mpChatDrive" class="mpMain">Wróć do gry <svg><use href="#go"/></svg></button>
+  </section>
+  <p id="mpProblem" role="alert" hidden></p>
+ </div>
+</dialog>
+<div id="mpFeed" aria-hidden="true"></div>
+<div id="sprintHud" hidden>
+ <div id="sprintBar"><div id="sprintProgress"></div><div class="sprintInfo"><b id="sprintPlace"></b><span id="sprintDist"></span><strong id="sprintTime"></strong></div></div>
+ <div id="sprintCount" hidden></div>
+</div>

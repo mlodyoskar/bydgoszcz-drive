@@ -3,7 +3,8 @@ import {lobby} from './portals.js'
 import {lettering} from './villaText.js'
 import {frame,along,lay} from './masonry.js'
 import {TAU,lerp,rng} from './util.js'
-import {bench} from './outdoors.js'
+import {cafePart} from './cafeFurniture.js'
+import {markPart} from './fittings.js'
 import {crownTree} from './orchard.js'
 export function focusMall(g,shade,d,b,detail,f){
  const i=b.index
@@ -17,7 +18,7 @@ export function focusMall(g,shade,d,b,detail,f){
  return false
 }
 import {illuminated,storefront,atrium,climateRack,roofLantern} from "./commercial.js"
-import {bush} from "./wood.js"
+import {sprays} from "./wood.js"
 const graphite=0x32353a,lead=0x54585f,charcoal=0x262727,concrete=0xdedddb,white=0xf8f8f5
 const blade=0x9ba2a7,zinc=0xd0d5da,warm=0xeee7d9,copper=0xd49329,blue=0x123762
 const red=0x8e3023,redBrick=0xf2dad0,shadow=0x241d1b,glass=0x5c7583
@@ -280,12 +281,19 @@ function forecourt(g,d,P,detail,f){
  for(let [x,z] of plaza){
    let [X,Z]=xy(x,z),Y=d.ground(X,Z)
    g.base=Y+.04
-   const E=P.compose(x,z)
+   const E=P.compose(x,z),first=g.count,flowers=f.count
    E.box(0,-.276,0,2.114,.793,1.891,0xb6aea7,-34)
    E.box(0,.501,0,1.791,.034,1.586,0x53463a,52)
    for(let s of [-1,1])E.box(s*1.169,.401,0,.427,.146,1.97,0xac7749,-33)
-   for(let i=0;i<6;i++)bush(f,X+Math.cos(i*1.047)*.562,Y+.565,Z+Math.sin(i*1.047)*.578,.791,.686,4,0xe6c6bd,i)
+   for(let i=0;i<6;i++)sprays(f,X+Math.cos(i*1.047)*.562,Y+.565,Z+Math.sin(i*1.047)*.578,.791,.686,4,0xe6c6bd,i)
+   markPart(g,first,E,0,0,"planter")
+   markPart(f,flowers,E,0,0,"planter",null,g.base)
+   // Street trees are rooted below the removable surround.
+   const trunk=g.count,crown=f.count
+   E.pole(0,-.179,0,.648,.117,.086,0xa08273,9,30)
    crownTree(g,f,P,x,.487,z,4.441,3.481,detail,0,0xdfeba9)
+   markPart(g,trunk,E,0,0,"tree")
+   markPart(f,crown,E,0,0,"tree",null,g.base)
  }
  g.base=base
 }
@@ -296,7 +304,11 @@ export function attachFocus(d){
     let [a,,b]=P.P(x,0,z),[c,,e]=P.P(X,0,Z)
     d.obstacle({x:a,z:b,X:c,Z:e,r,kind})
  }
- for(let [x,z] of plaza)stop(x-.411,z,x+.411,z,.939,"donica")
+ for(const [x,z] of plaza){
+   const E=P.compose(x,z),[u,,v]=E.P(0,0,0)
+   cafePart(d,E,"planter",.936,.874,.415,"donica",1.64)
+   d.obstacle({x:u,z:v,r:.147,height:4.928,kind:"drzewo",woodRadius:.107})
+ }
  stop(-58.064,91.13,94.888,90.696,.187)
  stop(-51.27,92.997,-36.181,92.874,.251)
  stop(16.481,92.717,32.198,92.651,.27)

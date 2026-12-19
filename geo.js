@@ -1,8 +1,9 @@
+import {roadScans,streetTexture,bridgeStone} from "./roadScans.js"
 import {bayPaving} from "./districtBays.js"
 import {fenestraGlazing,fenestraPatina} from "./fenestraGlazing.js"
 import {coachwork} from "./showroom.js"
 import {climate,commonWeather} from "./weather.js"
-import {surfacing} from "./surfacing.js"
+import {surfacing,masonryColor,masonryNormal} from "./surfacing.js"
 import {legends} from "./legends.js"
 import {river} from "./water.js"
 import {art} from "./assets.js"
@@ -20,9 +21,9 @@ export function materials(env,d) {
   const tiles = atlas();
   const mat = new T.MeshLambertMaterial({ ...common, map: tiles });
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms,climate)
+    Object.assign(shader.uniforms,climate,roadScans())
     shader.uniforms.cityEnv=glazing;shader.uniforms.autoAtlas={value:vanities};shader.uniforms.probeEye=eye;
-    shader.uniforms.surfaces={value:finishes};shader.uniforms.panels={value:panels};shader.uniforms.signalClock=wind;
+    shader.uniforms.surfaces={value:finishes};shader.uniforms.panels={value:panels};shader.uniforms.signalClock=signalClock;
     shader.vertexShader =
       "attribute float tile; varying float cell; varying vec3 panePt;\n" +
       shader.vertexShader.replace(
@@ -30,15 +31,17 @@ export function materials(env,d) {
         "#include <begin_vertex>\n cell=tile; panePt=(modelMatrix*vec4(position,1.)).xyz;",
       );
     shader.fragmentShader =
-      commonWeather+"uniform sampler2D autoAtlas;uniform samplerCube cityEnv; varying vec3 panePt; uniform vec3 probeEye; uniform sampler2D panels; uniform sampler2D surfaces; uniform float signalClock; varying float cell;\n" +
+      commonWeather+streetTexture+"uniform sampler2D autoAtlas;uniform samplerCube cityEnv; varying vec3 panePt; uniform vec3 probeEye; uniform sampler2D panels; uniform sampler2D surfaces; uniform float signalClock; varying float cell;\n" +
       shader.fragmentShader.replace(
         "#include <map_fragment>",
         `
  float idx=floor(cell+.5);
+ vec2 wallSlope=vec2(0.);
+ vec3 deckSlope=vec3(0.);
  vec2 orig=vMapUv;
  vec2 at=(vec2(mod(idx,8.),7.-floor(idx/8.))+.016+fract(orig)*.968)/8.;
  vec2 dx=dFdx(orig)/8.; vec2 dy=dFdy(orig)/8.;
- ${bayPaving}if(idx==-60.||idx==-61.){
+ ${bridgeStone}${bayPaving}if(idx==-60.||idx==-61.){
    vec2 surfaceUV=(vec2(5.,1.)+.016+fract(orig)*.968)/8.;
    vec3 slab=textureGrad(map,surfaceUV,dx,dy).rgb;
    vec2 a=vec2(5.,1.);
@@ -47,12 +50,10 @@ export function materials(env,d) {
    diffuseColor.rgb*=idx==-60.?vec3(.392,.381,.373)+slab*.28+old*.317:vec3(.777)+slab*.497;
  }else if(idx<=-40.){
    float p=-idx-40.;
-   vec2 atlasUV=(vec2(mod(p,4.),3.-floor(p*.25))+.004+fract(orig)*.992)*.25;
-   diffuseColor*=textureGrad(autoAtlas,atlasUV,clamp(dx*2.,vec2(-.024),vec2(.024)),clamp(dy*2.,vec2(-.024),vec2(.024)));
+   vec2 atlasUV=(vec2(mod(p,4.),4.-floor(p*.25))+(p>=16.?orig:.004+fract(orig)*.992))/vec2(4.,5.);
+   diffuseColor*=textureGrad(autoAtlas,atlasUV,clamp(dx*vec2(2.,1.6),vec2(-.024),vec2(.024)),clamp(dy*vec2(2.,1.6),vec2(-.024),vec2(.024)));
  }else if(idx<=-30.){
-   float p=-idx-30.;
-   vec2 surfaceUV=(vec2(mod(p,4.),1.-floor(p*.25))+.004+fract(orig)*.992)/vec2(4.,2.);
-   diffuseColor*=textureGrad(surfaces,surfaceUV,dx*vec2(2.,4.),dy*vec2(2.,4.));
+   ${masonryColor}
    ${fenestraPatina}
  }else if(idx<0.){}else if(idx>63.5){
    float p=idx-64.;
@@ -69,6 +70,7 @@ export function materials(env,d) {
  }
  `,
       );
+    shader.fragmentShader=shader.fragmentShader.replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n"+masonryNormal+"\n if(dot(deckSlope,deckSlope)>.0)normal=normalize(normal+mat3(viewMatrix)*deckSlope*(1.-wetness*.54));")
     shader.fragmentShader=shader.fragmentShader.replace("#include <opaque_fragment>",`
      outgoingLight+=diffuseColor.rgb*localLamps(panePt);
      // Local specular probe, parallax corrected with a finite room proxy.
@@ -77,6 +79,7 @@ export function materials(env,d) {
        vec3 E=normalize(vViewPosition);
        float f=pow(clamp(1.-abs(dot(E,normal)),.0,1.),3.);
        vec3 R=inverseTransformDirection(reflect(-E,normal),viewMatrix);
+       float roomTransmission=1.;
        vec2 grid=floor(orig);
        float jitter=fract(sin(dot(grid,vec2(23.4,64.04)))*483.7)-.5;
        R.y+=.018*jitter+.014*sin(orig.x*3.14159);
@@ -107,7 +110,7 @@ export function materials(env,d) {
         float lit=smoothstep(.636,.669,lampSeed);
         vec3 amber=mix(vec3(1.7,.74,.24),vec3(1.2,1.14,.91),smoothstep(.86,.95,lampSeed));
         vec3 inside=amber*(.48+.92*diffuseColor.rgb)*(.28+.73*st.y);
-        outgoingLight+=pane*lit*inside*cityNight*cityNight;
+        outgoingLight+=pane*lit*inside*cityNight*cityNight*roomTransmission;
        }
      }
      if(idx==-26.){
@@ -154,7 +157,7 @@ export function materials(env,d) {
 
     `)
   };
-  const wind={value:0},focus={value:vec()},rotorDraft={value:new T.Vector4(0,0,0,0)}
+  const wind={value:0},signalClock={value:0},focus={value:vec()},rotorDraft={value:new T.Vector4(0,0,0,0)}
   function canopy(texture,branch=false){
    const shaderMat=new T.MeshLambertMaterial({
       ...common,
@@ -217,7 +220,7 @@ export function materials(env,d) {
     ...common,
   });
   const water=river(env)
-  return {mat,leaf,plant,shadow,water,wind,focus,rotorDraft,glazing,eye};
+  return {mat,leaf,plant,shadow,water,wind,signalClock,focus,rotorDraft,glazing,eye};
 }
 // A small slab pool avoids growing ordinary numeric arrays into tens of
 // megabytes. Batches interleave the coordinates and UVs, and transfer a
@@ -348,7 +351,7 @@ export class Batch {
       last = w;
     }
   }
-  build(material, group, cast = true, receive = true) {
+  build(material, group, cast = true, receive = true, prepare = null) {
     let n=this.count,data=this.buffer
     if(!n){release(data);return}
     const geo=new T.BufferGeometry(),a=data.xyz.slice(0,n*5)
@@ -370,12 +373,13 @@ export class Batch {
     }
     for(let [from,to] of this.curves||[])smoothNormals(ns,a,geo.attributes.tile.array,from,to)
     geo.setAttribute("normal",new T.BufferAttribute(ns,3,true))
-    geo.computeBoundingSphere();
+    if(!prepare)geo.computeBoundingSphere();
     let o = new T.Mesh(geo, material);
     if(this.parts?.length)o.userData.fittings=this.parts
     o.castShadow = cast;
     o.receiveShadow = receive;
     group.add(o);
+    if(prepare)prepare(o)
     return o;
   }
 }
@@ -386,7 +390,7 @@ function smoothNormals(ns,xyz,tiles,from,to){
  const slots=new Map()
  for(let i=from;i<to;i++){
    let k=tiles[i]
-   if(k!==-25&&k!==-22)continue
+   if(k!==-25&&k!==-22&&(k>-56||k<-59))continue
    let x=Math.round(xyz[i*5]*1000),y=Math.round(xyz[i*5+1]*1000),z=Math.round(xyz[i*5+2]*1000)
    let h=(Math.imul(x,2166136261)^Math.imul(y,374761393)^Math.imul(z,92837111))^k
    let slot=slots.get(h)

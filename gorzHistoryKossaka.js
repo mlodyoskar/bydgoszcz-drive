@@ -20,6 +20,9 @@ function furniture(g,d,F){
  lowBench(g,d,F,-30.811,23.698,0x457359,2.411)
  park(g,d,F,bays)
 }
+function boundary(g,d,F,detail){
+ for(let p of fence)schoolFence(g,d,F,...p,detail,green,1.679)
+}
 export function attachKossaka(d){
  const F=hub(null)
  overhead(d,F,4.55,3.413,12.442,9.085,70.193,11.701,14.638)
@@ -30,7 +33,7 @@ export function attachKossaka(d){
     d.buildings[i].origin=70.193
     d.buildings[i][1]=h
  }
- for(let p of fence)line(d,F,...p,.073)
+ boundary(null,d,F,false)
  for(let [x,z,u,v,r,m] of [[-28.339,6.332,-28.337,8.078,1.572,'schody'],[4.193,6.236,4.193,7.345,1.402,'schody'],[19.257,9.324,19.264,10.921,1.065,'schody']])line(d,F,x,z,u,v,r,m)
  attachPlay(d,F,-32.512,30.892)
  furniture(null,d,F)
@@ -152,7 +155,7 @@ function front(g,d,F,detail){
 }
 
 function lot(g,d,F,detail,f){
- for(let p of fence)schoolFence(g,d,F,...p,detail,green,1.679)
+ boundary(g,d,F,detail)
  if(!detail)return
  // Parking rows leave the real internal circulation loops open.
  for(let [x,z,u,v,w,t,m] of [[-36.91,9.529,-24.313,9.986,8.587,50,0xbbb2a7],[-24.32,10.141,5.904,10.311,8.514,50,0xbbb2a7],[5.803,11.487,31.315,11.698,5.424,50,0xbbb2a7],[8.143,23.991,49.071,24.284,13.835,53,0xaaa79f],[-2.062,43.866,50.197,44.573,17.245,53,0xa7a49f],[59.799,30.523,59.883,-47.513,17.222,53,0xa8a399],[34.919,-13.968,54.275,-13.976,5.354,53,0xaaa8a1],[33.777,6.477,54.871,6.484,4.745,53,0xada99f]])paving(g,d,F,x,z,u,v,w,t,m,.054,2.035)

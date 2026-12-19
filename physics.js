@@ -1,3 +1,4 @@
+import {axleStep} from "./suspension.js"
 import {model,allTerrain} from "./models.js"
 import {clamp,damp,lerp} from "./util.js"
 import {collisions} from "./contact.js"
@@ -75,7 +76,7 @@ export function chassis(d,p,flow,events={}){
   Object.assign(p,{nitro:1,boost:0,injecting:false})
   impactLock=false
   accTime=0;delay=0;braked=false;impactTime=-1;chain=null
-  settle(true,level);contacts.invalidate();events.reset?.()
+  settle(true,level);axleStep(p,0);contacts.invalidate();events.reset?.()
  }
  function tick({forward=false,back=false,turn=0,hand=false,nitro=false}){
   time+=dt
@@ -92,13 +93,13 @@ export function chassis(d,p,flow,events={}){
   let dir=longitudinal>=0?1:-1
   let slip=Math.atan2(-lateral*dir,Math.abs(longitudinal)+.001)
   const spec=model(p), maximum=spec.max
-  const trail=spec.id===1, rs=spec.id===2, paved=p.surface===0||p.surface===1||p.surface===4
+  const crawler=spec.id===3,trail=spec.id===1||crawler, rs=spec.id===2||crawler, paved=p.surface===0||p.surface===1||p.surface===4
   const patch=trail?allTerrain:tuning
   let [mu,res,drive,noise]=patch[p.surface]||patch[3]
-  if(rs&&paved)mu*=1.24
+  if(rs&&paved)mu*=crawler?1.73:1.24
   // Scale power, aerodynamic loss and the limiter together, including nitro.
   // Leave the actual world velocity untouched for steering and impacts.
-  const scale=paved?spec.scale:1, torque=paved||trail?spec.torque:1
+  const scale=paved?spec.scale:crawler?1.64:1, torque=paved?spec.torque:crawler?1.64:trail?spec.torque:1
   const roadSpeed=speed/scale
   p.grip=damp(p.grip,mu*(1-(d.wet||0)*(.188+.041*Math.min(1,speed/25))),dt*7)
   const rolling=speed>0.065
@@ -116,9 +117,11 @@ export function chassis(d,p,flow,events={}){
   p.turn=damp(p.turn,clamp(turn,-1,1),dt*(turn?(turn*p.turn<0?10:6.7):10.7))
   const steerLim=.596/(1+Math.pow(speed,1.54)*.018)
   p.steer=p.turn*steerLim
-  const downforce=rs&&paved?1+.48*clamp((speed-16)/55,0,1):1
+  const downforce=rs&&paved?1+(crawler?1.06:.48)*clamp((speed-16)/55,0,1):1
   const roadLimit=13.45*p.grip*downforce/Math.max(3,speed)
   let base=clamp(dir*speed*Math.tan(p.steer)/WHEELBASE,-roadLimit,roadLimit)
+  // The two crawler tracks can turn on the spot with neutral throttle.
+  if(crawler&&!forward&&!back&&!p.air&&speed<2.1)base+=p.turn*1.28*(1-speed/2.1)
   let desired=base*.105
   // Assisted rear-axle slip. Lateral traction has a finite limit; the
   // desired angle only steers the body, never overwrites momentum.
@@ -195,6 +198,7 @@ export function chassis(d,p,flow,events={}){
    p.suspension=-.174*p.spring*Math.sin(p.settling*21.2)*Math.exp(-p.settling*7.7)
    if(p.settling>1){p.spring=0;p.suspension=0}
   }
+  axleStep(p,dt,events.wheelHit)
   p.slide=!p.air&&p.v>5.35&&angle>12&&angle<74&&p.recoil<=0&&(driftBias>.05||!!chain||p.surface==2)
   if(p.slide){
    if(!chain)chain={start:time,meters:0,maxAngle:0,score:0,combo:1}
@@ -215,5 +219,38 @@ export function chassis(d,p,flow,events={}){
   return travel
  }
  reset()
- return {update,reset,contacts,get distance(){return travel}}
+ function land(){
+  accTime=0;chain=null;impactLock=false;delay=0;braked=false
+  p.air=false;p.spring=p.suspension=p.vy=p.omega=p.turn=p.oversteer=p.steer=p.bump=0
+  p.vx=p.vz=p.v=p.boost=p.spin=p.skid=p.lat=p.acc=p.slip=p.recoil=p.throttle=0
+  p.injecting=p.hand=p.brake=false
+  contacts.invalidate();settle(true,p.y);axleStep(p,0)
+ }
+ function onlineHit(h){
+  if(p.flying)return
+  const {nx,ny,nz,speed,impulse,twist,parked}=h
+  // Impact point and post-impact velocity are reconciled by net/contacts.
+  // Limit an extreme hit in the lightweight cars to their physical envelope.
+  if(parked){
+   p.v=p.vx=p.vz=p.spin=p.omega=0
+  }else{
+   p.vx+=nx*impulse;p.vz+=nz*impulse
+   if(p.air)p.vy+=ny*impulse
+   const scale=Math.min(1,model(p).max/Math.max(.001,Math.hypot(p.vx,p.vz)))
+   p.vx*=scale;p.vz*=scale
+   p.spin=p.vx*Math.sin(p.a)-p.vz*Math.cos(p.a)
+   p.v=Math.hypot(p.vx,p.vz)*(p.spin<0?-1:1)
+   p.omega=clamp(p.omega+twist,-3.54,3.54)
+   p.recoil=Math.min(.43,speed*.026)
+   p.kickX=nx*speed;p.kickZ=nz*speed
+   if(!p.air){contacts.invalidate();settle(true,p.y)}
+  }
+  p.damage=clamp((p.damage||0)+Math.max(0,speed-1.6)*.012,0,1)
+  if(speed>3.5){
+   p.injecting=false;p.boost=0;impactLock=true
+   if(chain){events.endDrift?.(chain,true);chain=null}
+  }
+  if(speed>1.3)events.impact?.(h)
+ }
+ return {update,reset,land,onlineHit,contacts,get distance(){return travel}}
 }

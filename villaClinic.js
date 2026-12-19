@@ -1,4 +1,4 @@
-import {healthFrame} from './villaParcels.js'
+import {healthFrame,clinicPots} from './villaParcels.js'
 import {along} from './masonry.js'
 import {face} from './shell.js'
 import {aperture,glass} from './villaWindows.js'
@@ -105,7 +105,7 @@ export function clinic(g,d,b,detail,f){
  let east=F.compose(0,0,-Math.PI*.5)
  parking(g,d,east,-8.179,13.271,8,2.503,4.77)
  parking(g,d,F,-6.754,13.713,3,2.497,4.598)
- for(let [x,z] of [[2.088,12.784],[8.875,6.553]])planter(g,d,F,f,x,z,1.387,1.051)
+ for(let [x,z] of clinicPots)planter(g,d,F,f,x,z,1.387,1.051)
  if(f)for(let i=0;i<9;i++){
   let [x,,z]=F.P(10.809+i*.91,0,14.168-i*.418)
   bush(f,x,d.drawY(x,z)-.103,z,1.28,.732,i%3===0?5:4)

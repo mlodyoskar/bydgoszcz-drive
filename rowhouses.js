@@ -1,3 +1,4 @@
+import {eastWall,eastColour,renderEast,boutique} from "./rynekEast.js"
 import {shopBays} from "./shopfront.js"
 import {frame} from "./masonry.js"
 import {arched,sash,classicalColumn,hip,pediment,trim,stone,black,copings,ribbing} from "./classic.js"
@@ -24,6 +25,7 @@ function dormer(F,x,y,w,height,detail,m=0x5b3931,big=false){
 }
 function store(g,F,d,b,w,h,i,label,detail,m){
  shopBays(g,F,d,b,w,h,i,label,m,detail)
+ if(eastWall(i)){boutique(g,F,i,w,h,detail);return}
  let L=i===1876?2:1
  for(let j=0;j<L;j++){
   let u=(j+.5-L*.5)*w/L,W=Math.min(w*.754/L,i===1879?6.744:4.616)
@@ -129,6 +131,12 @@ export function marketWall(g,d,b,x,z,X,Z,h,detail){
  const base=d.ground(ax+18.3,az+338)-g.base
  h-=base;g.base+=base
  let bottom=i===1954?4.289:clamp(h*.274,3.663,4.562)
+ if(eastWall(i)){
+   store(g,F,d,b,w,bottom,i,label,detail,eastColour(i))
+   renderEast(g,F,d,i,w,bottom,h,detail)
+   g.base-=base
+   return true
+ }
  F.panel(0,bottom,0,w,h-bottom+.003,m,-37,w/4.489,(h-bottom)/4.281)
  store(g,F,d,b,w,bottom,i,label,detail,m)
  box(0,bottom-.092,0,w+.022,.172,.387,trim)
@@ -148,7 +156,7 @@ export function marketWall(g,d,b,x,z,X,Z,h,detail){
     if(i===1877)x+=((j%3)-1)*-.26+Math.sign(x)*.184
     let W=Math.min(1.448,step*.537)
     if(i===1877)W=step*.486
-    let trim0=[1879,1881,1878,46744].includes(i)?0xffecc9:white
+    let trim0=[1879,1878,46744].includes(i)?0xffecc9:white
     let sash0=i===1949?0x6b3930:0xf0eee4
     if(attic)sash(F,x,top+.292,.037,W,i===1955?1.955:1.168,i===1955?.507:0,detail,sash0,trim0,2,0)
     for(let k=0;k<count;k++){
@@ -168,10 +176,8 @@ export function marketWall(g,d,b,x,z,X,Z,h,detail){
       classicalColumn(F,t,top-.974,.13,.249,.897,true)
       F.box(x,top-.348,.183,.494,.227,.256,trim)
     }
-    if((i===1881||i===46743||i===1882)&&((j===0||j===n-1)||n===6&&(j===2||j===3)))dormer(F,x,h+.587,1.427,1.648,detail,0x573f37)
   }
   if(attic)box(0,top-.074,.079,w,.111,.274,white)
-  if(i===1881)dormer(F,0,h+.117,2.74,2.547,detail,m,true)
   if(i===1876||i===1877||i===2702){
     box(0,h,.024,w,.75,.32,m)
     box(0,h+.687,.035,w+.126,.093,.519,trim)

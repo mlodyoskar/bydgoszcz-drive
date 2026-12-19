@@ -2,15 +2,41 @@ import {frame,along,lay} from './masonry.js'
 import {face} from './shell.js'
 import {aperture,glass} from './villaWindows.js'
 import {lettering} from './villaText.js'
-import {bush} from './wood.js'
+import {sprays} from './wood.js'
 import {hash,rng} from './util.js'
-import {cafeFrame} from './villaParcels.js'
+import {cafeFrame,cafeDeck,deckPots} from './villaParcels.js'
+import {markPart} from './fittings.js'
+import {armchairs,looseChair} from './cafeFurniture.js'
 
 export const steel=0x9ea5a8,white=0xf5f2e8,charcoal=0x303436,ochre=0xc89968,iron=0x424650
 
 export function pavers(g,d,F,x,z,X,Z,width,level=.045,tile=-34,m=0xd9dad9,size=2.57){
  let [u,,v]=F.P(x,0,z),[a,,b]=F.P(X,0,Z)
  lay(g,d,u,v,a,b,width,level,tile,m,size,1.721)
+}
+// A thin timber terrace over the paving. Sample the ground under the legs
+// and fascia as well as the boards so vehicles can mount the low edge.
+export function timberFloor(g,d,F,x,z,width,depth,lift,color){
+ const top=(u,v)=>{
+   const [a,,b]=F.P(u,0,v)
+   return d.drawY(a,b)-g.base+lift
+ }
+ const l=x-width/2,r=x+width/2,t=z-depth/2,b=z+depth/2
+ pavers(g,d,F,l,z,r,z,depth,lift,-33,color,3.54)
+ for(const [u,v,U,V] of [[l,t,r,t],[r,t,r,b],[r,b,l,b],[l,b,l,t]]){
+   const n=Math.ceil(Math.hypot(U-u,V-v)/1.721)
+   const edge=i=>{
+     const x=u+(U-u)*i/n,z=v+(V-v)*i/n,y=top(x,z)
+     return [F.P(x,y,z),F.P(x,y-.162,z)]
+   }
+   let [a,h]=edge(0)
+   for(let j=1;j<=n;j++){
+     const [c,k]=edge(j)
+     g.quad(a,c,k,h,19,0x635046)
+     a=c;h=k
+   }
+ }
+ return top
 }
 export function parking(g,d,F,l,z,n,width=2.586,depth=5.1){
  pavers(g,d,F,l,z+depth*.5,l+n*width,z+depth*.5,depth,.073,53,0x93989b,3.8)
@@ -107,30 +133,33 @@ export function shopGlass(g,F,x,y,w,h,count,door=-1,display=-1,kind=1,detail=tru
  box(x,y-.04,-.026,w+.02,.068,.282,0x585a59)
 }
 
-export function planter(g,d,F,f,x,z,w=1.195,h=.867){
- let [a,,b]=F.P(x,0,z),y=d.drawY(a,b)-g.base
+export function planter(g,d,F,f,x,z,w=1.195,h=.867,deck){
+ const [a,,b]=F.P(x,0,z),y=deck??(d.drawY(a,b)-g.base),first=g.count
  F.box(x,y-.107,z,w,.498,.594,charcoal)
  F.box(x,y+.379,z,w+.036,.055,.618,0x596062)
- if(f)for(let j of [-1,0,1]){
-  let [u,,v]=F.P(x+j*w*.32,0,z)
-  bush(f,u,y+g.base+.277,v,w*.62,h+(j===0?.12:0),j?4:5)
+ markPart(g,first,F,x,z,"planter",null,g.base+y)
+ if(f){
+  const leaves=f.count
+  for(const j of [-1,0,1]){
+   const [u,,v]=F.P(x+j*w*.32,0,z)
+   sprays(f,u,y+g.base+.277,v,w*.62,h+(j===0?.12:0),j?4:5)
+  }
+  markPart(f,leaves,F,x,z,"planter",null,g.base+y)
  }
 }
-export function table(F,x,y,z,theta=0){
- let {pole,box,compose}=F
+export function table(F,x,y,z,theta=0,parasol=false){
+ const {pole,g}=F,first=g.count
  pole(x,y,z,.067,.216,.204,iron,10)
  pole(x,y+.066,z,.647,.044,.044,charcoal,6)
  pole(x,y+.71,z,.058,.374,.374,ochre,13)
- pole(x,y+.765,z,.131,.078,.099,0xdfd5c6,7)
- for(let j of [-1,1]){
-  let a=theta+j*Math.PI*.5,U=compose(x-.67*Math.sin(a),z+.67*Math.cos(a),a)
-  U.box(0,y+.413,0,.415,.052,.399,ochre)
-  for(let k of [-1,1]){
-   U.box(k*.171,y,-.161,.036,.419,.036,charcoal)
-   U.box(k*.171,y,.154,.036,.849,.036,charcoal)
-  }
-  for(let n=0;n<3;n++)U.box(0,y+.581+n*.09,.183,.406,.076,.032,ochre)
- }
+ const [u,,v]=F.P(x,0,z),cup=x+(parasol?.188:0)
+ g.circle(u,v,y+.768,.374,19,ochre,1,13)
+ g.circle(u,v,y+.067,.204,19,iron,1,10)
+ const [a,,b]=F.P(cup,0,z)
+ pole(cup,y+.768,z,.103,.038,.057,0xdfd5c6,8)
+ g.circle(a,b,y+.867,.056,19,0x674331,1,8)
+ markPart(g,first,F,x,z,"table",null,g.base+y)
+ armchairs(F.compose(x,z),theta,.674,C=>looseChair(C,y,true,ochre,charcoal))
 }
 function canvasCanopy(g,F,x,y,w,depth,bands=1,color=0x4b5148){
  let {P,box,tube,panel}=F
@@ -169,11 +198,12 @@ function coffee(g,d,F,detail,f){
  }
  box(5.47,-.15,.079,7.812,.314,.526,0x8e8379,53)
  // The café terrace faces the pedestrian square beyond the short end.
- const T=F.compose(9.806,-.018,-1.709)
- T.box(0,-.344,1.528,8.86,.795,3.325,0xd2c4b8,-33)
+ const T=cafeDeck(F)
+ const top=timberFloor(g,d,T,0,1.528,8.86,3.325,.096,0xd2c4b8)
  for(let j of [-1,0,1]){
   let x=j*3.747
-  T.box(x,.446,2.912,.101,2.608,.101,iron)
+  const y=top(x,2.912)-.018
+  T.box(x,y,2.912,.101,3.054-y,.101,iron)
   T.box(x,3.046,1.49,.084,.093,3.064,iron)
  }
  T.box(0,3.039,2.96,7.661,.092,.121,iron)
@@ -181,8 +211,8 @@ function coffee(g,d,F,detail,f){
   let x=(i-6)*.576
   T.box(x,3.081,1.431,.079,.098,3.084,wood)
  }
- for(let j of [-1,0,1])table(T,j*2.45,.452,1.439)
- for(let j of [-1,1])planter(g,d,T,f,j*3.346,2.905)
+ for(let j of [-1,0,1])table(T,j*2.45,top(j*2.45,1.439),1.439)
+ for(const [x,z] of deckPots)planter(g,d,T,f,x,z,1.195,.867,top(x,z))
  planter(g,d,W,f,1.349,.682,.903)
  // Painted forecourt bays occupy the strip between the building and
  // Bydgoska. Separate paving follows the terrain under the public steps.
@@ -203,10 +233,10 @@ export function cafe(g,d,b,detail,f){
   if(i===0){
    const T=R.compose(0,0,0)
    let r=width*.5
-   T.panel(0,-.63,0,width,1.131,0x959392)
+   T.panel(0,-.63,0,width,.799,0x959392)
    T.panel(0,3.036,0,width,h-3.036,0xf3efe5,-37)
-   for(let j of [-1,1])T.panel(j*(r-.52),.49,0,1.042,2.552,0xf0dec9,-33)
-   shopGlass(g,T,0,.489,width-2.084,2.552,5,2,-1,1,detail)
+   for(let j of [-1,1])T.panel(j*(r-.52),.158,0,1.042,2.884,0xf0dec9,-33)
+   shopGlass(g,T,0,.158,width-2.084,2.883,5,2,-1,1,detail)
    if(detail)lettering(g,T,'CAFÉ NIEMCZYK',0,3.284,.021,.291,charcoal,.046,steel)
   }else{
    R.panel(0,-.6,0,width,h+.6,0xe3ded3,-37,width/2.5,h/2.5)

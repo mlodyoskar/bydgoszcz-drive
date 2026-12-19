@@ -104,8 +104,18 @@ export function terrain(d,tiles){
   if(s.r===d.roads[17582])s.crown=3.73
   if(s.cl===8&&s.x===-120.8&&s.z===156.1){s.crown=.78;s.radius=1.7;s.opera=true}
  }
+ // The old-town bridge is rendered as one arched slab with raised
+ // pavements. Its separate mapped footpaths have no independent mesh.
+ for(const s of d.at(91,176).r)if(s.y!=null&&s.name==="Most Staromiejski"&&s.cl<8){
+  for(const foot of d.at(91,176).r){
+   if(foot.cl!==8||foot.y==null||Math.abs(foot.ux*s.ux+foot.uz*s.uz)<.95)continue
+   const middle=near((foot.x+foot.X)*.5,(foot.z+foot.Z)*.5,s.x,s.z,s.X,s.Z)
+   if(middle.d<s.radius**2&&middle.t>0&&middle.t<1)foot.sharedDeck=s
+  }
+ }
  function deckY(s,x,z){
   if(s.y==null)return ground(x,z)
+  if(s.sharedDeck)return deckY(s.sharedDeck,x,z)+.109
   let t=clamp(((x-s.x)*s.ux+(z-s.z)*s.uz)/s.len,0,1)
   return lerp(s.y,s.Y,t)+4*t*(1-t)*s.crown
  }
@@ -121,11 +131,11 @@ export function terrain(d,tiles){
    let dx=x-s.x,dz=z-s.z,along=dx*s.ux+dz*s.uz
    if(along< -15||along>s.len+15)continue
    let edge=Math.abs(dx*s.uz-dz*s.ux)
-   if(edge>s.w*.5+4)continue
+   if(edge>s.w*.5+4&&!(edge<=s.radius))continue
    let over=Math.max(0,-along,along-s.len)
    let r=over>0?Math.sqrt(edge*edge+over*over):edge
    let dist=r-s.w*.5,deck=s.y!=null
-   if(dist>4)continue
+   if(dist>4&&!(deck&&r<=s.radius))continue
    if(deck){
     if(s.cl>=8&&r>s.radius)continue
     let dy=deckY(s,x,z),heightDiff=Math.abs(y-dy)

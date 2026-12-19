@@ -48,17 +48,34 @@ export const models = [
     brake: 1.86,
     max: 144,
   },
+  {
+    id: 3,
+    name: "Brda KX",
+    short: "Koparka",
+    type: "Koparka",
+    label: "X · Start z miejsca    /    Q i E · Ruch ramienia",
+    paint: 7,
+    ride: 0,
+    radius: .407,
+    ratios: [22, 38, 61, 87, 118, 148, 181, 210],
+    tone: .56,
+    scale: 3.48,
+    torque: 3.48,
+    brake: 3.46,
+    max: 210,
+  },
 ]
 export const model = (p) => models[p.vehicle] || models[0]
 // Optional garage shortcuts use clear starts on a kart circuit, a field
-// outside Niemcz and the paved straight on Grunwaldzka. Switching the car
+// outside Niemcz, the straight on Grunwaldzka and the EPBY runway. Switching the car
 // by itself never moves the player.
 export const trials = [
   ["Kartodrom", 4213.7, 835.9, -1.695],
   ["Niemcz · trawa", 2479, -7288, 3.92699],
   ["Grunwaldzka · prosta", -4037.8, -1902.4, -1.13295],
+  ["Pas 08 · lotnisko", -2619.8596, 3295.9745, 1.43179225],
 ]
-// Only the lifted 4×4 uses these low-resistance all-terrain contact patches.
+// The lifted 4×4 and the KX crawler share the loose-ground grip table.
 // It trades a little acceleration on asphalt for traction on loose ground.
 export const allTerrain = [
   [0.952, 0, 1, 0.047],

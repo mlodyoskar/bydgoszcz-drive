@@ -1,0 +1,64 @@
+// Local build credentials grant only room creation, never account access.
+// The guest version never receives that capability, even inside game code.
+const fs=require("node:fs"),path=require("node:path"),crypto=require("node:crypto"),zlib=require("node:zlib")
+const secrets=".env.multiplayer.json"
+const abc="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+if(require.main===module){
+ let url,key
+ if(process.argv[2]==="--from"){
+  // Restore this game's private room-creation capability from the owner's
+  // offline copy. Never run, evaluate, or print embedded script contents.
+  const owner=fs.readFileSync(process.argv[3],"utf8")
+  const keys=[...owner.matchAll(/"([A-HJ-NP-Z2-9]{40})"/g)]
+  const hosts=[...owner.matchAll(/"(https:\/\/[a-z\d.-]+\.workers\.dev)"/g)]
+  if(!owner.includes("Bydgoszcz Drive")||keys.length!==1||hosts.length!==1)throw Error("Expected an owner build configured for workers.dev.")
+  url=new URL(hosts[0][1]);key=keys[0][1]
+ }else{
+  url=new URL(process.argv[2]||"http://127.0.0.1:8787")
+  if(url.protocol!=="https:"&&!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(url.origin))
+    throw Error("Use an HTTPS Worker address or a local test server.")
+  key=Array.from(crypto.randomBytes(40),v=>abc[v&31]).join("")
+ }
+ fs.writeFileSync(secrets,JSON.stringify({origin:url.origin,key}),{mode:0o600,flag:"wx"})
+ console.log("Created private multiplayer configuration for",url.origin)
+}
+const config=fs.existsSync(secrets)?JSON.parse(fs.readFileSync(secrets,"utf8")):{}
+function network(web=false){
+ if(process.env.BRDA_ORIGIN&&process.env.BRDA_ORIGIN!==config.origin&&!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(process.env.BRDA_ORIGIN))
+  throw Error("Only the configured origin or a loopback test server may receive the creation capability.")
+ return {__BRDA_ORIGIN__:JSON.stringify(web?"":process.env.BRDA_ORIGIN||config.origin||""),
+  __BRDA_CREATE__:JSON.stringify(web?"":config.key||"")}
+}
+const sha=b=>crypto.createHash("sha256").update(b).digest("hex")
+function packGuest(markup,script,packs){
+ if(!config.key)throw Error("Initialize multiplayer first with node server/pack.cjs URL")
+ if(script.includes(config.key)||markup.includes(config.key))throw Error("Private key in guest code")
+ const dir="reports/portal"
+ fs.mkdirSync(dir,{recursive:true})
+ const parts=[],entries=[]
+ let cursor=0
+ function put(id,bytes){
+  entries.push([id,cursor,bytes.length])
+  parts.push(bytes)
+  cursor+=bytes.length
+ }
+ put("html",zlib.gzipSync(markup,{level:7}))
+ put("script",zlib.gzipSync(script,{level:7}))
+ for(const {id,data} of packs)put(id,Buffer.from(data,"base64"))
+ const buf=Buffer.concat(parts),step=12*1024*1024,files=[]
+ for(let i=0;i<buf.length;i+=step){
+  const block=buf.subarray(i,i+step)
+  fs.writeFileSync(dir+"/piece-"+files.length+".bin",block)
+  files.push({size:block.length,sha:sha(block)})
+ }
+ fs.writeFileSync(dir+"/bundle.json",JSON.stringify({files,entries,size:cursor}))
+ const invite=fs.readFileSync("server/invite.html","utf8").replace("{{GAME_MB}}",Math.round(cursor/1e6))
+ fs.writeFileSync(dir+"/invite.html",invite)
+ const hostname=new URL(config.origin).hostname,name=hostname.endsWith(".workers.dev")?hostname.split(".")[0]:"brda-drive"
+ const profile=JSON.parse(fs.readFileSync("server/wrangler.template.json"))
+ profile.name=name
+ profile.vars={OPEN_HASH:sha(config.key)}
+ fs.writeFileSync("reports/wrangler.json",JSON.stringify(profile,null,2))
+ console.log("Portal packaged",cursor,"bytes in",files.length,"chunks")
+}
+module.exports={network,packGuest}

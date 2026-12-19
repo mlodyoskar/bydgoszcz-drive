@@ -1,5 +1,6 @@
+import {roundSet,cafePart} from "./cafeFurniture.js"
 import {markPart} from "./fittings.js"
-import {pavers,planter,table} from './villaShop.js'
+import {pavers,planter,table,timberFloor} from './villaShop.js'
 import {lettering} from './villaText.js'
 import {bush} from './wood.js'
 import {face} from './shell.js'
@@ -93,8 +94,25 @@ function reeds(g,F){
  patch(15.27,8.4,2.4,14.4,47);patch(12.81,17.1,4.52,6.92,44)
  patch(18.9,-14.44,3.66,11.8,53);patch(22.9,-24.86,3.88,8.31,24)
 }
+const pierTables=[[21.08,4.62],[21.08,9.403],[21.08,14.85],[21.08,20.36],[35.63,22.56],[39.88,22.56],[44.23,22.56]]
+const pierPots=[[27.34,24.79],[32.18,24.79],[37.02,24.79],[41.86,24.79],[46.71,24.79]]
+const pergola=[27.2,32.45,37.83]
+const seats=[[28.685,0],[32.479,.23],[36.273,.46]]
+export function attachPierCafe(d,F){
+ for(const [x,z] of pierTables){
+   const T=F.compose(x,z)
+   cafePart(d,T,"parasol",.313,2.994)
+   roundSet(d,T,x<23?1.57:0)
+ }
+ for(const [x,z] of pierPots)cafePart(d,F.compose(x,z),"planter",.307,1.31,.617,"donica")
+ for(const [x,theta] of seats)for(const z of [7.03,10.763])roundSet(d,F.compose(x,z),theta)
+ for(const x of pergola)for(const z of [5.494,12.803]){
+   const [u,,v]=F.P(x,0,z)
+   d.obstacle({x:u,z:v,r:.107,height:2.81,kind:"filar"})
+ }
+}
 function shade(F,x,y,z,r,milk){
- let {pole,poly,tube}=F
+ const {pole,poly,tube,g}=F,first=g.count
  pole(x,y,z,2.873,.056,.042,light,7)
  pole(x,y,z,.082,.326,.299,0x3f4543,8)
  pole(x,y+2.852,z,.136,.064,.039,0xb7afa2,7)
@@ -104,15 +122,16 @@ function shade(F,x,y,z,r,milk){
   poly([p(j,2.231),p(j,2.114),p(j+1,2.114),p(j+1,2.231)],milk)
   tube([x,y+2.371,z],p(j,2.38,.67),.017,steel,4)
  }
+ markPart(g,first,F,x,z,"parasol",null,g.base+y)
 }
 function summer(g,d,F,detail,f){
- let {P,pole,box,panel}=F
- // The open summer dining room occupies the lower part of the site.
- let y=.268,x=32.607,a=6.131
- box(x,-.34,9.254,a*2,.616,9.194,ash)
- g.quad(P(x-a,y+.016,4.705),P(x+a,y+.016,4.705),P(x+a,y+.016,13.804),P(x-a,y+.016,13.804),-33,0xe1d7c9,3.25,2.51)
- for(let k of [27.2,32.45,37.83]){
-  for(let z of [5.494,12.803])box(k,.181,z,.167,2.726,.17,ash)
+ const {P,box}=F,x=32.607
+ const top=timberFloor(g,d,F,x,9.254,12.262,9.194,.126,0xe1d7c9)
+ for(let k of pergola){
+  for(let z of [5.494,12.803]){
+   const y=top(k,z)-.077
+   box(k,y,z,.167,2.907-y,.17,ash)
+  }
   box(k,2.632,9.152,.18,.242,8.91,wood)
  }
  for(let z of [5.245,13.28])box(x,2.652,z,12.06,.244,.16,wood)
@@ -123,17 +142,17 @@ function summer(g,d,F,detail,f){
   for(let u of [26.29,38.85])F.tube([u,2.872,v],[u,3.936,9.189],.103,terra,5)
  }
  if(!detail)return
- for(let i=0;i<3;i++)for(let j of [7.03,10.763])table(F,28.685+i*3.794,y+.026,j,i*.23)
- for(let [x,z] of [[21.08,4.62],[21.08,9.403],[21.08,14.85],[21.08,20.36],[35.63,22.56],[39.88,22.56],[44.23,22.56]]){
-  let h=grade(g,d,F,x,z)+(x<23?.061:.027)
+ for(const [x,theta] of seats)for(const z of [7.03,10.763])table(F,x,top(x,z),z,theta)
+ for(let [x,z] of pierTables){
+  let h=grade(g,d,F,x,z)+(x<23?.1:.071)
   shade(F,x,h,z,2.014,light)
-  table(F,x,h,z,x<23?1.57:0)
+  table(F,x,h,z,x<23?1.57:0,true)
  }
- for(let z of [11.235,11.692,12.149,12.606,13.063])box(26.393,.037,z,.66,.13,.461,0x817264)
- for(let [x,z] of [[27.34,24.79],[32.18,24.79],[37.02,24.79],[41.86,24.79],[46.71,24.79]])planter(g,d,F,f,x,z,1.812,.916)
+ for(let z of [11.235,11.692,12.149,12.606,13.063])box(26.393,top(26.393,z)-.142,z,.66,.13,.461,0x817264)
+ for(let [x,z] of pierPots)planter(g,d,F,f,x,z,1.812,.916)
 }
 function marker(g,F){
- let W=F.compose(23.08,1.428,.615)
+ const first=g.count,W=F.compose(23.08,1.428,.615)
  let {box,panel,disk}=W
  box(0,-.394,0,.108,2.528,.108,ash)
  box(0,.733,0,1.119,1.218,.111,wood)
@@ -147,6 +166,7 @@ function marker(g,F){
   W.tube([x-.056,1.451,.126],[x+.056,1.349,.126],.013,0xb32e28,4)
  }
  box(0,1.953,0,1.264,.078,.297,pine)
+ markPart(g,first,W,0,0,'sign')
 }
 export function lake(g,d,F,detail,f){
  pier(g,F,detail)

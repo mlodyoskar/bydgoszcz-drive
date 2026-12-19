@@ -1,6 +1,7 @@
+import {markPart} from './fittings.js'
 import {along} from './masonry.js'
 import {face} from './shell.js'
-import {marketFrame,retailFrame} from './villaParcels.js'
+import {marketFrame,retailFrame,cartShelter,marketPots,retailPots,retailTables} from './villaParcels.js'
 import {shopGlass,conditioner,parking,pavers,table,planter,iron,charcoal,steel,white} from './villaShop.js'
 import {lettering} from './villaText.js'
 
@@ -51,12 +52,16 @@ function logo(g,F,name,x,y,z,width,height,ink,sign,detail){
  F.box(x,y,z,width,height,.139,sign)
  if(detail)lettering(g,F,name,x,y+height*.224,z+.093,height*.545,ink,.073,steel,ink===white?-20:19,width*.821)
 }
-function carts(g,F,x,y,z,theta=0){
- let C=F.compose(x,z,theta)
+function carts(g,F,y){
+ const C=cartShelter(F)
  // Curved polycarbonate shelter supported on galvanized rails.
  for(let side of [-1,1]){
-  C.box(side*1.632,y+.106,0,.082,.107,4.827,steel)
-  C.box(side*1.632,y+.896,0,.049,.071,4.827,steel)
+  for(const s of [-1,1]){
+   const first=g.count
+   C.box(side*1.632,y+.106,s*1.185,.082,.107,2.38,steel)
+   C.box(side*1.632,y+.896,s*1.185,.049,.071,2.38,steel)
+   markPart(g,first,C,side*1.632,s*1.185,"rack",null,g.base+y)
+  }
   for(let j of [-1,0,1])C.pole(side*1.632,y,j*2.37,2.273,.041,.041,steel,6)
  }
  for(let j=0;j<8;j++){
@@ -66,14 +71,18 @@ function carts(g,F,x,y,z,theta=0){
   for(let v of [-2.461,0,2.461])C.tube(p(a,v),p(b,v),.036,steel,4)
  }
  for(let i of [-1,0,1]){
-  let s=i*.886
+  const s=i*.886,first=g.count
   for(let j=0;j<7;j++){
    let c=j*.37-1.55
    C.box(s,y+.437,c,.564,.298,.414,0x979e9f)
    C.box(s,y+.744,c,.585,.035,.426,steel)
    C.box(s,y+.831,c+.198,.554,.061,.071,j%2?red:amber)
-   for(let q of [-1,1])C.box(s+q*.206,y+.079,c+.11,.057,.379,.059,iron)
+   for(let q of [-1,1]){
+    C.box(s+q*.206,y+.079,c+.11,.057,.379,.059,iron)
+    C.tube([s+q*.181,y+.062,c+.11],[s+q*.245,y+.062,c+.11],.064,charcoal,5)
+   }
   }
+  markPart(g,first,C,s,-.431,"rack",null,g.base+y)
  }
 }
 function groceriesSign(g,F,x,y,z,scale,detail){
@@ -143,8 +152,8 @@ export function supermarket(g,d,b,detail,f){
  parking(g,d,F,-49.223,-3.589,6,2.558,5.221)
  parking(g,d,F,-49.223,2.147,6,2.558,5.151)
  let [a,,c]=F.P(-30.562,0,-7.76),deck=d.drawY(a,c)-g.base+.089
- carts(g,F,-30.562,deck,-7.76)
- for(let [x,z] of [[15.9,14.4],[-25.641,14.327],[-27.812,1.779]])planter(g,d,F,f,x,z,1.926,.908)
+ carts(g,F,deck)
+ for(let [x,z] of marketPots)planter(g,d,F,f,x,z,1.926,.908)
  let L=F.compose(-38.711,23.914),[u,,v]=L.P(0,0,0),Y=d.drawY(u,v)-g.base
  L.box(0,Y-.074,0,.594,6.607,.394,iron)
  groceriesSign(g,L,0,Y+6.394,.238,.736,true)
@@ -222,8 +231,8 @@ export function retail(g,d,b,detail,f){
  parking(g,d,F,-.916,26.398,13,2.59,5.285)
  parking(g,d,F,-28.433,39.957,7,2.567,5.038)
  parking(g,d,F,-.333,38.513,6,2.583,4.941)
- for(let [x,z] of [[-13.484,14.756],[12.592,14.633],[32.747,18.432]])planter(g,d,F,f,x,z,1.692,1.176)
- for(let x of [-5.214,-2.925]){
+ for(let [x,z] of retailPots)planter(g,d,F,f,x,z,1.692,1.176)
+ for(let x of retailTables){
   let [u,,v]=F.P(x,0,16.316)
   table(F,x,d.drawY(u,v)-g.base+.059,16.316)
  }

@@ -12,7 +12,7 @@ import {
   parapet,
 } from './gorzShopsMetal.js'
 import { displayFront } from './gorzShopsInside.js'
-import { cartBay } from './gorzShopsCarts.js'
+import { cartBay,bayPart } from './gorzShopsCarts.js'
 import { sign } from './gorzShopsBrand.js'
 import { plaster, steel, red, bankomat, board, flag, ladder, eave } from './gorzShopsMarket.js'
 
@@ -27,10 +27,22 @@ function tent(f, setup) {
   cartBay(f, x, 18.673, 5, 11, red, setup)
   cartBay(f.turn(x, 16.498, 2), 0, 0, 5, 11, red, setup)
   for (let u of [a, e]) {
-    if (setup) {
-      f.barrier(u, v, u, V, 0.063, 'wiata', 2.129)
-      continue
+    // Keep only the real canopy supports rigid. Each glazed side bay
+    // and its rails can shear away, leaving a gap between the columns.
+    for(let j=0;j<=4;j++){
+      const t=v+(V-v)*j/4
+      if(setup)f.barrier(u,t,u,t,.061,'filar',2.129)
+      if(!j)continue
+      const start=t-(V-v)/4,first=f.g?.count
+      if(!setup){
+        f.bar(u,.672,start,u,.672,t,.03,zinc)
+        f.bar(u,.228,start,u,.228,t,.029,steel)
+        if(f.detail)f.side(u+(u===a?-.026:.026),.898,1.047,start+.053,t-.053,red)
+      }
+      const glass=!setup&&[f.p(u,.187,start+.045),f.p(u,.187,t-.045),f.p(u,1.912,t-.045),f.p(u,1.912,start+.045)]
+      bayPart(f,first,u,start,u,t,.048,"fence","osłona wiaty",1.92,.68,glass)
     }
+    if(setup)continue
     for (let j = 0; j <= 4; j++) {
       const z = v + ((V - v) * j) / 4
       f.pole(u, f.ground(u, z) - 0.13, z, 2.117, 0.05, tin, 6)
@@ -41,8 +53,6 @@ function tent(f, setup) {
       }
     }
     f.bar(u, 2.057, v, u, 2.057, V, 0.054, tin, 6)
-    f.bar(u, 0.672, v, u, 0.672, V, 0.03, zinc)
-    f.bar(u, 0.228, v, u, 0.228, V, 0.029, steel)
     f.g.quad(
       f.p(u, 2.102, v - 0.14),
       f.p(x, 3.015, v - 0.14),
@@ -53,9 +63,6 @@ function tent(f, setup) {
     )
     f.side(u, 1.946, 2.119, v - 0.14, V + 0.14, 0xd3d0c8)
     if (f.detail) {
-      const side = f.turn(u, v, -1)
-      side.pane(v - V + 0.013, -0.009, 0.187, 1.912, 0, 0x829695)
-      side.flat(v - V + 0.066, -0.061, 0.898, 1.047, u === a ? -0.026 : 0.026, red)
       for (let j = 1; j < 4; j++) {
         const z = v + ((V - v) * j) / 4
         f.g.quad(

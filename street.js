@@ -1,3 +1,4 @@
+import {modernLamp} from "./cityFittings.js"
 import {lightClearance} from "./laneSpace.js"
 import {recordPart,markPart} from "./fittings.js"
 import {tramway} from "./railway.js"
@@ -7,7 +8,6 @@ import {clearLot} from "./gardens.js"
 import {bridge} from "./bridge.js"
 import { rng, hash, lerp, clamp, TAU, near } from "./util.js";
 const metal = 0x323839,
-  steel = 0x969b98,
   warm = 0xffefb5,
   white = 0xe5e2d7;
 export function lamp(g, x, z, ux, uz, old) {
@@ -35,31 +35,7 @@ export function lamp(g, x, z, ux, uz, old) {
       }
     }
   } else {
-    g.pole(x, z, 0, 7.63, 0.092, 0.057, steel, 6);
-    g.pole(x, z, 0, 0.79, 0.146, 0.13, metal, 6);
-    g.bar([x, 7.6, z], [x + ux * 1.76, 8.12, z + uz * 1.76], 0.055, steel);
-    g.block(
-      x + ux * 1.94,
-      8.08,
-      z + uz * 1.94,
-      0.97,
-      0.135,
-      0.355,
-      metal,
-      19,
-      Math.atan2(uz, ux),
-    );
-    g.block(
-      x + ux * 1.94,
-      8.049,
-      z + uz * 1.94,
-      0.85,
-      0.063,
-      0.272,
-      warm,
-      -24,
-      Math.atan2(uz, ux),
-    );
+    modernLamp(g,x,z,ux,uz)
   }
   recordPart(g,first,x,z,"lamp",g.bulbs.at(-1))
 }
@@ -118,7 +94,7 @@ export function road(g, props, shade, s, detail, d,f) {
         xx = x + ux * u - side * b * uz,
         zz = z + uz * u + side * b * ux;
       if (lightClearance(d,xx,zz)&&!d.at(xx,zz).signs?.some(p=>Math.hypot(p.x-xx,p.z-zz)<2.06)&&!(flags&1024)&&!(flags&16)&&!d.at(xx,zz).lamps?.some(p=>Math.hypot(xx-p.x,zz-p.z)<25)&&clearLot(d,xx,zz,.21)&&!d.hazard(xx, zz) && d.nearest(xx, zz).d > (b - .22) ** 2) {
-        props.base=d.ground(xx,zz)
+        props.base=d.ground(xx,zz)+(old?0:d.kerb(xx,zz))
         if(d.ceiling(xx,zz,props.base,2.1)<props.base+(old?5.4:8.83))continue
         lamp(props,xx,zz,uz*side,-ux*side,old)
         if(!s.parkingDone)d.obstacle({x:xx,z:zz,y:props.base,r:old?.18:.121,kind:"latarnia"})

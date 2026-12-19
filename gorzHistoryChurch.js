@@ -1,3 +1,4 @@
+import {fittedFence} from './fittedFence.js'
 // NMP Matki Kościoła, Jaskółcza 39. The 1981–83 hall, the low
 // asymmetric aisles and the raised west face follow distinct roof levels.
 import {frame} from './masonry.js'
@@ -45,7 +46,7 @@ export function attachChurch(d){
  }
  // The generic hedge followed the whole plot, closing both entrances.
  open(d,F,49,(u,v)=>u>-19.51&&u<23.99&&v>29.485&&v<30.7)
- for(let [a,b] of gates)line(d,F,a,29.89,b,29.89,.089)
+ fence(null,F,d,false)
  line(d,F,-7.55,21.897,-.523,21.897,1.865,'schody')
  line(d,F,-11.208,21.52,-8.417,21.52,.919,'podjazd')
  line(d,F,2.05,17.586,6.305,17.586,1.005,'schody')
@@ -257,15 +258,16 @@ function fence(g,F,d,detail){
  const z=29.887
  for(let [l,r] of gates){
     let n=Math.ceil((r-l)/2.936)
-    F.box((l+r)*.5,-.439,z,r-l,.57,.181,shadow)
-    for(let y of [.292,1.283])F.box((l+r)*.5,y,z,r-l,.044,.05,silver)
-    for(let i=0;i<=n;i++){
-       let u=l+(r-l)*i/n
-       F.box(u,-.19,z,.087,1.741,.091,silver)
-       F.pole(u,1.551,z,.155,.069,0,silver,4)
-    }
-    if(!detail)continue
-    for(let i=0;i<n;i++)each(l+(r-l)*i/n,l+(r-l)*(i+1)/n,13,(u,j,w)=>{
+    if(g)F.box((l+r)*.5,-.439,z,r-l,.57,.181,shadow)
+    fittedFence(g,d,F,l,z,r,z,n,1.706,(i,a,b)=>{
+      const x=l+(r-l)*a,X=l+(r-l)*b
+      for(let y of [.292,1.283])F.box((x+X)*.5,y,z,X-x,.044,.05,silver)
+      for(let u of i===n-1?[x,X]:[x]){
+        F.box(u,-.19,z,.087,1.741,.091,silver)
+        F.pole(u,1.551,z,.155,.069,0,silver,4)
+      }
+      if(!detail)return
+      each(x,X,13,(u,j,w)=>{
        F.box(u,.171,z,.018,1.301,.018,silver)
        if(!((i+j)%3)){
          F.panel(u,1.462,z+.006,.173,.018,silver)
@@ -280,11 +282,14 @@ function fence(g,F,d,detail){
             g.quad(F.P(...a),F.P(...b),F.P(b[0],b[1]+.027,b[2]),F.P(a[0],a[1]+.027,a[2]),19,silver)
           }
        }
-    })
+      })
+    },{radius:.089,strength:1.13})
  }
  for(let [x,z,D] of [[-5.927,29.845,1.443],[-2.389,29.839,1.518],[10.644,29.824,1.711],[15.138,29.851,1.732]]){
-   for(let y of [.281,1.279])F.box(x,y,z-D*.5,.062,.047,D,silver)
-   each(z-D,z,9,v=>F.box(x,.123,v,.023,1.387,.022,silver))
+   fittedFence(g,d,F,x,z-D,x,z,1,1.51,()=>{
+     for(let y of [.281,1.279])F.box(x,y,z-D*.5,.062,.047,D,silver)
+     each(z-D,z,9,v=>F.box(x,.123,v,.023,1.387,.022,silver))
+   },{kind:'brama',strength:.79})
  }
 }
 export function church(g,d,b,detail,f){

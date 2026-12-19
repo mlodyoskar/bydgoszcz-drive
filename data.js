@@ -31,6 +31,7 @@ import transit from "./services.json" with {type:"json"}
 import caps from './caps.json' with {type:'json'}
 import alignment from "./alignment.json" with {type:"json"}
 import {attachMarket} from "./market.js"
+import {attachRiversideCafe} from "./riversideCafe.js"
 import {attachNiemcz} from "./niemcz.js"
 import hydro from "./hydro.json" with {type:"json"}
 import overpass from "./overpass.json" with {type:"json"}
@@ -282,6 +283,7 @@ export function createData(d,files={}) {
         w: metres,
         flags,
         len,
+        segmentId: segments.length,
         index: i / 2 - 1,
         offset: length,
         ux: (X - x) / len,
@@ -518,7 +520,7 @@ export function createData(d,files={}) {
   attachOpera(d);attachLloyd(d);attachBasilica(d);setupArrivals(d)
   gardens(d,files.furniture);attachNiemcz(d);attachVillas(d);attachPark(d);attachPostOffice(d);attachGdanska(d);
  attachStation(d);
-  kerbs(d,files.curbs);attachMarket(d);
+  kerbs(d,files.curbs);attachMarket(d);attachRiversideCafe(d);
   attachKossakaUnits(d);
   shopAttach(d);
   d.at(-1662.02,1619.036).plaza=true

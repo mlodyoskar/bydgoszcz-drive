@@ -1,3 +1,5 @@
+import {kossakaLobby,registerLobbies} from "./kossakaLobbies.js"
+import { estatePalette, estateEnd, estateTrim, estateColor } from './gorzFlatsEstate.js'
 import { ApartmentFront } from './gorzFlatsMaterial.js'
 import { garageDoor } from './fenestraEntries.js'
 import { residences } from './gorzFlatsData.js'
@@ -25,6 +27,7 @@ import { courtyard, courtyardGround } from './gorzFlatsLandscape.js'
 export function attachGorzFlats(d, cover) {
   courtyardGround(d, cover)
   registerArcades(d)
+  registerLobbies(d)
   d.buildings[36278].origin = 69.055
   d.buildings[67834][1] = 106
   d.buildings[67834][2] = 3
@@ -75,8 +78,9 @@ function facade(f, shade, plants) {
     if (l > 1.02 && s.modern && !f.blocked) f.course(0, l, h - 0.113, h + 0.014, 0, 0.115, s.tint)
     return
   }
+  if (s.estate && estateEnd(f, low, bottom)) return
   const end =
-    s.panel &&
+    !s.estate && s.panel &&
     l > 4.5 &&
     l < (s.tower ? 14.1 : 12.3) &&
     n >= 4 &&
@@ -101,9 +105,10 @@ function facade(f, shade, plants) {
     for (let k = shops ? 1 : 0; k < n; k++) {
       const y = bottom + step * k,
         t = k + 1 === n ? h : y + step
-      const [m, tile] = cladding(f, f.face, k, n, col)
+      const [m, tile] = s.estate ? [estateColor(f, k, n, col), -37] : cladding(f, f.face, k, n, col)
       const floor = k === 0 && !f.base
-      if (floor && col.door) entrance(f, col, low, t, m, tile)
+      if (floor && col.vestibule) kossakaLobby(f, col, low, t, m, tile)
+      else if (floor && col.door) entrance(f, col, low, t, m, tile)
       else if (floor && col.garage) {
         f.s = { ...s, wall: m, blank: tile }
         garageDoor(f, col.a, col.e, low, t)
@@ -124,6 +129,7 @@ function facade(f, shade, plants) {
       }
     }
   trim(f, cols, bottom, n, step, plants)
+  if (s.estate) estateTrim(f, cols, bottom, step)
 }
 function entranceSide(s, shape, id) {
   let best = -1,
@@ -155,6 +161,7 @@ export function gorzFlats(g, shade, d, b, detail, plants) {
   }
   const s = palette(b, row),
     shape = sides(d, b)
+  estatePalette(s, b.index)
   s.entranceEdge = entranceSide(s, shape, b.index)
   const tier = terraces(g, d, b, s, shape, detail, plants)
   if (!tier) shell(g, d, b, s, detail, shape)

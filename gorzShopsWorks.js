@@ -1,3 +1,4 @@
+import {fittedFence} from './fittedFence.js'
 import { iron, pale, zinc } from './gorzShopsFrame.js'
 import { machine, skip } from './gorzShopsPlant.js'
 import { code } from './gorzFlatsType.js'
@@ -9,22 +10,20 @@ const coal = 0x343233,
 const block = 0x88847e
 // Temporary welded-wire panels stand in pairs of concrete feet. The
 // outstanding pedestrian route runs past the open shop on the other side.
-function wire(f, a, e, setup) {
-  if (setup) {
-    f.barrier(a, 0, e, 0, 0.076, 'ogrodzenie', 2.023)
-    return
-  }
+function wire(f, a, e, setup, signs = []) {
   const n = Math.max(1, Math.round((e - a) / 3.448))
-  for (let i = 0; i < n; i++) {
-    const l = a + ((e - a) * i) / n,
-      r = a + ((e - a) * (i + 1)) / n,
-      y = f.ground((l + r) * 0.5, 0)
+  fittedFence(setup ? null : f.g, f.d, f, a, 0, e, 0, n, 2.023, (i, start, end) => {
+    const l = a + (e - a) * start, r = a + (e - a) * end
+    const y = f.ground((l + r) * 0.5, 0)
+    // Each temporary frame has a pair of steel uprights. The feet and
+    // signs travel with the section that carries them.
+    for (const x of [l + 0.031, r - 0.031]) {
+      f.pole(x, y + 0.067, 0, y + 1.981, 0.026, zinc, 5)
+    }
     f.box(l - 0.114, l + 0.117, y - 0.089, y + 0.143, -0.283, 0.284, 0x64625f)
-    f.pole(l, y + 0.067, 0, y + 1.981, 0.026, zinc, 5)
     f.bar(l, y + 1.977, 0, r, y + 1.977, 0, 0.027, zinc, 5)
     f.bar(l, y + 0.126, 0, r, y + 0.126, 0, 0.024, zinc, 5)
-    if (!f.detail) continue
-    f.pole(l + 0.046, y + 0.093, 0, y + 1.954, 0.019, 0x6a6d6a, 5)
+    if (!f.detail) return
     f.box(l - 0.051, l + 0.093, y + 1.489, y + 1.532, -0.031, 0.033, iron)
     for (let j = 1; j < 25; j++) {
       const x = l + ((r - l) * j) / 25
@@ -32,7 +31,8 @@ function wire(f, a, e, setup) {
     }
     for (let j = 1; j < 9; j++)
       f.flat(l + 0.035, r - 0.023, y + 0.126 + 0.206 * j, y + 0.131 + 0.206 * j, 0.003, 0x5d6161)
-  }
+    for (const [x, h, big] of signs) if (x >= l && x < r) notice(f, x, y + h, big)
+  }, { radius: 0.076, strength: 0.56 })
 }
 function notice(f, x, y, big) {
   const r = big ? 0.467 : 0.412,
@@ -58,19 +58,12 @@ function notice(f, x, y, big) {
   }
 }
 function fence(f, setup) {
-  wire(f.turn(26.886, 22.692, 2), 0, 30.763, setup)
-  wire(f.turn(-3.876, 22.689, 1), 0, 17.386, setup)
-  wire(f.turn(26.886, 2.284, 1), 0, 20.422, setup)
+  wire(f.turn(26.886, 22.692, 2), 0, 30.763, setup, [[24.927, 0.627, true], [10.837, 1.2, false]])
+  wire(f.turn(-3.876, 22.689, 1), 0, 17.386, setup, [[2.133, 1.034, false]])
+  wire(f.turn(26.886, 2.284, 1), 0, 20.422, setup, [[5.092, 1.062, false]])
   wire(f.turn(39.363, 2.285, 2), 0, 12.479, setup)
   wire(f.turn(39.359, 40.078, -1), 0, 37.802, setup)
   wire(f.turn(-3.874, 40.059, 0), 0, 43.224, setup)
-  if (setup || !f.detail) return
-  const front = f.turn(26.886, 22.692, 2),
-    left = f.turn(26.886, 2.284, 1)
-  notice(front, 24.927, front.ground(24.937) + 0.627, true)
-  notice(front, 10.837, front.ground(10.855) + 1.2, false)
-  notice(left, 5.092, left.ground(5.092) + 1.062, false)
-  notice(f.turn(-3.873, 22.687, 1), 2.133, 1.034, false)
 }
 function bulkBag(f, x, v, h) {
   const y = f.ground(x, v)

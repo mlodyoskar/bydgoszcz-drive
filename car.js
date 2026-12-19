@@ -1,9 +1,11 @@
+import {excavator} from "./excavator.js"
 import {models} from "./models.js"
 import {trailBody,trailWheels} from "./trail.js"
 import {rsBody} from "./rs.js"
 import {nitrousExhaust} from "./nitro.js"
 import {cockpit} from "./cockpit.js"
 import {wipers} from "./windshield.js"
+import {steeringAngle} from "./suspension.js"
 import {undercarriage} from "./wheels.js"
 import * as T from "three"
 import {TAU,lerp,clamp,vec,canvas,shadowTex} from "./util.js"
@@ -14,7 +16,7 @@ import {skin,frontAndRear} from "./coupe.js"
 export function makeCar(env){
  const root=new T.Group(),cars=[]
  let current
- const api={root,change,repair(){for(let c of cars)if(c){c.repair();c.damage=0}}}
+ const api={root,change,get machine(){return cars[3]},repair(){for(let c of cars)if(c){c.repair();c.damage=0}}}
  function change(id,p){
    if(current?.spec.id===id)return
    if(current){
@@ -38,7 +40,8 @@ export function makeCar(env){
  change(0)
  return api
 }
-function assemble(env,spec){
+export function assemble(env,spec){
+ if(spec.id===3)return excavator(env,spec)
  let root=new T.Group(),body=group(root),glazing=group(body)
  const m=finishes(env)
  const {rubber,red,led,stop:brake,paint,alloy,silver,trim,black,white}=m
@@ -105,17 +108,22 @@ function assemble(env,spec){
   }
   function step(p,dt) {
     shadow.visible=!p.air
+    const ride=p.ridePose?.id===spec.id?p.ridePose:null
     for(let w of wheels){
       const rear=w.z>0
-      w.rot.rotation.x-=(rear&&p.hand&&!p.throttle?0:rear?p.spin:p.v)*dt/spec.radius
-      if(!rear) w.wheel.rotation.y = -p.steer
+      const angular=p.omega||0
+      const angle=rear?0:steeringAngle(p.steer,w.s)
+      const spin=(rear?p.spin:p.v)-angular*w.wheel.position.x
+      if(!rear||!p.hand||p.throttle)w.rot.rotation.x-=spin*dt/(spec.radius*Math.max(.84,Math.cos(angle)))
+      if(!rear)w.wheel.rotation.y=-angle
       let i=(w.s>0?1:0)+(rear?2:0)
       let y=p.contactY[i]-p.y+Math.tan(p.pitch)*w.z-Math.tan(p.bank)*w.s*.805
-      w.wheel.position.y=spec.radius+.001+clamp(y,spec.id===1?-.166:-.093,spec.id===1?.147:.109)+p.bump*.69
+      const travel=ride?ride.travel[i]:clamp(y,spec.id===1?-.166:-.093,spec.id===1?.147:.109)+(p.bump||0)*.69
+      w.wheel.position.y=spec.radius+.001+travel
     }
-    body.rotation.z=lerp(body.rotation.z,clamp(p.lat*.00425,-.061,.061),Math.min(1,dt*11))
-    body.rotation.x=lerp(body.rotation.x,clamp(p.acc*.0027,-.053,.052)+p.bump*.14,Math.min(1,dt*9))
-    body.position.y=spec.ride+(p.suspension||0)+p.bump*.49+Math.sin(p.recoil*46)*p.recoil*.09
+    body.rotation.z=ride?ride.roll:lerp(body.rotation.z,clamp(p.lat*.00425,-.061,.061),Math.min(1,dt*11))
+    body.rotation.x=ride?ride.pitch:lerp(body.rotation.x,clamp(p.acc*.0027,-.053,.052)+p.bump*.14,Math.min(1,dt*9))
+    body.position.y=spec.ride+(p.suspension||0)+(ride?ride.heave:p.bump*.49)+Math.sin(p.recoil*46)*p.recoil*.09
     m.wet.value=p.wet||0
     led.color.set(0xff1124).multiplyScalar(p.brake?5.35:1.55)
     m.stop.color.set(0xff1523).multiplyScalar(p.brake?3.1:.105)

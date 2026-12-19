@@ -1,3 +1,5 @@
+import {legend} from "./twardowski.js"
+import {partition} from "./range.js"
 import {residentBays} from "./districtBays.js"
 import {gardenPlants} from "./districtGarden.js"
 import {residentCars} from "./districtCars.js"
@@ -14,6 +16,7 @@ import {marketStreet} from "./market.js"
 import {signals} from "./regulations.js"
 import {streetscape} from "./signs.js"
 import {curbSection,crossingsGreen} from "./curbs.js"
+import {riversideCafe} from "./riversideCafe.js"
 import {fences,fenceMaterial} from "./gardens.js"
 import {grow} from "./wood.js"
 import {materials as pavement, terrainPatch} from "./pavement.js"
@@ -29,6 +32,7 @@ export function world(scene, d, env) {
   const m = materials(env,d),
     loaded = new Map(),
     land = new Map();
+  const marketWindow=legend(scene,d,m.mat)
   const glazing=curtainWall(m);m.glass=glazing
   function ground(cell) {
     let g = new Batch(),
@@ -69,7 +73,8 @@ export function world(scene, d, env) {
       other = new Batch(),
       leaf = new Batch(),f=new Batch(),
       shade = new Batch(),screens=new Batch();
-    g.panes=new Batch()
+    g.panes=new Batch();g.cabins=detail
+    f.grade=d.ground;f.local=detail
     shade.drape=d.ground
     let j=0
     for(let b of cell.b) {
@@ -97,13 +102,15 @@ export function world(scene, d, env) {
     if(cell.residentCars){residentCars(g,d,cell,shade,detail);if(detail)yield}
     if(cell.kossaka){kossakaStreet(g,d,cell,shade,detail);if(detail)yield}
     if(cell.market){marketStreet(g,d,detail,f);if(detail)yield}
+    if(cell.riversideCafe)riversideCafe(g,d,cell,detail)
     if(cell.fordon){fordonStreet(g,shade,d,cell,detail,f);if(detail)yield}
     let grove=grow(cell,g,leaf,f,shade,d,detail)
     yield
     let group = new T.Group();
     if(cell.botanic){botanic(g,d,cell,detail,f,group,m);if(detail)yield}
     if(cell.fordon)fordonWater(group,m,d,cell,detail)
-    const wood=g.build(m.mat, group, true);
+    const prepare=mesh=>partition(mesh,cell,detail)
+    const wood=g.build(m.mat, group, true,true,prepare);
     g.panes.build(glazing,group,false,false);
     g.fountain?.(group,m)
     g.seats?.(group)
@@ -112,8 +119,8 @@ export function world(scene, d, env) {
     g.depot?.(group,m)
     if(detail)yield
     other.build(m.mat, group, false);
-    const leaves=leaf.build(m.leaf, group, detail, detail);
-    const sprays=f.build(m.plant, group, detail, detail);
+    const leaves=leaf.build(m.leaf, group, detail, detail,prepare);
+    const sprays=f.build(m.plant, group, detail, detail,prepare);
     screens.build(iron,group,detail,detail)
     const under=shade.build(m.shadow, group, false, false);
     yield
@@ -194,6 +201,32 @@ export function world(scene, d, env) {
        if(!force)break
      }
     }
+    marketWindow(x,z,force,height)
   }
-  return { update, materials: m,loaded,wrecks,streaming:()=>!!job||queue.length>0,revision:()=>revision+wrecks.revision() };
+  // Switching between solo and multiplayer only rebuilds damaged sectors.
+  // Restoring vertex ranges by hand would miss a tree omitted during LOD
+  // generation or a lamp removed while the player was in another town.
+  function switchScenery(saved){
+    const past=wrecks.exchange(saved)
+    if(!past.broken?.size&&!d.broken?.size)return past
+    const affected=part=>past.broken?.has(part.id)||d.broken?.has(part.id)
+    if(job){
+      let step
+      do{step=job.gen.next()}while(!step.done)
+      drop(step.value)
+      queue.unshift({c:job.c,detail:step.value.detail});job=null
+    }
+    for(const [id,old] of loaded){
+      const c=d.grid.get(id)
+      if(!c||!past.trees.has(c)&&!d.cleared.has(c)&&!old.children.some(o=>o.userData.fittings?.some(affected)))continue
+      const gen=generate(c,old.detail)
+      let step
+      do{step=gen.next()}while(!step.done)
+      drop(old)
+      const group=step.value
+      wrecks.bind(group);scene.add(group);loaded.set(id,group)
+    }
+    return past
+  }
+  return { update,switchScenery, materials: m,loaded,wrecks,streaming:()=>!!job||queue.length>0,revision:()=>revision+wrecks.revision() };
 }

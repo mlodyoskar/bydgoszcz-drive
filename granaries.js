@@ -1,4 +1,5 @@
-import {lerp,clamp,TAU,rng} from './util.js'
+import {lerp} from './util.js'
+import {gabledStore,grainDormers} from './museumBay.js'
 import {face} from './shell.js'
 const plaster=0xfffcf4,oak=0x291e1a,dark=0x211c1c,trim=0x382620,limestone=0xe6dfcd
 // Three characteristic buildings of the quayside museum. The four
@@ -11,14 +12,14 @@ export function granary(g,b,detail){
  const half=width*.5
  const P=(u,y,v)=>[lerp(lerp(p[4],p[6],u),lerp(p[2],p[0],u),v),y,lerp(lerp(p[5],p[7],u),lerp(p[3],p[1],u),v)]
  const line=(a,c,r=.077,color=oak)=>g.bar(a,c,r,color,4)
- const profile=u=>eave+(peak-eave)*Math.pow(Math.max(0,1-Math.abs(2*u-1)),round?.546:1.04)
+ const profile=u=>eave+(peak-eave)*(round?Math.pow(Math.max(0,1-(2*u-1)**2),.619):1-Math.abs(2*u-1))
  const roof=round?28:2
  for(let j=0;j<roof;j++){
   let a=j/roof,c=(j+1)/roof,y=profile(a),h=profile(c)
   let A=P(a,y,-.021),C=P(c,h,-.021),D=P(c,h,1.022),B=P(a,y,1.022)
   let va=(Math.abs(a-.5)*width+Math.abs(peak-y))*.2,vc=(Math.abs(c-.5)*width+Math.abs(peak-h))*.2
   if(j<roof*.5){va=-va;vc=-vc}
-  g.quad(A,B,D,C,54,round?0xefdbc9:0xf0d4c7,length/3.15,vc-va,va)
+  g.quad(A,B,D,C,54,round?0xffeadc:0xffe6d9,length/3.15,vc-va,va)
   line(A,C,.156,dark);line(B,D,.154,dark)
  }
  line(P(.5,peak+.018,-.029),P(.5,peak+.018,1.035),.137,0x90412e)
@@ -40,34 +41,21 @@ export function granary(g,b,detail){
    }
    line(side(.046,-1,.081),side(.046,eave,.081),.065,0x53463f)
   }
-  // Pairs of shed dormers on the long slopes.
-  const steps=round?2:1
-  for(let k=0;k<steps;k++){
-   let H=eave+(round?(k===0?1.18:3.72):1.99),bias=round?(k===0?.978:.765):.82
-   for(let v of (round?[.19,.47,.77]:[.23,.72])){
-    const outer=side(v,H,-half*(1-bias)+.25),r=.745/length
-    const front=(v,y)=>side(v,H+y,-half*(1-bias)+.25)
-    const back=(v,y)=>side(v,H+y,-half*.908)
-    g.quad(front(v-r,-.39),front(v+r,-.39),front(v+r,1.12),front(v-r,1.12),6,limestone)
-    g.quad(front(v-r*.68,-.08),front(v+r*.68,-.08),front(v+r*.68,.913),front(v-r*.68,.913),19,0x222431)
-    for(let j of [-1,1]){
-     g.tri(front(v+j*r,-.42),front(v+j*r,1.09),back(v+j*r,1.94),19,trim)
-     line(front(v+j*r,-.21),front(v+j*r,1.12),.071)
-    }
-    g.quad(front(v-r*1.14,1.166),front(v+r*1.14,1.166),back(v+r*1.14,1.96),back(v-r*1.14,1.96),54,0xddb9a2,.55,.73)
-    line(front(v-r*1.15,1.154),front(v+r*1.15,1.154),.093,trim)
-   }
+  grainDormers(g,side,length,half,eave,peak,profile,round,detail)
+  if(detail){
+   for(let v of [.047,.956])line(side(v,-.048,.136),side(v,eave,.136),.062,0x64544c)
+   line(side(-.013,eave-.047,.145),side(1.012,eave-.047,.145),.079,0x554d49)
   }
  }
  for(let faceId of [0,1]){
   const dir=faceId===0?-1:1
   const A=(u,y,off=0)=>P(u,y,faceId+dir*off/length)
   const panel=(a,c,y,h,off,m,k=19)=>g.quad(A(a,y,off),A(c,y,off),A(c,h,off),A(a,h,off),k,m)
-  panel(0,1,-3.65,2.58,0,0xefe9dc,6)
-  panel(0,1,2.57,eave,0,plaster,6)
+  g.quad(A(0,-3.65),A(1,-3.65),A(1,2.58),A(0,2.58),-37,0xf5ebd7,width/3.5,2)
+  g.quad(A(0,2.57),A(1,2.57),A(1,eave),A(0,eave),-37,plaster,width/3.38,(eave-2.57)/3.216)
   let ring=[]
   for(let j=0;j<=roof;j++)ring.push(A(j/roof,profile(j/roof)))
-  face(g,[ring],6,plaster,3.1)
+  face(g,[ring],-37,plaster,3.1)
   panel(0,1,-.38,.13,.004,0x9a9189,53)
   for(let u of central?[.26,.714]:round?[.5]:[.49]){
    const hw=central?.078:.094
@@ -82,7 +70,11 @@ export function granary(g,b,detail){
    panel(.359,.655,2.119,2.485,.03,0xffffff,63)
    for(let u of [.197,.823])panel(u-.049,u+.049,.745,1.975,.024,0x243139)
   }
-  const spans=central?8:round?7:7
+  if(faceId===0){
+   gabledStore(g,A,b.index,width,eave,peak,profile,detail)
+   continue
+  }
+  const spans=central?8:7
   for(let i=0;i<=spans;i++){
    let u=i/spans
    line(A(u,2.565,.058),A(u,profile(u),.058),i===0||i===spans?.135:.081,oak)
@@ -93,7 +85,7 @@ export function granary(g,b,detail){
    let base=2.67+interval*i
    for(let y of [base+.076,base+interval*.58,base+interval]){
     if(y>=peak)continue
-    let limit=y<=eave?0:.5*Math.pow((y-eave)/(peak-eave),round?1.832:.961)
+    let q=Math.max(0,(y-eave)/(peak-eave)),limit=round?.5-.5*Math.sqrt(1-q**(1/.619)):.5*q
     line(A(limit,y,.054),A(1-limit,y,.054),.073,oak)
    }
    let centers=round?[.267,.5,.734]:central?[.19,.5,.81]:[.175,.5,.825]

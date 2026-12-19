@@ -1,3 +1,5 @@
+import {fixtureGlass} from "./fixtureGlass.js"
+import {castHydrant,streetBin,streetPost,hydrantSocket} from "./cityFittings.js"
 import {lightClearance} from "./laneSpace.js"
 import {recordPart,markPart} from "./fittings.js"
 import {TAU,clamp,lerp,near,rng,hash} from "./util.js"
@@ -162,35 +164,47 @@ function bus(g,p,ux,uz,d){
  if(shelter){
   recordPart(g,first,x+ux*side,z+uz*side,"sign")
   const color=type===2?0xa32027:0x244562
-  for(let i of [-1,0,1]){
-   post(i*1.846,.793,-.1,2.5,.059,color)
-   if(i)post(i*1.852,-.52,-.1,2.48,.06,color)
+  // Use three narrow frame lines, leaving the open front clear. Each
+  // side can break independently. The rear columns carry the canopy.
+  function part(start,a,b,r,height,kind,fragile,resistance,panels){
+    const x=(a[0]+b[0])*.5,z=(a[2]+b[2])*.5
+    recordPart(g,start,x,z,fragile)
+    if(panels)fixtureGlass(g,x,z,fragile,panels)
+    if(!p.built)d.obstacle({x:a[0],z:a[2],X:b[0],Z:b[2],r,y:g.base,kind,fragile,height,resistance})
   }
+  const rear=g.count
+  for(let i of [-1,0,1])post(i*1.846,.793,-.1,2.5,.059,color)
   for(let y of [.23,.28,1.212,1.78,2.24])box(0,y,.808,3.817,.041,.044,y===1.212?white:color)
   box(0,2.361,.07,4.212,.163,1.879,color)
   box(0,2.512,.085,4.184,.079,1.855,0xb7bdbe,53)
-  for(let s of [-1,1]){
-   for(let h of [.212,1.29,2.228])box(s*1.855,h,.122,.056,.044,1.37,color)
-   box(s*1.862,2.06,0,.073,.193,1.389,white)
-   plate(g,P,1.91*s,2.068,0,1.31,.167,token,s===1)
-  }
   box(0,2.021,-.825,4.216,.347,.093,white)
   sign(0,2.029,-.879,4.141,.313,token)
   sign(.98,.749,.739,1.25,1.407,26)
-  seat(g,P,box,-.38,.354)
-  if(!p.built){
-   let a=P(-1.88,0,.31),b=P(1.88,0,.31)
-   d.obstacle({x:a[0],z:a[2],X:b[0],Z:b[2],r:.513,y:g.base,kind:"wiata"})
+  for(const s of [-1,1])box(s*1.907,2.19,-.824,.05,.22,.059,color)
+  part(rear,P(-1.846,0,.793),P(1.846,0,.793),.093,2.6,"wiata","rack",1.58,
+    [-1.818,.036].map(a=>[P(a,.277,.79),P(a+1.782,.277,.79),P(a+1.782,2.248,.79),P(a,2.248,.79)]))
+  for(let s of [-1,1]){
+   const start=g.count,u=s*1.852
+   post(u,-.52,-.1,2.48,.06,color)
+   post(u,.665,-.1,2.449,.043,color)
+   for(let h of [.212,1.29,2.228])box(s*1.855,h,.122,.056,.044,1.37,color)
+   box(s*1.862,2.06,0,.073,.193,1.389,white)
+   plate(g,P,1.91*s,2.068,0,1.31,.167,token,s===1)
+   part(start,P(u,0,-.52),P(u,0,.665),.068,2.48,"osłona wiaty","fence",.56,
+     [[P(u,.226,-.504),P(u,.226,.648),P(u,2.22,.648),P(u,2.22,-.504)]])
   }
+  const seatStart=g.count
+  seat(g,P,box,-.38,.354)
+  part(seatStart,P(-1.096,0,.354),P(.336,0,.354),.25,.913,"ławka","bench",.713)
  }else{
    box(0,1.845,.0,.096,.204,1.116,blue)
    for(let s of [1,-1])plate(g,P,s*.057,1.866,0,1.09,.167,token,s===1)
    recordPart(g,first,x,z,"sign")
    if(flags&2){
-      let mark=g.count
-      seat(g,P,box,1.48,.158)
       const u=P(1.48,0,.158),a=P(.628,0,.158),b=P(2.332,0,.158)
       if(isClear(d,u[0],u[2],.54)&&isClear(d,b[0],b[2],.23)){
+        const mark=g.count
+        seat(g,P,box,1.48,.158)
         recordPart(g,mark,u[0],u[2],"bench")
         if(!p.built)d.obstacle({x:a[0],z:a[2],X:b[0],Z:b[2],r:.24,y:g.base,kind:"ławka"})
       }
@@ -289,6 +303,7 @@ export function streetscape(d,c,g,f,detail,lamp){
   if(!isClear(d,x,z,type===7?.03:.24))continue
   g.base=d.ground(x,z)+d.kerb(x,z)
   let {P,box,post}=streetFrame(g,x,z,ux,uz)
+  if(type===5)hydrantSocket(g,x,z)
   const first=g.count
   let r=.088,tag='słup',wall=null
   if(type===3){
@@ -299,19 +314,18 @@ export function streetscape(d,c,g,f,detail,lamp){
    seat(g,P,box,0,0);r=.28;tag="ławka"
    wall=[P(-.88,0,0),P(.88,0,0)]
   }else if(type===5){
-   post(0,0,-.17,.862,.093,red);post(0,0,.52,.587,.12,ink);post(0,0,.861,.969,.117,red)
-   g.bar(P(-.161,.717,0),P(.161,.717,0),.079,red,8)
-   g.bar(P(-.186,.717,0),P(-.158,.717,0),.084,silver,8)
-   g.bar(P(.162,.717,0),P(.184,.717,0),.084,silver,8)
+   castHydrant(g,P,hash(x,z))
    tag="hydrant";r=.127
   }else if(type===6){
-   post(0,0,0,.829,.234,0x404039,9)
-   post(0,0,.797,.857,.245,0x282e31,9);r=.24;tag="kosz"
+   streetBin(g,P,hash(x,z))
+   r=.24;tag="kosz"
   }else if(type===7){
    tag="słupek"
-   post(0,0,-.036,.805,.081,ink)
-   for(let j of [.52,.697])post(0,0,j,j+.064,.082,red)
-   g.circle(x,z,.805,.081,19,ink)
+   if(Math.abs(x)<600&&z<590&&z> -420){
+     post(0,0,-.036,.805,.081,ink)
+     for(let j of [.52,.697])post(0,0,j,j+.064,.082,red)
+     g.circle(x,z,.805,.081,19,ink)
+   }else streetPost(g,P)
   }else if(type===9){
    post(0,0,-.27,8.35,.124,0x73746d);box(0,7.91,0,.123,.11,1.91,0x555752)
   }else if(type===10||type===11){
@@ -329,13 +343,17 @@ export function streetscape(d,c,g,f,detail,lamp){
    wall=[P(-1.78,0,0),P(1.78,0,0)];r=.406;tag='automat'
   }else if(type===16){
    for(let u of [-.65,0,.65]){
+    const start=g.count,a=P(u,0,-.327),b=P(u,0,.327)
     post(u,-.327,0,.748,.034,silver)
     post(u,.327,0,.748,.034,silver)
     g.bar(P(u,.748,-.327),P(u,.748,.327),.034,silver)
+    recordPart(g,start,(a[0]+b[0])*.5,(a[2]+b[2])*.5,"rack")
+    if(!p.built)d.obstacle({x:a[0],z:a[2],X:b[0],Z:b[2],r:.052,y:g.base,kind:"stojak",height:.79,resistance:.593})
    }
-   wall=[P(-.63,0,0),P(.63,0,0)];r=.33;tag='stojak'
+   p.built=true
+   continue
   }
-  const fragile=type===4?"bench":type===5?"hydrant":type===6?"bin":type===7?"post":type===10||type===11?"sign":type===16?"rack":null
+  const fragile=type===4?"bench":type===5?"hydrant":type===6?"bin":type===7?"post":type===10||type===11?"sign":null
   if(fragile)recordPart(g,first,x,z,fragile)
   if(!p.built){
    let obj={x,z,y:g.base,r,kind:tag,fragile}

@@ -18,19 +18,33 @@ function sill(F,g,f,x,y,z,w){
    bush(f,X,g.base+Y,Z,.532,.277,5,0xf6ebdf,i)
  }
 }
+// Splayed joints of the voussoirs over the segmental openings.
+function archivolt(F,x,y,z,width,height,rise) {
+ const base=y+height-rise, r=width*.5
+ for(const sign of [-1,1]){
+   for(let i=0;i<4;i++){
+     const a=(i+.5)*.24
+     const dy=Math.sqrt(1-a*a)
+     const X=x+sign*a*(r+.18), Y=base+rise*dy+.125
+     const u=x+sign*a*(r+.594), v=base+rise*dy+.598
+     F.poly([[X-.019,Y,z],[X+.019,Y,z],[u+.023,v,z],[u-.023,v,z]],0x948975)
+   }
+ }
+}
 function rWindow(F,g,f,x,z,level,detail,accent=false,planter=false){
  let y=[1.55,6.16,11.02][level]
  let w=accent?1.849:1.393,h=[2.92,2.77,3.012][level]
  let b=level===2?w*.5:level===0?.175:0
- sash(F,x,y,z+.035,w,h,b,detail,0x3c302c,mould,2,1)
+ sash(F,x,y,z+.035,w,h,b,detail,0x3c302c,mould,2,1,true)
  if(!detail)return
+ if(level===0)archivolt(F,x,y,z+.031,w,h,b)
  if(level===2){
   F.box(x,y+h+.073,z+.053,.26,.215,.252,ivory)
   for(let s of [-1,1])F.box(x+s*w*.56,y+h-b-.03,z+.07,.25,.108,.271,mould)
  }
  if(planter)sill(F,g,f,x,y+.015,z+.204,w*.907)
 }
-function rusticate(F,width,detail){
+function rusticate(F,width,detail,face=.012){
  let {box}=F
  box(0,-.8,0,width+.04,1.796,.158,0x948b82,-34)
  for(let h of [1.,5.327,10.063,14.68]){
@@ -38,7 +52,7 @@ function rusticate(F,width,detail){
   box(0,h+.103,0,width+.03,.107,.253,ivory)
  }
  if(detail){
-  ribbing(F,0,.012,1.03,width,9.21,.427,0xb7af9c)
+  ribbing(F,0,face,1.03,width,9.21,.336,0x948a79)
   for(let s of [-1,1]){
     let x=s*(width*.5-.53)
     for(let i=0;i<21;i++)F.box(x,1.21+i*.422,.061,.9,.387,.128,ivory)
@@ -104,11 +118,9 @@ export function hall(g,d,detail,f){
  for(let s of [-1,1]){
    let edge=F.compose(s*8.955,-2.61,-s*Math.PI/2)
    wing(g,f,edge,6.242,1,detail,2)
-   let x=s*6.342
-   for(let j=0;j<3;j++)rWindow(M,g,f,x,0,j,detail,false,true)
    let B=M.compose(s*5.908,.984)
    B.box(0,-1,-.507,5.077,16.372,1.05,ivory,-37)
-   rusticate(B,5.083,detail)
+   rusticate(B,5.083,detail,.029)
    copings(B,0,0,15.382,5.084,detail)
    for(let j=0;j<3;j++)rWindow(B,g,f,0,0,j,detail,false,true)
    for(let u of [-2.114,2.114])classicalColumn(B,u,10.25,.126,.55,4.425,detail)
@@ -118,28 +130,74 @@ export function hall(g,d,detail,f){
  M.box(0,14.626,.376,6.953,.443,.418,ivory)
  copings(M,0,.391,15.462,7.154,detail)
  M.relief([[-3.61,15.401],[3.61,15.401],[3.61,15.995],[3.16,16.023],[2.67,16.296],[2.134,16.813],[1.61,16.813],[1.237,17.117],[.803,17.342],[.396,17.479],[0,17.515],[-.396,17.479],[-.803,17.342],[-1.237,17.117],[-1.61,16.813],[-2.134,16.813],[-2.67,16.296],[-3.16,16.023],[-3.61,15.995]],.675,-.63,trim,-37,0x776b57,19)
+ if(detail){
+   ribbing(M,0,.354,1.02,6.78,13.55,.336,0xa99d8b)
+   M.disk(0,16.314,.702,.845,stone,28)
+   M.box(0,9.394,.362,6.775,.081,.217,mould)
+   M.box(0,9.344,.368,6.774,.047,.182,0xc0b29d)
+ }
  M.watch(0,16.314,.727,.763,0xeee9e1,0x293f4b)
  for(let s of [-1,1]){
+   M.box(s*2.769,-.38,.457,.911,1.399,.328,stone,-34)
    classicalColumn(M,s*2.769,1,.457,.707,13.687,detail)
-   M.pole(s*2.243,.211,1.993,4.786,.259,.199,mould,10)
-   M.pole(s*2.243,.194,1.993,.428,.369,.29,stone,10)
-   M.pole(s*2.243,4.388,1.993,.426,.213,.376,mould,10)
    arched(M,s*1.697,.433,.378,.543,2.444,.277,0x43332a)
-   if(detail)for(let y of [2.41,2.841,3.272])M.panel(s*4.344,y,1.156,.68,.319,0x992f26)
+   if(detail){
+     if(s>0){
+       for(let j=0;j<3;j++){
+         const u=4.344,y=2.024+j*.402
+         M.box(u,y-.018,1.054,.769,.376,.132,0x67493e)
+         M.panel(u,y,1.125,.723,.332,0x8d2023)
+         if(d.civicPlaques){
+           M.panel(u,y+.158,1.139,.694,.148,0xffffff,d.civicPlaques[j])
+           M.panel(u,y+.019,1.139,.561,.139,0xffffff,d.civicPlaques[3])
+         }
+       }
+       for(const u of [4.131,4.557]){
+         M.disk(u,3.468,1.089,.201,0x654942,14,19,0,TAU,.244)
+         M.disk(u,3.468,1.104,.185,0xd4cabc,14,19,0,TAU,.224)
+         M.disk(u,3.468,1.127,.106,0x8c2928,12,19,0,TAU,.159)
+         M.disk(u,3.486,1.134,.032,mould,6,19,0,TAU,.092)
+         for(const side of [-1,1]){
+           M.poly([[u,3.475,1.136],[u+side*.079,3.536,1.136],[u+side*.063,3.437,1.136]],mould)
+         }
+       }
+     }
+     // Matching bronze wall lamps on the first floor.
+     const x=s*1.651
+     M.tube([x,7.53,.39],[x,7.766,.765],.036,black,5)
+     M.pole(x,7.538,.765,.237,.076,.128,0xffdb94,5,-24)
+     M.pole(x,7.759,.765,.105,.173,.041,black,5)
+     M.pole(x,7.456,.765,.088,.046,.09,black,5)
+   }
  }
  arched(M,0,.426,.365,2.116,2.526,1.04,0x241e1b)
  for(let s of [-1,1]){
-  M.panel(s*.53,.451,.401,.982,2.379,0x392826)
+  M.panel(s*.53,.451,.401,.982,2.379,0x48352a)
   for(let y of [.591,1.757])M.box(s*.53,y,.432,.749,.984,.043,0x261d1e)
+  if(detail){
+    M.panel(s*.53,1.904,.461,.609,.764,0x3c4548,-22)
+    M.panel(s*.53,1.914,.478,.038,.753,0x47372d)
+    M.panel(s*.53,2.272,.479,.614,.039,0x47372d)
+    for(let i=0;i<4;i++)M.panel(s*1.697,.635+.492*i,.402,.36,.359,0x44494a,-22)
+  }
   M.box(s*.114,1.401,.482,.043,.254,.099,0xddb257)
  }
  step(M,0,-.318,.352,5.94,.759,5)
  M.box(0,4.7,1.433,5.765,.387,2.167,ivory)
  M.box(0,5.068,1.454,5.958,.16,2.256,mould)
- sash(M,0,5.222,.378,1.991,3.642,.816,detail,0x392524,trim,3,1)
- sash(M,0,9.867,.378,1.84,4.208,.901,detail,0x392524,trim,2,2)
+ sash(M,0,5.222,.378,1.991,3.642,.361,detail,0x392524,trim,3,1,true)
+ sash(M,0,9.867,.378,1.84,4.208,.901,detail,0x392524,trim,2,1,true)
  if(detail){
-  for(let j=-15;j<=15;j++)M.panel(.18*j,5.207,2.467,.037,1.023,black)
+  archivolt(M,0,5.222,.369,1.991,3.642,.361)
+  // Wrought-iron gallery, lower rail and the fanlight over the front door.
+  for(let j=-15;j<=15;j++)M.panel(.18*j,5.207,2.467,.035,1.023,black)
+  M.box(0,5.355,2.479,5.384,.038,.082,black)
+  M.box(0,6.047,2.479,5.384,.041,.082,black)
+  M.box(0,2.872,.425,2.102,.098,.119,0x5b4637)
+  for(let j=-2;j<=2;j++){
+    const a=j*Math.PI/6,x=Math.sin(a)*.973,h=Math.cos(a)*.973
+    M.tube([0,2.911,.417],[x,2.911+h,.417],.021,0x6a5441,4)
+  }
   M.box(0,6.179,2.439,5.721,.088,.184,black)
   for(let s of [-1,1]){
     M.box(2.738*s,5.134,1.447,.122,1.124,2.034,trim)
@@ -148,6 +206,14 @@ export function hall(g,d,detail,f){
   sill(M,g,f,0,9.806,.637,1.96)
   M.box(0,5.296,2.499,2.093,.866,.195,ivory)
   M.panel(0,5.423,2.606,1.913,.586,0xffffff,92)
+  // Diagonal wall bracket and flag in the recessed first-floor bay.
+  M.tube([-.903,6.077,.563],[-1.375,8.205,3.269],.034,0xc0beba,6)
+  M.disk(-.903,6.077,.591,.093,black,8)
+  const flagPoint=(t,v)=>[-1.375+.156*v-1.534*t,8.205-.701*v-.916*t+.084*Math.sin(6*t),3.269-.892*v+.109*Math.sin(t*7)]
+  for(let i=0;i<8;i++)for(let j=0;j<2;j++){
+    const u=i*.125,w=u+.125,v=j*.5
+    M.poly([flagPoint(u,v),flagPoint(w,v),flagPoint(w,v+.5),flagPoint(u,v+.5)],j?0xb31231:0xf9f6ec)
+  }
   for(let x of [-23,-14,-8,4,12,22]){
     box(x,18.198,-12,.685,2.117,.63,ivory)
     box(x,20.248,-12,.759,.133,.74,iron)

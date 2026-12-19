@@ -81,7 +81,9 @@ export function weather({renderer,scene,sun,air,world,post,d,car,p,refresh}){
    b.addEventListener('click',()=>select(i))
    return b
  })
- function select(id,initial=false){
+ let policy=null
+ function select(id,initial=false,network=false){
+   if(!initial&&!network&&policy&&!policy(id))return "Pogodę ustawia gospodarz"
    index=id
    let o=modes[id]
    buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===id)))
@@ -105,11 +107,13 @@ export function weather({renderer,scene,sun,air,world,post,d,car,p,refresh}){
  }
  function update(x,y,z,t){
    let o=modes[index]
-   scene.fog.density=o.fog*(p.flying?.094:1)
-   bulbs.visible=!p.flying
+   // Extend clear-weather visibility with the geometric horizon. Rain and
+   // dusk still scatter more light than a clear afternoon.
+   scene.fog.density=o.fog*(p.flying?.083:o.storm?.85:.608)
+   bulbs.visible=!p.flying&&!!o.night
    rain.update(!!o.storm&&!Number.isFinite(d.ceiling(x,z,y)),p,t)
    bulbs.position.set(x,y,z)
-   for(const lamp of headlights)lamp.position.y=car.spec.id===1?1.012:car.spec.id===2?.604:.71
+   for(const lamp of headlights)lamp.position.y=car.spec.id===3?2.447:car.spec.id===1?1.012:car.spec.id===2?.604:.71
    bulbs.rotation.set(p.pitch,-p.a,p.bank,"YXZ")
    illuminate(x,z)
  }
@@ -121,5 +125,5 @@ export function weather({renderer,scene,sun,air,world,post,d,car,p,refresh}){
    }
  }
  select(0,true)
- return {rain,update,illuminate,select,modes,current:()=>index,next:()=>select((index+1)%modes.length)}
+ return {rain,update,illuminate,select,modes,policy:fn=>policy=fn,current:()=>index,next:()=>select((index+1)%modes.length)}
 }

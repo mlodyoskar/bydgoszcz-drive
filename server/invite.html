@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>Bydgoszcz Drive • Zaproszenie do gry</title>
+<style>
+*{box-sizing:border-box}
+html{background:#071317;color:#f5fbfb;color-scheme:dark;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body{margin:0;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:space-between;overflow-x:hidden;
+background:linear-gradient(112deg,#061319 4%,#0a1a1fdb 52%,#09191cba),radial-gradient(ellipse at 60% 18%,#579d99,transparent 65%)}
+#roads,#photo{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#roads{opacity:.83;mask-image:linear-gradient(to right,#000b,black)}
+#photo{opacity:0;background-size:cover;background-position:37% center;transition:opacity 1s ease}
+#photo.show{opacity:1}
+header,footer,.layout{position:relative;z-index:1;margin:0 auto;width:min(87%,1250px)}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:32px 0}
+.logo{display:flex;align-items:center;gap:10px;font-weight:840;letter-spacing:-.8px;font-size:20px;white-space:nowrap}
+.logo svg{width:37px}.logo i{color:#69f5c9}
+.tag,small{text-transform:uppercase;font-size:11px;letter-spacing:2px;font-weight:710;color:#77f0cd;display:flex;gap:10px;align-items:center}
+.tag svg{height:17px}
+.layout{display:flex;align-items:center;justify-content:space-between;gap:6vw;padding:26px 0 42px}
+.copy{max-width:670px;flex:1}
+h1{font-size:clamp(54px,7vw,105px);font-weight:770;letter-spacing:-.069em;line-height:.98;margin:24px 0}
+.copy div{font-weight:510;color:#c9e2e4;line-height:1.55;max-width:345px;font-size:17px}
+form{width:min(410px,40vw);padding:clamp(22px,3vw,34px);background:linear-gradient(137deg,#14272df7,#09171df5 76%);border:1px solid #e8fffe2e;border-radius:26px;box-shadow:0 28px 80px #0005;backdrop-filter:blur(16px)}
+h2{font-size:28px;letter-spacing:-1px;margin:0 0 25px;font-weight:710}
+label{display:block;color:#c2d8d9;font-size:13px;font-weight:620;margin:17px 0 8px}
+input,button{box-sizing:border-box;width:100%;padding:0 15px;height:53px;outline:none;border-radius:13px;border:1px solid #d5faff33;background:#03101599;font:inherit;color:white}
+input::placeholder{color:#84999f}
+#room{text-transform:uppercase;letter-spacing:2px;font-weight:730;font-variant-numeric:tabular-nums}
+input:focus{border-color:#68edc4;box-shadow:0 0 0 3px #68edc414}
+button{color:#08211c;background:#6af3c9;display:flex;justify-content:center;align-items:center;gap:12px;cursor:pointer;margin-top:24px;font-weight:720;letter-spacing:-.1px}
+button:hover{background:#9dfadb}button:focus-visible{outline:2px solid white;outline-offset:3px}button:disabled{opacity:.82;cursor:progress}
+button svg{width:20px;stroke:currentColor;fill:none;stroke-width:2}
+progress{width:100%;height:7px;accent-color:#74fadc;margin-top:14px}
+p{font-size:12px;margin:16px 0 0;color:#9eb2b4;line-height:1.55}
+p:empty{display:none}
+#notice{color:#ffcb86;font-size:14px}
+footer{color:#b0c7ca;font-size:12px;font-weight:500;line-height:1.52}
+footer span:last-child{text-align:right}
+@media(max-width:790px){
+ .copy{display:none}header,footer,.layout{width:min(91%,460px)}header,footer{padding:24px 0}.logo{font-size:18px}.tag{letter-spacing:1px;font-size:10px}
+ form{width:100%;padding:26px 24px}.layout{padding:14px 0}footer{font-size:11px}
+}
+@media(max-height:520px) and (min-width:630px){header,footer{padding:10px 0}.layout{width:min(540px,94%);padding:4px 0}.copy{display:none}form{width:100%;padding:16px 22px}h2{font-size:22px;margin-bottom:9px}
+.field{display:inline-block;width:49%}label{margin-top:5px}input,button{height:44px;font-size:14px}button{margin-top:16px}p{margin-top:9px}}
+</style>
+</head>
+<body>
+<svg id="roads" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+ <defs>
+  <pattern id="district" width="216" height="148" patternUnits="userSpaceOnUse" patternTransform="rotate(-27)">
+   <path fill="none" stroke="#92cdc1" opacity=".16" stroke-width="1.4" d="M2 80V22H89V-4 M0 6H69V21 M69 22V47H92V78H151V105H225 M137 0V61H164V88H206V56H262 M0 111H81V147H11V80H69V57H39V-3 M83 114H143V135H167V106H69V83H81V57 M160 63V13H204V62 M98 0V43H117V88H172 M143 135V148 M200 109V154"/>
+  </pattern>
+  <radialGradient id="l"><stop stop-color="#08161a" stop-opacity=".85"/><stop offset="1" stop-color="#071620" stop-opacity="0"/></radialGradient>
+  <radialGradient id="glow"><stop stop-color="#6bf4cc" stop-opacity=".32"/><stop offset="1" stop-color="#6bf4cc" stop-opacity="0"/></radialGradient>
+ </defs>
+ <path fill="url(#district)" d="M0 0H1440V900H0Z"/>
+ <path fill="none" stroke="#11404d" stroke-width="47" d="M-25 225C191 185 219 76 380 175S628 457 741 473S968 346 1110 486S1390 710 1500 649"/>
+ <path fill="none" stroke="#9be4ce" stroke-opacity=".14" stroke-width="4" d="M484 -12L622 322 434 417 581 699 931 531 1296 576 1422 812 M77 -34L221 271 2 393M305 948L612 755 925 656 1090 -12"/>
+ <ellipse cx="372" cy="447" rx="520" ry="370" fill="url(#l)"/>
+ <g fill="none" stroke="#6bf4cc" stroke-linecap="round" stroke-linejoin="round">
+ <path stroke-width="4.5" d="M-19 818L194 709Q200 706 208 708L254 722Q263 724 271 720L526 586Q531 583 535 574L638 326Q641 318 650 313L979 150"/>
+ <path stroke-width="4.5" d="M638 326L740 386 858 330" stroke-dasharray="2 13" opacity=".72"/>
+ <circle cx="638" cy="326" r="118" fill="url(#glow)" stroke="none"/>
+ <circle cx="638" cy="326" r="24" fill="#6bf4cc22"/>
+ <circle cx="638" cy="326" r="10" stroke-width="4.5" fill="#0c2427"/>
+ <g transform="translate(437 632) rotate(60)"><circle r="23" fill="#0b2325"/><path d="M0 -14L10 11 0 7 -10 11Z" fill="#6bf4cc"/></g>
+ <g transform="translate(730 274) rotate(61)" stroke="#ffbf64"><circle r="23" fill="#172221"/><path d="M0 -14L10 11 0 7 -10 11Z" fill="#ffbf64"/></g>
+ </g>
+</svg>
+<div id="photo"></div>
+<header><div class="logo"><svg viewBox="0 0 44 31" fill="#6af3c9"><path d="M0 28 11 3h7L7 28zm11 0L22 3h7L18 28zm11 0L33 3h8L30 28Z"/></svg><span>Bydgoszcz <i>Drive</i></span></div>
+<div class="tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a7 5 0 0 1 14 0v1M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 4 5v1"/></svg> Online</div></header>
+<div class="layout">
+ <section class="copy"><small>Bydgoszcz &nbsp; / &nbsp; Niemcz</small><h1>Jedziemy<br>razem?</h1><div>Spotkajcie się na ulicach miasta albo wystartujcie z pasa 08.</div></section>
+ <form id="invite" autocomplete="off">
+  <h2>Dołącz do gry</h2>
+  <div class="field"><label for="nick">Twój pseudonim</label><input id="nick" required maxlength="16" placeholder="Np. Kierowca" autocapitalize="words" spellcheck="false"></div>
+  <div class="field"><label for="room">Kod pokoju</label><input id="room" required maxlength="60" placeholder="XXXXX–XXXXX" autocapitalize="characters" spellcheck="false"></div>
+  <p id="notice" role="status"></p>
+  <button type="submit" id="enter"><span>Dołącz do gry</span><svg viewBox="0 0 24 24"><path d="M3 12h17M13 5l7 7-7 7"/></svg></button>
+  <progress id="bar" max="1" value="0" hidden></progress>
+  <p>Inni gracze zobaczą Twój pseudonim i pojazd. Przy pierwszym wejściu pobierzesz około {{GAME_MB}} MB danych gry.</p>
+ </form>
+</div>
+<footer><span>Prywatny pokój dla maksymalnie 16 osób</span><span>Wymagany WebGL 2</span></footer>
+<script>
+const $id=id=>document.getElementById(id)
+const clean=s=>s.split("#").pop().trim().replace(/[\s–-]/g,"").toUpperCase()
+const room=$id('room'),nick=$id('nick'),button=$id("enter"),notice=$id("notice"),bar=$id("bar")
+function fill(){
+ const c=clean(location.hash)
+ if(/^[A-HJ-NP-Z2-9]{10}$/.test(c)){room.value=c.slice(0,5)+"–"+c.slice(5);nick.focus()}
+}
+fill();window.onhashchange=fill
+try{nick.value=localStorage.getItem('bd.nick')||""}catch{}
+const SHA=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),x=>x.toString(16).padStart(2,"0")).join("")
+const decompress=bytes=>new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text()
+async function download(code){
+ const opts={cache:"no-store",headers:{"X-Brda-Code":code},signal:AbortSignal.timeout(180000)}
+ const r=await fetch("/join",opts)
+ if(!r.ok)throw Error(r.status===409?"Ten pokój jest pełny.":r.status===404?"Pokój jest już zamknięty lub kod jest niepoprawny.":"Nie udało się połączyć. Sprawdź kod i spróbuj ponownie.")
+ const {size,files,entries}=await r.json()
+ const bytes=new Uint8Array(size)
+ let downloaded=0,offset=0
+ const show=()=>{
+  bar.value=downloaded/size
+  button.firstElementChild.textContent="Wczytywanie gry · "+Math.floor(bar.value*100)+"%"
+ }
+ show()
+ await Promise.all(files.map(async({size,sha},i)=>{
+   const start=offset
+   offset+=size
+   const response=await fetch("/pack/"+i,opts)
+   if(!response.ok)throw Error("Przerwano pobieranie gry. Sprawdź, czy pokój nadal jest otwarty.")
+   let pos=start
+   const reader=response.body.getReader()
+   for(;;){
+    const part=await reader.read()
+    if(part.done)break
+    bytes.set(part.value,pos)
+    pos+=part.value.length;downloaded+=part.value.length;show()
+   }
+   if(pos!==start+size||await SHA(bytes.subarray(start,pos))!==sha)throw Error("Niepełne dane gry. Spróbuj jeszcze raz.")
+ }))
+ const pack=new Map(entries.map(([name,start,len])=>[name,bytes.subarray(start,start+len)]))
+ const html=await decompress(pack.get("html")),doc=new DOMParser().parseFromString(html,"text/html")
+ const script=await decompress(pack.get("script"))
+ pack.delete("script");pack.delete("html")
+ return {pack,script,doc}
+}
+$id("invite").onsubmit=async e=>{
+ e.preventDefault()
+ if(button.disabled)return
+ const name=nick.value.normalize("NFC").replace(/[^\p{L}\p{N}_. -]/gu,"").trim(),code=clean(room.value)
+ if(!name){notice.textContent="Wpisz pseudonim.";return}
+ if(!/^[A-HJ-NP-Z2-9]{10}$/.test(code)){notice.textContent="Wpisz 10 znaków z zaproszenia.";return}
+ if(!window.WebGL2RenderingContext||!window.DecompressionStream){notice.textContent="Do gry potrzebujesz nowszej przeglądarki z WebGL 2.";return}
+ notice.textContent=""
+ room.disabled=nick.disabled=button.disabled=true;bar.hidden=false
+ button.firstElementChild.textContent="Łączenie…"
+ try{
+  const {pack,script,doc}=await download(code)
+  window.onhashchange=null
+  window.__driveBundle=pack;window.__driveInvite={name,code}
+  history.replaceState(null,"","#"+code)
+  document.head.replaceChildren(...doc.head.childNodes)
+  document.body.replaceWith(doc.body)
+  const app=document.createElement("script")
+  app.textContent=script;document.body.appendChild(app)
+ }catch(err){
+  room.disabled=nick.disabled=button.disabled=false;bar.hidden=true
+  button.firstElementChild.textContent="Spróbuj ponownie"
+  notice.textContent=err.message.startsWith("Nie")||err.message.startsWith("Przerwano")||err.message.startsWith("Pokój")||err.message.startsWith("Ten ")?err.message:"Problem z pobieraniem gry. Sprawdź połączenie z internetem."
+ }
+}
+</script>
+</body></html>

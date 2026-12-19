@@ -38,12 +38,14 @@ export function aperture(f, l, r, b, t, level, recess, french, stair, sheet) {
     R = r - trim,
     Y = b + trim,
     T = t - trim
-  glass(f, L, R, Y, T, V + 0.011, stair ? 1 : 0)
   // The tilt-and-turn casement, or a full height French door, is separate
   // from the fixed light. Wide bays have two leaves and a third fixed pane.
   const divs = w < 1.216 ? 0 : w > 2.33 ? 2 : 1
+  const division = (i) => divs === 1 ? l + w * (french ? 0.422 : stair ? 0.5 : 0.566) : l + (w * i) / (divs + 1)
+  const tilt = level < 6 && !stair && !french && divs > 0 && h < 1.82
+  glass(f, L, R, Y, T, V + 0.011, stair ? 1 : 0, 0, tilt ? division(1) : null)
   for (let i = 1; i <= divs; i++) {
-    const u = divs === 1 ? l + w * (french ? 0.422 : stair ? 0.5 : 0.566) : l + (w * i) / (divs + 1)
+    const u = division(i)
     const mull = 0.037
     if (lower) f.rail(u - mull, u + mull, Y, T, V + 0.007, V + 0.059, frame)
     else f.flat(u - mull, u + mull, Y, T, V + 0.033, frame)

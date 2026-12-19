@@ -1,3 +1,4 @@
+import {cafePart} from './cafeFurniture.js'
 import {recordPart,markPart} from "./fittings.js"
 import {frame,lay} from './masonry.js'
 import {prism,emblem} from './arkadyPrism.js'
@@ -430,15 +431,17 @@ function garden(g,P,d,detail,f){
     markPart(g,first,P,x,z,"post",null,g.base+h)
  }
  if(!detail)return
- for(let i=0;i<5;i++){
-    let x=-115.017+i*3.272,z=11.251-.604*i,y=above(x,z)
+ for(const [x,z] of racks){
+    const first=g.count,y=above(x,z)
     for(let s of [-1,1])P.pole(x+s*.311,y-.074,z,.936,.034,.034,grey,5)
     P.tube([x-.314,y+.829,z],[x+.312,y+.829,z],.033,link)
+    markPart(g,first,P,x,z,"rack",null,g.base+y)
  }
- for(let [x,z,a] of [[-119.141,21.382,1.571],[-115.138,38.414,.823],[-16.926,97.679,.001],[28.936,97.73,.049]]){
-    let F=P.compose(x,z,a),y=above(x,z)
+ for(const [x,z,a] of seats){
+    const first=g.count,F=P.compose(x,z,a),y=above(x,z)
     g.base=datum+y
     bench(F,true,2.967,0x765540)
+    markPart(g,first,F,0,0,"bench")
     g.base=datum
  }
  const mark=g.count,west=P.compose(-120.601,14.479,1.57)
@@ -460,10 +463,15 @@ function garden(g,P,d,detail,f){
    markPart(g,first,P,x,z,"lamp",g.bulbs.at(-1),g.base+y)
  }
 }
+const seats=[[-119.141,21.382,1.571],[-115.138,38.414,.823],[-16.926,97.679,.001],[28.936,97.73,.049]]
+const racks=Array.from({length:5},(_,i)=>[-115.017+i*3.272,11.251-.604*i])
 const posts=[]
 for(let j of [-7,-5,-3,-1,1,3,5,7,9])posts.push([-124.167-j*.128,26.293+j, .061])
 for(let j=0;j<7;j++)posts.push([-120.274+j*1.521,39.944+j*1.673,.063])
 export function attachArkady(d){
+ const F=arcade(null)
+ for(const [x,z,a] of seats)cafePart(d,F.compose(x,z,a),"bench",.258,.91,1.25,"ławka")
+ for(const [x,z] of racks)cafePart(d,F.compose(x,z),"rack",.053,.88,.311,"stojak",.587)
  d.arkadyWalls=[]
  d.cover(576,987,828,1103,c=>{
    for(let o of c.edges||[]){

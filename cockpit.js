@@ -245,7 +245,7 @@ export function cockpit(root,body,glazing,m,spec={}){
  function view(cam,p,orbit,pitch,shock){
     body.updateWorldMatrix(true,false)
     const mat=body.matrixWorld
-    cam.position.set(center,1.116+p.bump*.53+shock*.033,.218).applyMatrix4(mat)
+    cam.position.set(center,1.116+p.bump*.217+shock*.033,.218).applyMatrix4(mat)
     let yaw=clamp(orbit,-1.23,1.23)
     direction.set(-.182-pitch*.117,-yaw,clamp(-p.lat*.00061,-.019,.019),'YXZ')
     turn.setFromEuler(direction)

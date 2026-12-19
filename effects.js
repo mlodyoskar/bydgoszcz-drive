@@ -83,14 +83,20 @@ export function effects(scene,d,p) {
   particles.push({x,y,z,dx:dx*.06+rand()-.5,dz:dz*.06+rand()-.5,dy:.4+rand()*.65,life:1,max:boom?.3+rand()*.31:.6+rand()*.8,angle:rand()*6.28,force,dirt,boom})
  }
  function impact(h){
+  // Falling vegetation has its own leaf fragments. Don't let it produce
+  // a metal flare or a plume of exhaust in the path of a hedge.
+  if(h.prop==="bush"||h.prop==="hedge"||h.prop==="parasol"||h.prop==="chair"||h.prop==="table")return
+  const dirt=h.prop==="tree"||h.prop==="planter"||h.prop==="fence"
   const n=Math.min(40,Math.floor(h.speed*1.6))
+  const y=h.online?h.y-.12:p.y+.36
+  const floor=h.online?Math.min(h.y-.18,d.ground(h.x,h.z))+.045:p.y+.05
   for(let i=0;i<n;i++){
    let s=rand()*6+1
-   if(h.prop!=="tree"){
+   if(!dirt){
    if(sparks.length>=S)sparks.shift()
-   sparks.push({x:h.x,y:p.y+.36+rand()*.35,z:h.z,dx:(h.nx+rand()*1.8-.9)*s,dz:(h.nz+rand()*1.8-.9)*s,dy:rand()*5.5-2,life:.17+rand()*.43})
+   sparks.push({x:h.x,y:y+rand()*.35,z:h.z,floor,dx:(h.nx+rand()*1.8-.9)*s,dz:(h.nz+rand()*1.8-.9)*s,dy:rand()*5.5-2,life:.17+rand()*.43})
    }
-   if(i%4===0)emit(h.x,p.y+.54,h.z,h.nx*20,h.nz*20,clamp(h.speed/10,.35,1.3),h.kind==="drzewo",true)
+   if(i%4===0)emit(h.x,y+.18,h.z,h.nx*20,h.nz*20,clamp(h.speed/10,.35,1.3),dirt,true)
   }
  }
  function strip(i,x,z,vx,vz,force){
@@ -147,7 +153,7 @@ export function effects(scene,d,p) {
    if(q.life<=0){sparks.splice(i,1);continue}
    ends.setXYZ(j,q.x,q.y,q.z)
    q.x+=q.dx*delta;q.z+=q.dz*delta;q.dy-=delta*14;q.y+=q.dy*delta
-   if(q.y<p.y+.05){q.y=p.y+.05;q.dy*=-.39}
+   if(q.y<q.floor){q.y=q.floor;q.dy*=-.39}
    ends.setXYZ(j+1,q.x,q.y,q.z)
    let e=q.life*3
    tint.setXYZ(j,.92*e,.21*e,.011*e);tint.setXYZ(j+1,4.2*e,1.81*e,.56*e)

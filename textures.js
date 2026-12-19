@@ -229,7 +229,7 @@ export function atlas() {
         let key=k<54?"nawierzchnie":"dachy"
         let image=art[key],i=(k-36)%6;
         if(image){
-          let w=image.width/3,h=image.height/2
+          let w=image.width/3,h=k<54?image.height/2:image.height
           c.drawImage(image,w*(i%3)+2,h*Math.floor(i/3)+2,w-4,h-4,0,0,W,W)
         }else wall(1)
       }

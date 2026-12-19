@@ -1,3 +1,4 @@
+import { tiltSash } from './fenestraDomestic.js'
 import { clamp, lerp } from './util.js'
 import { detailLintel, segment, planter } from './fenestraRelief.js'
 import { ink, darken } from './fenestraForm.js'
@@ -9,11 +10,13 @@ const pickGlass = (f, kind) => from(kind === 1 || kind === 4 ? mirror : f.R() < 
 
 // The pane index is stable across re-streams. Specular reflection, room
 // lighting and parallax all operate in glazing coordinates, not wall space.
-export function glass(f, a, e, y, Y, v, kind = 0, col = 0) {
+export function glass(f, a, e, y, Y, v, kind = 0, col = 0, pivot = null) {
   const seed = f.phase++,
     u = 256 + 128 * kind + (seed & 127),
     t = (seed >> 1) + Math.floor(Math.abs(a * 3 + y * 7))
-  f.flat(a, e, y, Y, v, col || pickGlass(f, kind), kind === 4 ? -22 : -21, 0.996, 0.996, t + 0.002, u + 0.002)
+  const tint = col || pickGlass(f, kind)
+  if (pivot != null && tiltSash(f, a, e, y, Y, v, pivot, tint, u + 0.002, t + 0.002)) return
+  f.flat(a, e, y, Y, v, tint, kind === 4 ? -22 : -21, 0.996, 0.996, t + 0.002, u + 0.002)
 }
 
 function bandSlopes(f, a, e, y, Y, v, w, m, shade) {
@@ -154,14 +157,17 @@ export function windowUnit(f, a, e, y, Y, i, base, top, balcony = false, stair =
     r = e - rim,
     b = y + rim,
     t = Y - rim
-  glass(f, l, r, b, t, -depth, s.office || s.publicHall ? 1 : 0, stair ? 0x53646e : 0)
   const transom = (s.old && h > 1.5) || (s.publicHall && h > 1.7) || (s.home && s.style === 3 && h > 1.5)
   const cross = t - (s.old ? 0.284 : 0.24) * (t - b)
   const triple = w > 2.44 || (s.old && w > 1.58 && s.style === 2) || (s.slab && w > 1.94 && s.style !== 4)
   const count = stair ? 2 : triple ? 3 : w > 1.03 ? 2 : 1,
     bar = s.old ? 0.037 : s.office ? 0.021 : 0.035
+  const division = (j) => lerp(l, r, count === 2 ? (balcony ? 0.388 : s.home && s.style > 4 ? 0.323 : 0.5) : j / count)
+  const office = s.office || s.publicHall
+  const tilt = rich && i < 5 && !office && !transom && !stair && !balcony && count > 1
+  glass(f, l, r, b, t, -depth, office ? 1 : 0, stair ? 0x53646e : 0, tilt ? division(1) : null)
   for (let j = 1; j < count; j++) {
-    const u = lerp(l, r, count === 2 ? (balcony ? 0.388 : s.home && s.style > 4 ? 0.323 : 0.5) : j / count)
+    const u = division(j)
     const y1 = transom && s.old && s.style === 0 ? cross : t + 0.016
     if (rich && (!s.office || i <= 1)) f.rail(u - bar, u + bar, b - 0.009, y1, -depth, -depth + 0.038, s.frame)
     else f.flat(u - bar, u + bar, b, y1, -depth + 0.023, s.frame)

@@ -1,3 +1,4 @@
+import {fittedFence} from './fittedFence.js'
 // Inowrocławska 11, 85-153 Bydgoszcz. Main block, single-storey
 // dispatch wing, masonry gatehouse and two separate bus gate canopies.
 import {mass,underside,paving,line,ground,steps,open} from './gorzHistoryLot.js'
@@ -25,6 +26,26 @@ function post(g,d,F,x,z){
  F.pole(x,y-.021,z,.068,.134,.122,zinc,6)
  markPart(g,first,F,x,z,'post',null,g.base+y)
 }
+function barrierFence(g,d,F,detail){
+ // Chain-link guard fence between the two vehicle lanes.
+ let gate=F.compose(216.4,-126.151,-.008)
+ fittedFence(g,d,gate,-6.301,0,6.299,0,5,2.097,j=>{
+    let u=-6.301+j*2.52,y=ground(d,gate,u,0,g.base)
+    gate.box(u,y-.176,0,.084,2.273,.093,zinc)
+    if(j===4)gate.box(u+2.52,y-.176,0,.084,2.273,.093,zinc)
+    for(let H of [.164,1.017,1.937])gate.box(u+1.26,y+H,0,2.521,.045,.054,iron)
+    if(!detail)return
+    for(let i=0;i<31;i++){
+       let x=.132*i-1.621
+       let lo=Math.max(0,-x),hi=Math.min(1.603,2.52-x)
+       if(lo>=hi)continue
+       for(let s of [-1,1]){
+          let U=u+(s===1?x:2.52-x)
+          gate.poly([[U+lo*s,y+.211+lo,.032],[U+hi*s,y+.211+hi,.032],[U+hi*s+.011,y+.211+hi,.032],[U+lo*s+.011,y+.211+lo,.032]],0x818b8c)
+       }
+    }
+ },{radius:.063,strength:.64})
+}
 export function attachMzk(d){
  let F=depot(null),A=fuel(F),b=d.buildings[5748]
  // Conform the simplified height records to the detailed roof elevations.
@@ -51,12 +72,13 @@ export function attachMzk(d){
        for(let z of [-118.671,-113.5,-108.33])line(d,F,x,z,x,z,.122,'filar')
     }
     let x=cx<216?211.279:221.156
-    line(d,F,x,-121.37,x,-121.37,.244,'szlaban')
+    const [u,,v]=F.P(x,0,-121.37)
+    d.obstacle({x:u,z:v,r:.244,kind:'szlaban',height:6.811,fragile:'post',resistance:1.12})
  }
  line(d,front(F),-2.536,1.445,2.536,1.445,1.456,'schody')
  line(d,east(F),-1.397,1.354,1.21,1.354,1.348,'schody')
  open(d,F,273,(x,z)=>x>210&&x<223&&z>-126.551&&z< -125.825)
- line(d,F,210.1,-126.1,222.7,-126.2,.063)
+ barrierFence(null,d,F,false)
  for(let [x,z] of posts)post(null,d,F,x,z)
  attachHall(d)
  attachYard(d)
@@ -190,24 +212,7 @@ function guard(g,d,F,detail){
  A.disk(1.127,3.029,.489,.288,iron,12)
  if(detail)for(let i=0;i<6;i++)A.panel(1.127,2.807+i*.086,.498,.515,.027,white)
  for(let u of [-3.982,3.982])A.pole(u,.71,.13,3.061,.051,.051,zinc,7)
- // Chain-link guard fence between the two vehicle lanes.
- let gate=F.compose(216.4,-126.151,-.008)
- for(let j=0;j<=5;j++){
-    let u=-6.301+j*2.52,y=ground(d,gate,u,0,g.base)
-    gate.box(u,y-.176,0,.084,2.273,.093,zinc)
-    if(j===5)continue
-    for(let H of [.164,1.017,1.937])gate.box(u+1.26,y+H,0,2.521,.045,.054,iron)
-    if(!detail)continue
-    for(let i=0;i<31;i++){
-       let x=.132*i-1.621
-       let lo=Math.max(0,-x),hi=Math.min(1.603,2.52-x)
-       if(lo>=hi)continue
-       for(let s of [-1,1]){
-          let U=u+(s===1?x:2.52-x)
-          gate.poly([[U+lo*s,y+.211+lo,.032],[U+hi*s,y+.211+hi,.032],[U+hi*s+.011,y+.211+hi,.032],[U+lo*s+.011,y+.211+lo,.032]],0x818b8c)
-       }
-    }
- }
+ barrierFence(g,d,F,detail)
  for(let [x,z] of posts)post(g,d,F,x,z)
  for(let [cx,w] of gates){
     let B=F.compose(cx,-113.5),T=6.126
@@ -226,7 +231,7 @@ function guard(g,d,F,detail){
        }
     }
     B.box(0,5.333,0,.111,.14,T*2+.173,lead)
-    let X=cx<216?211.279:221.156
+    const first=g.count,X=cx<216?211.279:221.156
     let y=ground(d,F,X,-121.37,g.base)
     F.box(X,y-.141,-121.37,.336,1.281,.451,0xc76228)
     F.box(X,y+.979,-121.37,.429,.229,.441,lead)
@@ -234,6 +239,9 @@ function guard(g,d,F,detail){
     for(let i=0;i<7;i++)F.pole(X,y+1.254+i*.78,-121.37,.267,.048,.048,red,6)
     if(detail){
        F.box(X,y+1.192,-121.344,.141,.129,.153,0xee9833,-19)
+    }
+    markPart(g,first,F,X,-121.37,'post',null,g.base+y)
+    if(detail){
        for(let i=0;i<9;i++){
           let x=cx+(i-4)*.891
           paving(g,d,F,x,-106.803,x,-104.936,.47,19,0xd1ccbd,.046)

@@ -1,3 +1,5 @@
+import {cafePart} from './cafeFurniture.js'
+import {markPart} from './fittings.js'
 import {lay} from "./masonry.js"
 import {bush} from "./wood.js"
 import {light,table,steel,iron,trim} from "./hospitals-fabric.js"
@@ -10,6 +12,8 @@ function post(d,F,[u,v],r,kind){
  d.obstacle({x,z,r,kind})
 }
 export function attachGarden(d,F){
+ const W=F.compose(-107.58,44.139)
+ for(const s of [-1,1])for(const t of [-1,1])cafePart(d,W.compose(s*8.227,t*11.113),"bench",.243,.914,.759,"ławka")
  for(let [u,v,a] of vans)attachVan(d,F,u,v,a)
  for(let p of lamps)post(d,F,p,.133,"latarnia")
  for(let p of [[-60.275,96.816],[-56.827,96.813],[-58.561,96.813]])post(d,F,p,1.284,"portiernia")
@@ -72,7 +76,9 @@ export function garden(g,F,d,f){
        bed(g,W,d,f,s*6.676,13.899*t,10.837,2.398,2)
        bed(g,W,d,f,s*5.274,5.234*t,8.118,2.312,2)
        bed(g,W,d,f,s*5.274,8.173*t,8.118,2.311,2)
-       table(g,W,s*8.227,grade(g,W,d,s*8.227,t*11.113),t*11.113)
+       const x=s*8.227,z=t*11.113,y=grade(g,W,d,x,z),first=g.count
+       table(g,W,x,y,z)
+       markPart(g,first,W,x,z,"bench",null,g.base+y)
     }
  }
  for(let s of [-1,1]){

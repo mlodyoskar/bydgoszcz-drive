@@ -1,3 +1,4 @@
+import {cafePart} from './cafeFurniture.js'
 import {recordPart} from "./fittings.js"
 import { frame, lay } from './masonry.js'
 import { bush } from './wood.js'
@@ -22,6 +23,7 @@ const black = 0x323837,
   wood = 0x975a3c
 const rows = [
   [11636.026, -2693.91, 11664.977, -2704.29],
+  [11636.797, -2691.99, 11665.493, -2702.322],
   [11606.19, -2732.86, 11620.859, -2699.86],
 ]
 const curves = [
@@ -40,6 +42,11 @@ const beds = [
   [11668.61, -2721.941],
   [11668.77, -2715.573],
   [11667.682, -2708.411],
+]
+const seating = [
+  ...[beds[0],beds[3]].map(([x,z])=>[x-1.534,z,Math.PI*.5,2.413]),
+  ...Array.from({length:6},(_,j)=>[11639.263+4.068*j,-2694.961-1.457*j,2.798,3.41,0xa96a47]),
+  [11678.4,-2709.35,1.339,1.677],
 ]
 const trees = [
   [11638.42, -2693.727],
@@ -116,14 +123,13 @@ export function attachSquare(d) {
   for (const [x, z, r] of curves) {
     for (let i = 0; i < 14; i++) line(...curve(x, z, r, i, 14), ...curve(x, z, r, i + 1, 14), 0.314, 'murowane siedzisko')
   }
-  for (const p of pots) post(...p, 0.938, 'donica')
-  for (const p of beds) post(...p, 1.44, 'donica')
+  for (const [x,z] of pots) cafePart(d,frame(null,x,z),"planter",.938,1.12,0,"donica",1.3)
+  for (const [x,z,a,w] of seating) cafePart(d,frame(null,x,z,a),"bench",.267,.91,w*.5-.236,"ławka")
+  // The tree beds are low kerbs. Only the trunks, shrubs and timber seats
+  // project above the bumper. The stone seat walls remain rigid.
+  for (const [j,[x,z]] of beds.entries()) d.obstacle({x,z,r:.142,woodRadius:.087,kind:"drzewo",height:3.295+(j%3)*.286})
+  for (const [x,z] of trees) d.obstacle({x,z,r:.142,woodRadius:.087,kind:"drzewo",height:5.562})
   for (const p of lamps) post(...p, 0.147, 'latarnia')
-  for (const path of westernBeds)
-    for (let i = 1; i < path.length; i++) line(...path[i - 1], ...path[i], 0.234, 'mur')
-  for (const points of rows) line(...points, 0.278, 'rabata')
-  line(11636.797, -2691.99, 11665.493, -2702.322, 0.249, 'mur')
-  line(11678.2, -2710.2, 11678.6, -2708.5, 0.216, 'ławka')
   post(...pump, 0.331, 'pompa')
   line(memorial[0] - 0.816, memorial[1] - 0.728, memorial[0] + 0.816, memorial[1] + 0.728, 0.461, 'pomnik')
 }
@@ -280,22 +286,22 @@ function arcSeat(g, d, f, x, z, r, near) {
     bush(f, p[0], p[1], p[2], 1.164, 0.632, 4, 0xcac89c, i)
   }
 }
-function margin(g, points) {
-  const [x, z, X, Z] = points,
-    L = Math.hypot(X - x, Z - z)
-  g.path(x, z, X, Z, 0.235, 0.391, -31, 0xccb097, 1.954)
-  const t = ((X - x) / L) * 0.115,
-    u = ((Z - z) / L) * 0.115
-  for (const m of [-1, 1]) {
-    const p = x - m * u,
-      q = z + m * t,
-      P = X - m * u,
-      Q = Z + m * t
-    g.quad([p, -0.093, q], [P, -0.093, Q], [P, 0.231, Q], [p, 0.231, q], -31, 0xedc4a4, L / 2.09, 0.165)
+function margin(g,[x,z,X,Z]) {
+  // A low, mountable edging (about 7 cm above the paving) follows each
+  // slope. Collision is with the trees, furniture and shrubs in the bed.
+  const length=Math.hypot(X-x,Z-z),n=Math.ceil(length/1.61),y=.141
+  const dx=(X-x)/n,dz=(Z-z)/n,t=(X-x)/length*.173,u=(Z-z)/length*.173
+  for(let i=0;i<n;i++){
+    const a=x+i*dx,b=z+i*dz
+    g.path(a,b,a+dx,b+dz,y,.391,-31,0xccb097,1.954)
+    for(const m of [-1,1]){
+      const p=a-m*u,q=b+m*t,P=p+dx,Q=q+dz
+      g.quad([p,-.081,q],[P,-.081,Q],[P,y,Q],[p,y,q],-31,0xedc4a4,length/n/2.09,.12)
+    }
   }
 }
 function copse(g, d, f, x, z, h, kind) {
-  const base = d.drawY(x, z)
+  const base = d.drawY(x, z), first=g.count, crown=f.count
   g.base = base
   const bark = 0x675342,
     a = h * 0.54
@@ -309,6 +315,8 @@ function copse(g, d, f, x, z, h, kind) {
     bush(f, px, base + a - 0.15, pz, h * 0.438, h * 0.456, kind, 0xd8dabc, j)
   }
   bush(f, x, base + a + 0.074, z, h * 0.518, h * 0.568, kind, 0xd3dcc7, 7)
+  recordPart(g,first,x,z,"tree",null,base)
+  recordPart(f,crown,x,z,"tree",null,base)
 }
 function light(F, near) {
   F.pole(0, -0.013, 0, 6.576, 0.085, 0.051, black, 7)
@@ -361,34 +369,31 @@ export function market(g, shade, d, near, f) {
   g.base = 0
   g.drape = d.drawY
   for (const points of rows) margin(g, points)
-  margin(g, [11636.797, -2691.99, 11665.493, -2702.322])
   for (const path of westernBeds) for (let j = 1; j < path.length; j++) margin(g, [...path[j - 1], ...path[j]])
   g.drape = null
   for (const a of curves) arcSeat(g, d, f, ...a, near)
   for (const [x, z] of pots) {
-    const A = F(x, z)
-    contact(x, z, 1.08, 0.087)
+    const A = F(x, z), first=g.count, flowers=f.count
     A.pole(0, -0.067, 0, 0.476, 0.515, 0.816, stone, 16)
     A.pole(0, 0.387, 0, 0.108, 0.976, 0.976, 0xe0ded4, 19)
     A.pole(0, 0.492, 0, 0.022, 0.713, 0.713, soil, 15)
     bush(f, x, g.base + 0.456, z, 1.316, 0.58, 5, 0xf4ddce, 1)
     if (near) bush(f, x, g.base + 0.439, z, 0.946, 0.71, 7, 0xf1adad, 4)
+    g.circle(x,z,.495,.976,19,0xe0ded4,1,19)
+    g.circle(x,z,.514,.713,19,soil,1,15)
+    recordPart(g,first,x,z,"planter")
+    recordPart(f,flowers,x,z,"planter",null,g.base)
   }
   for (let j = 0; j < beds.length; j++) {
     const [x, z] = beds[j]
     const A = F(x, z)
     contact(x, z, 1.973)
-    A.box(0, -0.071, 0, 2.633, 0.271, 2.628, 0xbbb7ad)
-    A.box(0, 0.157, 0, 2.217, 0.071, 2.219, soil)
+    A.box(0, -0.071, 0, 2.633, 0.217, 2.628, 0xbbb7ad)
+    A.box(0, 0.089, 0, 2.217, 0.067, 2.219, soil)
     copse(g, d, f, x, z, 3.295 + (j % 3) * 0.286, 4)
     if (near)
       for (let i = 0; i < 6; i++)
-        bush(f, x + 0.722 * Math.cos(i), g.base + 0.171, z + 0.719 * Math.sin(i), 0.796, 0.541, 4, 0xc7d7a2, i)
-    if (j === 0 || j === 3) {
-      const u = x - 1.397
-      contact(u, z, 1.214, 0.073)
-      bench(F(u, z, Math.PI * 0.5), near, 2.413)
-    }
+        bush(f, x + 0.722 * Math.cos(i), g.base + 0.113, z + 0.719 * Math.sin(i), 0.796, 0.541, 4, 0xc7d7a2, i)
   }
   for (const [x, z] of trees) copse(g, d, f, x, z, 5.562, 4)
   for (let j = 0; j < 36; j++) {
@@ -396,11 +401,10 @@ export function market(g, shade, d, near, f) {
       z = -2693.036 - 0.275 * j
     bush(f, x, d.drawY(x, z) + 0.078, z, 1.56, 0.915, 4, 0xb7c391, j)
   }
-  for (let j = 0; j < 6; j++) {
-    const x = 11639.263 + 4.068 * j,
-      z = -2694.961 - 1.457 * j
-    contact(x, z, 1.653, 0.078)
-    bench(F(x, z, 2.798), near, 3.41, 0xa96a47)
+  for (const [x,z,a,w,tone] of seating) {
+    const first=g.count
+    bench(F(x,z,a),near,w,tone)
+    recordPart(g,first,x,z,"bench")
   }
   for (const [x, z] of lamps) {
     const A = F(x, z, -0.288)
@@ -411,9 +415,6 @@ export function market(g, shade, d, near, f) {
   }
   contact(...pump, 0.532)
   contact(...memorial, 1.699)
-  const seat=g.count
-  bench(F(11678.4, -2709.35, 1.339), near, 1.677)
-  recordPart(g,seat,11678.4,-2709.35,"bench")
   pumpHandle(F(...pump, -0.41))
   monument(F(...memorial, 0.632), near)
   g.base = 0

@@ -43,3 +43,33 @@ console.log("Górzyskowo parking",stat,"conflicts",issues.length,issues.slice(0,
 assert.equal(issues.length,0)
 assert.ok(stat.measured>450&&stat.free>250&&stat.occupied>150)
 
+import {sides} from "./gorzFlatsShell.js"
+import {residences} from "./gorzFlatsData.js"
+import {palette} from "./gorzFlatsPalette.js"
+import {estatePalette} from "./gorzFlatsEstate.js"
+import {layout} from "./gorzFlatsPlan.js"
+import {ApartmentFront} from "./gorzFlatsMaterial.js"
+
+// Verify positions against the six entrance axes on the estate plan.
+const id=4771,block=city.buildings[id],skin=palette(block,residences[id])
+estatePalette(skin,id)
+skin.entranceEdge=skin.primary
+const expected={2:[7.5],11:[4.9,18.4,31.9],13:[7.8,19.6]}
+for(const [i,[x,z,X,Z,h]] of sides(city,block).list.entries()){
+ const l=Math.hypot(X-x,Z-z)
+ if(l<1.53)continue
+ const f=new ApartmentFront(null,city,block,skin,x,z,X,Z,l,h,true)
+ f.face=i;f.grade=0;f.survey()
+ const {cols,balconies}=layout(f),entries=cols.filter(c=>c.door)
+ assert.deepEqual(entries.map(c=>Number(c.u.toFixed(2))),expected[i]||[])
+ if(!entries.length)continue
+ assert.equal(balconies.length,0)
+ for(const col of entries){
+   assert(col.vestibule&&Math.abs((col.a+col.e)*.5-col.u)<1e-5)
+   const [X,,Z]=f.p(col.u,0,1.612)
+   const collisions=city.at(X,Z).solid.filter(o=>o.kind==="wiatrołap"&&Math.hypot(.5*(o.x+o.X)-X,.5*(o.z+o.Z)-Z)<.01)
+   assert.equal(collisions.length,1)
+ }
+}
+console.log("Kossaka 51: four street and two garden vestibules agree with the stair windows and solid geometry")
+

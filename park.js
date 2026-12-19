@@ -1,8 +1,9 @@
+import {palings} from './parkSite.js'
 import {attachGarden} from './parkPlots.js'
 import {glasshouse} from './parkNursery.js'
 import {frame} from './masonry.js'
-import {lake,grucha} from './parkLake.js'
-import {zoo} from './parkZoo.js'
+import {lake,grucha,attachPierCafe} from './parkLake.js'
+import {zoo,attachZooFurniture} from './parkZoo.js'
 
 // Local metres based on the outer corners of the measured pier and the
 // principal axes of the two educational buildings, respectively.
@@ -34,28 +35,25 @@ export function attachPark(d){
  for(let z of [-6.79,-5.19,-3.59,-1.99,-.39])stop(d,M,22.17,z,22.17,z,.075,'słupek')
  stop(d,M,18.75,-7.2,21.98,-7.2,.063,'barierka')
  stop(d,M,18.83,0,21.98,0,.063,'barierka')
- stop(d,M,26.8,25.27,47.41,25.27,.086,'ogrodzenie')
- stop(d,M,26.8,13.43,26.8,25.27,.086,'ogrodzenie')
- stop(d,M,26.8,4.35,26.8,10.81,.086,'ogrodzenie')
- stop(d,M,26.8,4.35,34.8,4.35,.086,'ogrodzenie')
- stop(d,M,21.08,4.62,21.08,20.36,1.08,'stoliki')
+ palings(null,d,M,26.8,25.27,47.41,25.27,.991)
+ palings(null,d,M,26.8,13.43,26.8,25.27,.994)
+ palings(null,d,M,26.8,4.35,26.8,10.81,.994)
+ palings(null,d,M,26.8,4.35,34.8,4.35,.992)
+ attachPierCafe(d,M)
  stop(d,M,23.73,-8.29,26.21,-8.29,.306,'ławka')
  stop(d,M,28.27,-8.29,30.75,-8.29,.306,'ławka')
- stop(d,M,23.08,1.428,23.08,1.428,.236,'tablica')
- stop(d,M,27.7,6.1,36.98,6.1,.239,'taras')
- stop(d,M,35.63,22.56,44.23,22.56,.81,'stoliki')
+ stop(d,M,23.08,1.428,23.08,1.428,.236,'znak')
  replaceFence(d,F,(x,z)=>x>-1&&x<19&&z> -16&&z<1)
- stop(d,F,-7.55,-28.87,-7.55,-26.85,.075,'ogrodzenie')
- stop(d,F,-7.55,-28.87,-4.24,-28.87,.075,'ogrodzenie')
- stop(d,F,-7.81,-14.64,-5.75,-11.24,.075,'ogrodzenie')
- stop(d,F,18.05,2.1,21.3,2,.075,'ogrodzenie')
- stop(d,F,5.08,-12.85,5.08,-12.85,.12,'drogowskaz')
- stop(d,F,8.95,-7.84,8.12,-8.67,.483,'donica')
- stop(d,F,-5.95,-12.762,-2.14,-12.762,.631,'wózki')
- stop(d,F,-4.15,-33.5,5.32,-33.5,.12,'wiata')
- stop(d,F,-4.15,-27.5,-4.15,-33.5,.12,'wiata')
- stop(d,F,5.32,-27.5,5.32,-33.5,.12,'wiata')
- stop(d,F,7.14,-22.3,12.27,-22.3,.746,'rowery')
+ palings(null,d,F,-7.55,-28.87,-7.55,-26.85,2.136)
+ palings(null,d,F,-7.55,-28.87,-4.24,-28.87,2.136)
+ palings(null,d,F,-7.81,-14.64,-5.75,-11.24,2.087)
+ palings(null,d,F,18.05,2.1,21.3,2,2.071)
+ attachZooFurniture(d,F)
+ palings(null,d,F.compose(-7.519,-20.908,-Math.PI/2),-6.354,-1.829,1.479,-1.829,2.113)
+ const back=F.compose(.626,-30.472)
+ palings(null,d,back,-4.799,-3.069,4.799,-3.069,2.558)
+ // The canopy rests on these posts even after individual boards fall.
+ for(const x of [-4.772,0,4.772])for(const z of [-2.939,2.939])stop(d,back,x,z,x,z,.113,'filar')
 }
 export function park(g,shade,d,b,detail,f){
  const i=b.index

@@ -8,7 +8,8 @@ export function nitrousExhaust(body,root,id=0){
   const n=11,m=18
   for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){
     let k=v.length/3,phi=i*Math.PI*2/n
-    if(id===1)v.push(s*(.606+.124*q),.039,2.197)
+    if(id===3)v.push(s*(.546+.158*q),1.236,2.117)
+    else if(id===1)v.push(s*(.606+.124*q),.039,2.197)
     else if(id===2)v.push(s*(.073+.144*q),.658,2.271)
     else v.push(s*(.556+.139*q),.229,2.319-.018*q)
     uv.push(phi,j/m);seed.push(2.81*s+q*1.713)
@@ -71,7 +72,8 @@ export function nitrousExhaust(body,root,id=0){
  glow.rotation.x=-Math.PI*.5;glow.position.set(0,.067,2.654);glow.visible=false;glow.renderOrder=2;root.add(glow)
  function update(p,t,hidden){
    clock.value=t;energy.value=p.boost||0;side.value=Math.sin(p.slip||0)
-   glow.visible=jets.visible=energy.value>.022&&!hidden
+   jets.visible=energy.value>.022&&!hidden
+   glow.visible=jets.visible&&!p.flying
  }
  return update
 }

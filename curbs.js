@@ -1,3 +1,4 @@
+import {ironCover} from "./ironwork.js"
 import {lotKerb} from "./kossakaStreet.js"
 import {clamp,lerp,near,hash,rng,TAU} from "./util.js"
 import {tuft,bush} from "./wood.js"
@@ -153,13 +154,7 @@ export function curbSection(d,cell,g,marks){
     // Cast iron access covers with grooves and a dark repair rim.
     let [a,,b]=p(L*(.316+.54*random()),-1.42),angle=Math.atan2(uz,ux)
     marks.drape=d.drawY
-    marks.circle(a,b,.012,.426,19,0x43423f,1,13)
-    marks.circle(a,b,.018,.347,19,0x232526,1,16)
-    marks.circle(a,b,.023,.31,19,0x454746,1,15)
-    for(let j=-2;j<3;j++){
-     let h=.261-.018*j*j
-     marks.path(a-ux*h-uz*j*.09,b-uz*h+ux*j*.09,a+ux*h-uz*j*.09,b+uz*h+ux*j*.09,.027,.02,19,0x262626)
-    }
+    ironCover(marks,a,b,angle)
     marks.drape=null
   }
  }

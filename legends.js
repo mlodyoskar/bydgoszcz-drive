@@ -49,6 +49,10 @@ export function legends(d){
  waterTowerLabels(d,rows)
  philharmonicLabels(d,rows)
  fordonLabels(d,rows)
+ d.civicPlaques=["RADA MIASTA","PREZYDENT MIASTA","URZĄD MIASTA","BYDGOSZCZY"].map(text=>{
+   rows.push([text,"#f7e9d8","#8d2023"])
+   return rows.length+63
+ })
  d.destinationFirst=rows.length+64
  for(let entry of d.lines){
    entry.tile=rows.length+64

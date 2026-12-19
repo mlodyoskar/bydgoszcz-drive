@@ -1,3 +1,9 @@
+import {startFromView,arrivalMessage} from "./approaches.js"
+import {marketView} from "./marketView.js"
+import {legendTarget} from "./twardowski.js"
+import {pedestrians} from "./people/crowd.js"
+import {peopleView} from "./people/render.js"
+import {onlineDrive} from "./net/drive.js"
 import {createFlight} from "./flight.js"
 import {runwayScenery} from "./runway.js"
 import {cityView} from "./panorama.js"
@@ -26,6 +32,7 @@ async function init() {
   for(const key of Object.keys(files))delete files[key]
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(54, innerWidth / innerHeight, 0.125, 1950);
+  const windowView=marketView(camera)
   const renderer = new T.WebGLRenderer({
     canvas: $("view"),
     antialias: true,
@@ -70,7 +77,7 @@ async function init() {
   scene.add(car.root);
   let world3d = world(scene, d, target.texture);
   const airport=runwayScenery(scene,d,world3d.materials.mat)
-  const panorama=cityView(scene,d,world3d)
+  const panorama=cityView(scene,d,world3d,camera)
   let player = { x: 93.7, z: 166, a: -2.863, v: 0, steer: 0, acc: 0 };
   specials(scene, world3d.materials.mat,d);
   const fx=effects(scene,d,player);
@@ -82,14 +89,26 @@ async function init() {
     zoom = 0,
     drag = false,
     intro = true, lift=0,
-    gamepad,shock=0,grade=0,alt=null;
+    online,gamepad,shock=0,grade=0,alt=null;
   let oldX = Infinity,
     oldZ = Infinity,
     prev = performance.now(),
     time = 0,
     lastEnv = -999;
+  const crowd=flow.people=pedestrians({d,flow,player,signalClock:world3d.materials.signalClock,view:peopleView(scene,camera),
+    impact(w,h,own){
+      const energy=h.event.speed
+      if(energy<1.6)return
+      const attenuation=own?1:1/(1+Math.hypot(w.x-player.x,w.z-player.z)*.27)
+      gamepad?.collision({kind:"pieszy",speed:energy*attenuation})
+      if(own){
+        shock=Math.max(shock,Math.min(.46,h.delta*.125))
+        if(energy>15&&!player.flying)car.dent(player,{kind:"pieszy",dx:h.dx,dz:h.dz,nx:h.nx,nz:h.nz,speed:Math.min(14,energy*.33)})
+      }
+    }
+  })
   const flight=createFlight({
-    scene,d,player,env:target.texture,
+    scene,d,player,car,env:target.texture,
     toast:s=>gamepad?.toast(s),
     impact:h=>{gamepad?.collision(h);fx.impact(h);shock=1}
   })
@@ -101,23 +120,36 @@ async function init() {
     camera.copy(save);car.root.visible=visible;flight.root.visible=jetVisible
     return name
   }
-  const photo=photographer({relight,flight,panorama,conditions,post,sun,d,p:player,camera,renderer,car,scene,light,sunDir,world:world3d,canvas:$("view"),resize})
+  const photo=photographer({crowd,relight,flight,panorama,conditions,post,sun,d,p:player,camera,renderer,car,scene,light,sunDir,world:world3d,canvas:$("view"),resize})
   const garage=showroomView({player,d,car,camera,quality:selectQuality,conditions,render,
     fly:options=>gamepad.fly(options,true),restore
   })
   function launchFlight(options={}){
+    windowView.reset(false)
     drag=false;pitch=zoom=orbit=lift=shock=0
     intro=false;cam=0;alt=null;oldX=Infinity
     car.driver.mode(false);fx.reset()
     player.air=false
-    flight.start(options)
+    online?.net.teleport()
+    flight.start(online?online.launchSite(options):options)
     car.root.visible=false;garage.aero(true)
     const {x,z,flight:f}=player
     airport.update(x,z,true)
-    world3d.update(x,z,true,f.agl)
+    if(!options.winged)world3d.update(x,z,true,f.agl)
     panorama.update(x,z,f.agl,true)
-    flow.update(0,true)
+    if(!options.winged)flow.update(0,true)
     return f
+  }
+  function touchdown(){
+    flight.stop()
+    panorama.hide()
+    garage.aero(false)
+    camera.up.set(0,1,0)
+    ca=player.a;alt=null;grade=0;lift=0;intro=false;orbit=pitch=zoom=0
+    car.root.visible=true;oldX=Infinity
+    gamepad.physics.land()
+    gamepad.ground(true)
+    car.step(player,0)
   }
   function restore(){
     if(!flight.active)return
@@ -128,6 +160,9 @@ async function init() {
     jump(q.x,q.z,q.a,q)
   }
   function jump(x, z, a,arrival) {
+    online?.net.teleport()
+    windowView.reset(arrival?.show)
+    if(arrival?.show){cam=0;zoom=0;camera.fov=52}
     if(flight.active){
       flight.stop();panorama.hide()
       gamepad?.ground()
@@ -136,7 +171,7 @@ async function init() {
       car.root.visible=true
     }
     world3d.update(x,z,true)
-    if(arrival&&!d.clearPose(arrival)){
+    if(arrival&&!d.clearPose(arrival,arrival.approach?0:4)){
       const q=d.safe(x,z,{a})
       if(q){
        if(Math.hypot(x-q.x,z-q.z)>45)world3d.update(q.x,q.z,true)
@@ -157,6 +192,7 @@ async function init() {
     flow.update(0, true);
   }
   function render(dt) {
+    windowView.restore()
     const { x, z, a, v } = player;
     const floor=player.y,flying=flight.active,agl=player.flight?.agl||0
     camera.near=flying?(cam===2?.083:cam===3?.31:.637):.125
@@ -167,6 +203,8 @@ async function init() {
     airport.update(x,z,player.flying)
     world3d.update(x,z,false,agl)
     if(flying)panorama.update(x,z,agl)
+    else panorama.drive(x,z)
+    world3d.materials.signalClock.value=online?.net.sharing?(online.net.now()*.001)%3200:time
     post.options.rainTime=time;air.wind.value=time;world3d.materials.wind.value=time;world3d.materials.focus.value.set(x,floor+1,z)
     world3d.materials.rotorDraft.value.set(player.x,player.y+1.433,player.z,player.helicopter&&agl<32?(player.rotor??0)**2:0)
     world3d.materials.water.uniforms.time.value = time;
@@ -188,7 +226,12 @@ async function init() {
       renderer.shadowMap.autoUpdate=!Number.isFinite(oldX)
       world3d.materials.glazing.value=null
       world3d.materials.eye.value.copy(probe.position)
+      if(online)online.cars.root.visible=false
+      const showCrowd=crowd.view.root.visible
+      crowd.view.root.visible=false
       probe.update(renderer, scene);
+      crowd.view.root.visible=showCrowd
+      if(online)online.cars.root.visible=true
       flight.root.visible=wasJet
       world3d.materials.glazing.value=target.texture
       renderer.shadowMap.autoUpdate=true
@@ -206,6 +249,7 @@ async function init() {
       flight.render(dt,time,camera,{cam,orbit,pitch,zoom,parked,photo:photo.active()})
       if(parked)garage.pose()
       camera.updateProjectionMatrix()
+      crowd.view.refocus?.(camera)
       if(agl<120)world3d.materials.water.userData.reflect(renderer,scene,camera,d,time)
       post.draw(scene,camera)
       return
@@ -226,10 +270,11 @@ async function init() {
     let angle = (cam >= 2 ? a : ca) + orbit,
       dx = Math.sin(angle),
       dz = -Math.cos(angle);
-    let distance = cam == 1 ? 10 : cam >= 2 ? -0.31 : 7.17;
+    const crawler=car.spec.id===3
+    let distance = cam == 1 ? (crawler?14:10) : cam >= 2 ? -0.31 : crawler?10.13:7.17;
     const narrow=cam===0?clamp((.78-innerWidth/innerHeight)*4,0,1):0
     if (cam < 2) distance += zoom+post.options.boost*.658+car.spec.ride*.93+narrow*2.67;
-    const y = (cam == 1 ? 5 : cam >= 2 ? 1.31 : 2.88)+car.spec.ride*(cam===0?1.72:1);
+    const y = crawler?(cam===1?7.51:cam>=2?2.43:4.41):(cam == 1 ? 5 : cam >= 2 ? 1.31 : 2.88)+car.spec.ride*(cam===0?1.72:1);
     grade=alt==null?player.pitch:damp(grade,player.pitch,dt*6.1)
     alt=alt==null?floor:damp(alt,floor,dt*(cam>=2?38:14))
     alt=clamp(alt,floor-.31,floor+.31)
@@ -258,21 +303,23 @@ async function init() {
       altitude+shock*.112*Math.sin(time*85)+player.bump*.45,z - dz * distance+shock*.15*Math.sin(time*107));
     camera.lookAt(
       x + dx * (cam >= 2 ? 12 : 3.0) + (intro ? dz * 0.38 : 0),
-      alt+car.spec.ride+(cam >= 2 ? .84+slope*12 : .74+slope*2.35+lift-narrow*.29),
+      alt+(crawler?.832:car.spec.ride)+(cam >= 2 ? .84+slope*12 : .74+slope*2.35+lift-narrow*.29),
       z + dz * (cam >= 2 ? 12 : 3.0) - (intro ? dx * 0.38 : 0),
     );
     camera.rotateZ(clamp(player.lat*.00098,-.024,.024)+shock*.017*Math.sin(time*57))
     camera.fov = damp(
       camera.fov,
-      (cam >= 2 ? 66 : 52) + Math.min(Math.abs(v) * 0.23, cam===2?3:9)+post.options.boost*(cam>=2?2.54:5.74),
+      (cam >= 2 ? 66 : crawler?48:52) + Math.min(Math.abs(v) * 0.23, cam===2?3:9)+post.options.boost*(cam>=2?2.54:5.74),
       dt * 6,
     );
+    windowView.update(legendTarget(d),intro&&cam===0&&!parked&&!drag&&!photo.active())
     if(parked)garage.pose();
     else if(cam===2){
        car.driver.view(camera,player,orbit,pitch,shock)
-       car.driver.rearView(renderer,scene,time,player)
     }
     camera.updateProjectionMatrix();
+    crowd.view.refocus?.(camera,!parked&&cam===2)
+    if(!parked&&cam===2)car.driver.rearView(renderer,scene,time,player)
     world3d.materials.water.userData.reflect(renderer,scene,camera,d,time)
     post.draw(scene, camera);
   }
@@ -280,11 +327,11 @@ async function init() {
   intro = true;
   orbit = -0.59;
   gamepad = game(d, player, jump, {
-    flow,garage,conditions,flight,launchFlight,restore,photoOn(on){drag=false;photo.toggle(on,time)},photo,
+    flow,garage,conditions,flight,launchFlight,restore,touchdown,online:()=>online,photoOn(on){drag=false;photo.toggle(on,time)},photo,
     bump:v=>shock=Math.min(1.02,v*.099),
     onLanding:world3d.wrecks.onLanding,
     impact:(h)=>{
-      if(h.fragile)world3d.wrecks.impact(h,player)
+      if(h.fragile){world3d.wrecks.impact(h,player);online?.broken(h);crowd.commotion(h)}
       fx.impact(h);car.dent(player,h)
       shock=Math.max(shock,Math.min(1.48,h.speed*(h.fragile?.032:.054)))
     },
@@ -296,10 +343,16 @@ async function init() {
       pitch = 0;
       orbit = 0;
       gamepad.toast(
-        player.helicopter?["Za helikopterem","Szeroki kadr","W kabinie","Kamera pod kadłubem"][cam]:flight.active?["Za odrzutowcem","Szeroki kadr","W kokpicie","Widok z dziobu"][cam]:["Kamera pościgowa", "Kamera oddalona", "Za kierownicą", "Kamera na masce"][cam],
+        player.winged?["Za koparko-samolotem","Szeroki kadr","W kabinie","Widok z przodu"][cam]:player.helicopter?["Za helikopterem","Szeroki kadr","W kabinie","Kamera pod kadłubem"][cam]:flight.active?["Za odrzutowcem","Szeroki kadr","W kokpicie","Widok z dziobu"][cam]:player.vehicle===3?["Za koparką","Kamera oddalona","W kabinie","Widok z przodu"][cam]:["Kamera pościgowa", "Kamera oddalona", "Za kierownicą", "Kamera na masce"][cam],
       );
     },
   });
+  online=onlineDrive({scene,d,fx,env:target.texture,player,camera,garage,gamepad,conditions,jump,flow,pois,wrecks:world3d.wrecks,switchScenery:world3d.switchScenery})
+  world3d.wrecks.onSecondary(h=>{
+    online.broken(h)
+    crowd.commotion(h)
+    gamepad.collision(h)
+  })
   let rx, ry, ra, rp;
   $("view").onpointerdown = (e) => {
     if(photo.active())return;
@@ -323,6 +376,7 @@ async function init() {
   };
   $("view").onwheel = (e) => {
     if(photo.active())return;
+    windowView.reset(false)
     zoom = clamp(zoom + e.deltaY * 0.005, -1.5, 5);
   };
   let frames = 0,
@@ -333,11 +387,14 @@ async function init() {
     prev = now;
     garage.step()
     if(photo.active())photo.step(dt,time)
-    if (gamepad.update(dt)) {
+    online.step(now,dt,time)
+    if (gamepad.update(dt,now)) {
       time+=dt
       flow.update(dt);
       if(!flight.active)car.step(player,dt);
       render(dt);
+      gamepad.street(crowd.walkers,camera,player,cam===2)
+      online.after(now)
     }
     if (now - last > 2100) {
       const fps = (frames * 1000) / (now - last);
@@ -354,13 +411,21 @@ async function init() {
     frames++;
     requestAnimationFrame(frame);
   }
+  const opening=startFromView(d,pois,location.hash)
+  if(opening){
+    const {point,pose}=opening
+    jump(pose.x,pose.z,pose.a,pose)
+    gamepad.toast(arrivalMessage(point))
+  }
   gamepad.update(0);
+  const detachPreview=world3d.wrecks.prime()
   render(0);
+  detachPreview()
   $("load").remove();
   window.ready = true;
   if (location.hash === "#diagnostyka")
     window.test = {
-      jump,launchFlight,flight,airport,panorama,photo,post,sun,air,conditions,garage,renderer,flow,gamepad,world3d,scene,camera,car,render,
+      jump,launchFlight,flight,online,crowd,airport,panorama,photo,post,sun,air,conditions,garage,renderer,flow,gamepad,world3d,scene,camera,car,render,
       d,
       player,
       pois,

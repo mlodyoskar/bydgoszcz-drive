@@ -3,6 +3,7 @@ import {lettering} from './villaText.js'
 import {plaque} from './gorzHomeNumber.js'
 import {pavilion,wares,freezer,arcadeShield,condenser,label,crate} from './kossakaShop.js'
 import {storefront} from './commercial.js'
+import {cafePart} from './cafeFurniture.js'
 import {markPart} from './fittings.js'
 import {rng,hash,TAU} from './util.js'
 const milk=0xf5eee0,metal=0xa9aea8,black=0x2a2928,red=0x992d21,sky=0x82919a,ash=0x57534c,steel=0xa6a5a0,wood=0x87583c,bronze=0xaf8655
@@ -10,7 +11,12 @@ const origin=g=>frame(g,-1373,1355,-.443)
 const names={5848:rumas,5936:kebab,63138:tortoland,63139:mech}
 export function attachKossakaUnits(d){
  const K=origin(null)
- for(let [x,z,r,kind,height,fragile] of [[108.003,29.011,.32,"kosz",1.01,"bin"],[183.04,18.188,.387,"stolik",1.11,"bench"],[189.88,18.188,.387,"stolik",1.11,"bench"],[537.43,10.431,.247,"donica",.841,"bollard"],[547.35,10.214,.247,"donica",.841,"bollard"]]){
+ for(const [x,side] of [[183.04,1],[189.88,-1]]){
+  const T=K.compose(x,18.188,side*.116)
+  cafePart(d,T,"table",.322,.914,.381,"stolik")
+  for(const s of [-1,1])cafePart(d,T.compose(.11*s,.613*s),"chair",.248,.876,0,"krzesło")
+ }
+ for(let [x,z,r,kind,height,fragile] of [[108.003,29.011,.32,"kosz",1.01,"bin"],[537.43,10.431,.247,"donica",.841,"planter"],[547.35,10.214,.247,"donica",.841,"planter"]]){
   const [u,,v]=K.P(x,0,z)
   d.obstacle({x:u,z:v,r,kind,height,fragile})
  }
@@ -121,20 +127,23 @@ function rumas(g,K,d,detail){
 function cafeTable(g,K,d,x,z,side){
  let T=K.compose(x,z,side*.116),[X,,Z]=T.P(0,0,0)
  let first=g.count,base=d.drawY(X,Z)+.029,y=base-g.base
- // Plank tops and folding steel legs. Stools fall with their own table.
+ // Folding chairs stay loose at the counter. Only the crossed legs carry the tabletop.
  for(let j=0;j<5;j++)T.box(0,y+.872,(j-2)*.128,1.369,.042,.118,wood,-33)
  for(let s of [-1,1]){
   T.box(.54*s,y+.806,0,.066,.074,.652,black)
   for(let t of [-1,1])T.tube([.54*s,y+.838,.216*t],[.54*s,y+.022,-.333*t],.023,black)
-  let A=T.compose(.11*s,.613*s,-s*.148+(s>0?0:Math.PI))
+ }
+ markPart(g,first,T,0,0,'table',null,base)
+ for(let s of [-1,1]){
+  const A=T.compose(.11*s,.613*s,-s*.148+(s>0?0:Math.PI)),start=g.count
   for(let j=0;j<4;j++)A.box(0,y+.473,(j-1.5)*.117,.488,.037,.106,wood,-33)
   for(let a of [-1,1]){
     A.tube([a*.221,y+.007,.272],[a*.221,y+.876,.231],.021,black)
     A.tube([a*.221,y+.007,-.233],[a*.221,y+.512,-.183],.022,black)
   }
   for(let j=0;j<2;j++)A.box(0,y+.649+j*.114,.231,.484,.086,.038,wood,-33)
+  markPart(g,start,A,0,0,'chair',null,base)
  }
- markPart(g,first,K,x,z,'bench',null,base)
 }
 function kebab(g,K,d,detail){
  g.base=69.116
@@ -273,7 +282,7 @@ function planter(g,K,d,x,z,seed){
    }
    if(i%3===0)for(let k=0;k<4;k++)K.pole(u+Math.cos(k*1.57)*.036,y+.463+h,v+Math.sin(k*1.57)*.036,.068,.017,.041,i%2?0xebd2cf:0x9e4251,6)
  }
- markPart(g,first,K,x,z,'bollard',null,base)
+ markPart(g,first,K,x,z,'planter',null,base)
 }
 function tortoland(g,K,d,detail){
  // The southern eave drops by approximately 60 cm. Raised masonry

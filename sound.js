@@ -1,7 +1,10 @@
+import {scenerySounds} from "./scenerySound.js"
+import {footfalls} from "./people/steps.js"
 import {rotorSound} from "./rotorSound.js"
 import {model} from "./models.js"
 import {clamp,rng} from "./util.js"
 export function engine() {
+ let surroundings,listener,feet,hydraulics,joints,pump,moving,lastArm=0,lastFold=0
  let blades,turbines,lowJet,blast,airy,intake,shafts=[]
  let ctx,volume,drive,jet,turbine,whistle,wind,rain,splash,squeak,rough,cutoff,buzz,buf,enabled=false,active=false
  const tones=[], tires=[], rand=rng(7744)
@@ -24,6 +27,8 @@ export function engine() {
    compressor.threshold.value=-14;compressor.knee.value=9;compressor.ratio.value=5
    compressor.connect(ctx.destination)
    volume=gain(0,compressor)
+   if(ctx.createStereoPanner)feet=footfalls(ctx,volume)
+   surroundings=scenerySounds(ctx,volume)
    buf=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate)
    let a=buf.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=rand()*2-1;
    drive=gain(0,volume);wind=gain(0,volume);rain=gain(0,volume);splash=gain(0,volume);rough=gain(0,volume);squeak=gain(0,volume)
@@ -69,7 +74,13 @@ export function engine() {
    v.gain.exponentialRampToValueAtTime(.0001,t+delay+lifetime)
    let n=noise(b,t+delay);n.stop(t+delay+lifetime+.04);n.onended=()=>{v.disconnect();b.disconnect()}
   }
+  if(h.kind==="pieszy"){
+   pulse(107,1.05,0,.215,1.83,'lowpass')
+   pulse(311,.71,.029,.139,.32)
+   return
+  }
   if(h.fragile){
+    if(surroundings(h,listener))return
     const lamp=h.prop==="lamp"||h.prop==="signal"
     const hollow=h.prop==="bin"||h.prop==="bench"
     s=clamp(h.speed/10,.027,1.044)
@@ -95,12 +106,37 @@ export function engine() {
   pulse(2490,.7,.013,.26,.38);pulse(410,2.7,.078,.43,.98)
   if(s>.5)for(let i=0;i<7;i++)pulse(2000+rand()*3000,6,.05+rand()*.32,.1+rand()*.27,.11)
  }
+ // Hydraulic hiss follows the actual motion of the boom and wing hinges.
+ // Crawler shoe impacts follow the speed of the two lower runs.
+ function equipment(p,set){
+  const kx=p.vehicle===3&&(!p.flying||p.winged)
+  if(!kx&&!hydraulics)return
+  if(!hydraulics){
+   hydraulics=gain(0,volume)
+   pump=filter('bandpass',1180,1.31,hydraulics)
+   noise(pump);oscillator('triangle',337,.062,hydraulics)
+   joints=gain(0,volume)
+   const steel=filter("bandpass",631,1.89,joints)
+   noise(steel);noise(filter("bandpass",131,2.4,joints))
+   moving=oscillator("triangle",1,368,steel.frequency)
+  }
+  const arm=p.armHeight||0,fold=p.flight?.morph||0
+  const ram=kx?Math.min(1,Math.abs(arm-lastArm)*162+Math.abs(fold-lastFold)*112):0
+  set(pump.frequency,763+812*fold+690*arm)
+  set(hydraulics.gain,ram*.226,.064)
+  const speed=kx&&!p.flying?Math.abs(p.v)+.917*Math.abs(p.omega||0):0
+  const rate=Math.min(81,6.11*speed)
+  set(moving.frequency,rate)
+  set(joints.gain,Math.min(.178,speed*.068),.042)
+  lastArm=arm;lastFold=fold
+ }
  function update(rpm,p,mode){
-  active=mode==="drive"
+  active=mode==="drive";listener=p
   if(!ctx)return
   let t=ctx.currentTime,speed=Math.abs(p.v),gas=!!p.throttle;
   const set=(param,value,k=.05)=>param.setTargetAtTime(value,t,k)
   blades(p,set)
+  equipment(p,set)
   const f=p.flight
   if(p.flying&&f){
    const q=clamp(f.thrust,0,1),b=p.boost||0
@@ -133,10 +169,47 @@ export function engine() {
   set(rain.gain,(p.raining||0)*.078,.17)
   set(splash.gain,(p.wet||0)*Math.min(.089,speed*.00285))
   set(rough.gain,Math.min(.96,speed*.039)*[.09,.49,.79,.87,.27,.54][p.surface])
-  let sq=clamp((p.skid-.13)*1.12,0,1)
+  let sq=p.vehicle===3?0:clamp((p.skid-.13)*1.12,0,1)
   set(squeak.gain,sq*(p.surface===2||p.surface===3?.048:.26),.072)
   for(let i=0;i<tires.length;i++)set(tires[i].frequency,733+i*111+sq*348+speed*2+Math.sin(29*t+i)*33)
   set(buzz.frequency,1150+sq*505)
+ }
+ function street(walkers,camera,p,inside){
+   if(feet&&enabled&&active&&!p.flying&&Math.abs(p.v)<13&&walkers)
+    feet(walkers,camera,p,inside)
+ }
+ // A short rubber knock for the leading edge and a lower thud as the
+ // tyre drops. The solver limits contacts independently on the two axles.
+ const tyreHits=new Map(),axleReady=[0,0]
+ function wheelHit(index,level,up){
+   if(!ctx||!active||!enabled||level<.086)return
+   const rear=index>>1,now=ctx.currentTime
+   if(now<axleReady[rear])return
+   axleReady[rear]=now+.082
+   const key=rear*2+(up?1:0)
+   let sample=tyreHits.get(key)
+   if(!sample){
+     const hz=ctx.sampleRate
+     sample=ctx.createBuffer(1,Math.round(hz*.217),hz)
+     const a=sample.getChannelData(0),freq=(rear?85:98)*(up?1:.86)
+     const random=rng(35073+key)
+     let low=0
+     for(let i=0;i<a.length;i++){
+       const t=i/hz,x=random()*2-1,phase=Math.PI*2*freq*t
+       low+=.12*(x-low)
+       const knock=Math.sin(phase*(1+.29*Math.exp(-52*t)))*.58*Math.exp(-26*t)
+       const edge=(x-low)*.22*Math.exp(-112*t)+low*.83*Math.exp(-45*t)
+       const bounce=t>.039?.137*Math.sin((t-.039)*freq*9.79)*Math.exp(-24*(t-.039)):0
+       a[i]=(knock+edge+bounce)*Math.min(1,t*640,(a.length-i-1)*150/hz)
+     }
+     tyreHits.set(key,sample)
+   }
+   const pan=ctx.createStereoPanner?.(),g=gain((.14+.26*level)*Math.sqrt(level),pan||volume)
+   if(pan){pan.pan.value=index%2?.54:-.54;pan.connect(volume)}
+   const source=ctx.createBufferSource()
+   source.buffer=sample;source.playbackRate.value=.961+rand()*.082
+   source.connect(g);source.start()
+   source.onended=()=>{source.disconnect();g.disconnect();pan?.disconnect()}
  }
  function touchdown(rate){
    if(!ctx||!active||!enabled)return
@@ -150,5 +223,36 @@ export function engine() {
     n.stop(t+delay+.385);n.onended=()=>{bus.disconnect();filterNode.disconnect()}
    }
  }
- return {toggle,update,impact,touchdown}
+ function horn(range){
+  if(!ctx||!enabled||range>300)return
+  const t=ctx.currentTime,level=.143/(1+Math.pow(range/46,1.66))
+  const bus=gain(.0001,volume)
+  bus.gain.exponentialRampToValueAtTime(level,t+.021)
+  bus.gain.setValueAtTime(level,t+.257)
+  bus.gain.exponentialRampToValueAtTime(.0001,t+.337)
+  const nodes=[392,494].map(f=>{
+   const note=ctx.createOscillator()
+   note.type="triangle";note.frequency.setValueAtTime(f,t)
+   note.frequency.exponentialRampToValueAtTime(f*.987,t+.328)
+   note.connect(bus);note.start();note.stop(t+.36)
+   return note
+  })
+  nodes[0].onended=()=>{bus.disconnect();for(const n of nodes)n.disconnect()}
+ }
+ function chime(n){
+  if(!ctx||!enabled||!active)return
+  const t=ctx.currentTime,notes=n===4?[659,830,988,1319]:n===0?[1047]:[523]
+  for(const [i,f] of notes.entries()){
+   const start=t+i*.09,duration=n===0?.37:.16
+   const bus=gain(.0001,volume),note=ctx.createOscillator()
+   note.type="sine";note.frequency.value=f
+   bus.gain.setValueAtTime(.0001,start)
+   bus.gain.exponentialRampToValueAtTime(.153,start+.011)
+   bus.gain.setValueAtTime(.14,start+duration*.6)
+   bus.gain.exponentialRampToValueAtTime(.0001,start+duration)
+   note.connect(bus);note.start(start);note.stop(start+duration+.01)
+   note.onended=()=>{note.disconnect();bus.disconnect()}
+  }
+ }
+ return {toggle,update,impact,touchdown,wheelHit,horn,chime,street}
 }

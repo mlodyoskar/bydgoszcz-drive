@@ -2,7 +2,7 @@ import {frame} from "./masonry.js"
 import {markPart} from "./fittings.js"
 import {parkPoint,skateOrigin} from "./gorzSlope.js"
 import {equipment,swings,toys} from "./gorzPlay.js"
-import {court,bars,machine} from "./gorzCourt.js"
+import {court,courtFence,bars,machine} from "./gorzCourt.js"
 import {lettering} from "./villaText.js"
 import {TAU,lerp} from "./util.js"
 const black=0x232429,metal=0xa9aeb1,planks=0x70472e,ash=0xa69f94
@@ -29,13 +29,7 @@ export function attachLeisure(d){
  for(let [x,z] of rigs)wall(x,z-.774,x,z+.774,.359,"siłownia",2.01)
  wall(24.162,39.792,30.982,39.792,.223,"drabinki",2.395)
  wall(24.162,42.33,30.982,42.33,.219,"drabinki",3.092)
- const k=frame(null,42.44,-7.739,aCourt)
- for(let side of [-1,1]){
-   const [x,,z]=k.P(side*4.046,0,-6.766),[X,,Z]=k.P(side*4.046,0,6.766)
-   wall(x,z,X,Z,.047,"ogrodzenie",2.13)
-   const [a,,b]=k.P(-4.046,0,side*6.766),[A,,B]=k.P(4.046,0,side*6.766)
-   wall(a,b,A,B,.061,"ogrodzenie",2.13)
- }
+ courtFence(null,d,frame(null,...skateOrigin).compose(42.44,-7.739,aCourt),false)
  wall(25.86,.8,25.86,4.14,.654,"plac zabaw",2.66)
  wall(28.89,.8,28.89,4.14,.624,"plac zabaw",3.1)
  wall(24.834,-12.49,24.834,-9.001,.482,"huśtawka",2.289)
@@ -168,7 +162,7 @@ export function leisure(g,d,hi){
    notice(g,A,idx,hi);markPart(g,first,A,0,0,"sign")
  }
  g.drape=d.drawY;g.base=0
- court(g,F.compose(42.44,-7.739,aCourt),hi)
+ court(g,d,F.compose(42.44,-7.739,aCourt),hi)
  g.drape=null;g.base=d.drawY(...parkPoint(26.9,2.52))
  equipment(g,F,hi)
  toys(g,F,hi)

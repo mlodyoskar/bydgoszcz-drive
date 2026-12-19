@@ -1,5 +1,7 @@
 // Paths in the three small gardens share the municipal concrete block
 // module. Both borders and their bend follow the actual lawn surface.
+import {cafePart} from './cafeFurniture.js'
+import {markPart} from './fittings.js'
 import {paving,ground,line} from './gorzHistoryLot.js'
 import {bush} from './wood.js'
 const berry=0xc05749,green=0x488652,zinc=0xb3b4b1,coal=0x41494b,sky=0x3474a1,bird=0xffc64a
@@ -14,16 +16,20 @@ export function borderPath(g,d,F,x,z,X,Z,w=1.928){
 // Original blue-painted hanging planters, a short iron stem and a
 // separate ceramic pot. The flowers and leaves use the city's plant atlas.
 export function planter(g,d,F,f,x,z,h=.723,c=0xa7613e){
- let y=ground(d,F,x,z,g.base)
+ if(!g)return cafePart(d,F.compose(x,z),"planter",.228,h+.591,0,"donica",.39)
+ const y=ground(d,F,x,z,g.base),first=g.count
  F.pole(x,y-.176,z,h+.183,.043,.045,sky,7)
  F.pole(x,y+h-.032,z,.043,.33,.323,sky,10)
  F.pole(x,y+h,z,.284,.21,.272,c,9)
  F.pole(x,y+h+.249,z,.066,.288,.286,c,9)
  F.pole(x,y+h+.299,z,.021,.273,.009,0x463d36,9)
+ markPart(g,first,F,x,z,"planter",null,g.base+y)
  if(!f)return
+ const flowers=f.count
  let [X,,Z]=F.P(x,0,z)
  bush(f,X,g.base+y+h+.234,Z,.906,.365,4,0x72995a,z)
  bush(f,X,g.base+y+h+.364,Z,.601,.36,7,z>7?0xf9bd54:0xe37569,x)
+ markPart(f,flowers,F,x,z,"planter",null,g.base+y)
 }
 export function net(g,d,F,x,z,w=3.419){
  if(!g)return line(d,F,x-w*.5,z,x+w*.5,z,.075,'bramka')

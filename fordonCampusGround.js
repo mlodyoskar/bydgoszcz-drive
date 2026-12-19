@@ -1,4 +1,5 @@
-import {markPart} from "./fittings.js"
+import {cafePart} from './cafeFurniture.js'
+import {markPart,recordPart} from "./fittings.js"
 import {
   campus,
   local,
@@ -18,10 +19,14 @@ import { along, lay } from './masonry.js'
 import { vehicle } from './motors.js'
 import { bench } from './outdoors.js'
 import { lettering } from './villaText.js'
-import { bush } from './wood.js'
+import { bush,sprays } from './wood.js'
 import { rng, hash, TAU } from './util.js'
 
 const PI = Math.PI
+const smallPots = [3.927,12.976]
+// The long planting rows consist of individual precast boxes. Keep the
+// keys at their centres so a side swipe removes just the impacted module.
+const troughs = Array.from({length:12},(_,i)=>[-126.473+Math.floor(i/3)*13.344+(i%3-1)*1.519,58.215])
 const south = [88.197, 113.884],
   north = [81.589, 58.621]
 const poles = [
@@ -109,15 +114,16 @@ export function attachGround(d, cover) {
     [X, Z] = world(...north)
   d.obstacle({ x, z, X, Z, r: 1.027, kind: 'napis' })
   for (const p of poles) place(p, 0.374, 'filar')
-  for (const p of flags) place(p, 0.063, 'maszt')
+  const C=campus(null)
+  for (const p of flags) cafePart(d,C.compose(...p),"sign",.076,6.99,0,"maszt",1.58)
+  saplings((u,v,height,index,staked)=>{
+    const [x,z]=world(u,v)
+    d.obstacle({x,z,r:staked?.21:.12,kind:"drzewo",height,woodRadius:.087})
+  })
   for (const p of lamps) place(p, 0.103, 'latarnia')
   for (const x of [-124.52, -115.73, -87.56]) place([x, 99.175], 0.095, 'latarnia')
-  for (const x of [3.927, 12.976]) place([x, 23.336], 0.526, 'donica')
-  for (let j = 0; j < 4; j++) {
-    const [x, z] = world(-128.71 + j * 13.344, 58.215),
-      [X, Z] = world(-124.203 + j * 13.344, 58.215)
-    d.obstacle({ x, z, X, Z, r: 0.617, kind: 'donica' })
-  }
+  for (const x of smallPots) cafePart(d,C.compose(x,23.336),"planter",.572,1.22,0,"donica")
+  for (const [x,z] of troughs) cafePart(d,C.compose(x,z),"planter",.642,1.12,.133,"donica",1.36)
   for (const p of arrows) place(p, 0.154, 'drogowskaz')
   for (const [a, b, t] of seats) {
     const [x, z] = world(a - Math.cos(t), b - Math.sin(t)),
@@ -192,11 +198,29 @@ function signs(g, d, near) {
   // A white stone border around the deep base of the letters.
   lay(g, d, ...world(...south), ...world(...north), 3.523, 0.059, 53, 0xe2e1d9, 3.8, 1.79)
 }
+function saplings(place) {
+  // Small clipped trees line the administrative building and the grass
+  // verges either side of the main inscription.
+  for (const x of [
+    -72.62, -66.04, -38.41, -33.112, -20.56, -15.08, -9.41, 32.25, 38.12, 45.66, 63.57, 69.49, 75.44,
+  ]) {
+    place(x, 23.452, 2.497 + (Math.abs(x) % 1) * 0.433, Math.floor(x))
+  }
+  for (let j = 0; j < 8; j++) {
+    const t = j / 7
+    if (j === 5 || j === 7) continue
+    place(87.48 + 6.472 * t, 60.216 + 50.61 * t, 1.975 + (j % 3) * 0.134, j, true)
+  }
+  for (let j = 0; j < 10; j++) {
+    const z = 42.843 + j * 7.674
+    place(51.121 + 0.097 * (z - 42), z, 3.19 + (j % 4) * 0.243, j, true)
+  }
+}
 function miniTree(g, d, f, x, z, h, index, autumn = false) {
   const [u, v] = world(x, z),
     y = d.drawY(u, v)
   g.base = y
-  const bark = 0x6a5242
+  const bark = 0x6a5242, first=g.count, crown=f.count
   g.pole(u, v, -0.213, h * 0.728, 0.087, 0.047, bark, 6)
   const r = h * (autumn ? 0.129 : 0.162)
   const m = autumn ? 0xd08983 : 0xdeebc1
@@ -212,8 +236,11 @@ function miniTree(g, d, f, x, z, h, index, autumn = false) {
     for (let s of [-1, 1]) g.pole(u + s * 0.277, v, -0.074, h * 0.437, 0.044, 0.035, 0x876646, 5)
     g.bar([u - 0.273, h * 0.411, v], [u + 0.273, h * 0.411, v], 0.027, 0x74624b, 4)
   }
+  recordPart(g,first,u,v,"tree",null,y)
+  recordPart(f,crown,u,v,"tree",null,y)
 }
 function banner(F, index, near) {
+  const first=F.g.count
   const y = 6.874
   F.pole(0, -0.061, 0, y + 0.056, 0.049, 0.036, aluminium, 6)
   F.pole(0, y, -0.002, 0.066, 0.059, 0.046, white, 7)
@@ -231,6 +258,7 @@ function banner(F, index, near) {
   }
   if (near) emblem(F, 0.438, y - 0.629, 0.131, 0.246, maroon)
   F.panel(0.419, y - 2.701, 0.117, 0.13, 1.521, maroon)
+  markPart(F.g,first,F,0,0,'sign')
 }
 function directional(g,F,d,near){
   const first=g.count
@@ -358,22 +386,7 @@ function layout(g, shade, d, near, f) {
   }
   for (const p of lamps) sphereLamp(g, F(...p), near)
   if (!near) return
-  // Small clipped trees line the administrative building and the grass
-  // verges either side of the main inscription.
-  for (const x of [
-    -72.62, -66.04, -38.41, -33.112, -20.56, -15.08, -9.41, 32.25, 38.12, 45.66, 63.57, 69.49, 75.44,
-  ]) {
-    miniTree(g, d, f, x, 23.452, 2.497 + (Math.abs(x) % 1) * 0.433, Math.floor(x))
-  }
-  for (let j = 0; j < 8; j++) {
-    const t = j / 7
-    if (j === 5 || j === 7) continue
-    miniTree(g, d, f, 87.48 + 6.472 * t, 60.216 + 50.61 * t, 1.975 + (j % 3) * 0.134, j, true)
-  }
-  for (let j = 0; j < 10; j++) {
-    const z = 42.843 + j * 7.674
-    miniTree(g, d, f, 51.121 + 0.097 * (z - 42), z, 3.19 + (j % 4) * 0.243, j, true)
-  }
+  saplings((...args)=>miniTree(g,d,f,...args))
   for (const [x, z] of [
     [25.4, 74.61],
     [24.4, 93.89],
@@ -386,13 +399,16 @@ function layout(g, shade, d, near, f) {
       bush(f, a, d.drawY(a, b), b, 1.578, 0.86, 4, 0xcbd6af, j)
     }
   }
-  for (const x of [3.927, 12.976]) {
-    const R = F(x, 23.336)
+  for (const x of smallPots) {
+    const R = F(x, 23.336), first=g.count, flowers=f.count
     R.pole(0, -0.024, 0, 0.591, 0.351, 0.579, 0xaeaca3, 10)
     R.pole(0, 0.526, 0, 0.075, 0.607, 0.571, stone, 10)
     const [a, b] = world(x, 23.336)
-    bush(f, a, g.base + 0.456, b, 1.302, 0.551, 7, 0xf9ae8c, 2)
-    bush(f, a, g.base + 0.544, b, 1.017, 0.462, 5, 0xf3edc1, 2)
+    g.circle(a,b,.601,.571,19,0x645039,1,10)
+    sprays(f, a, g.base + 0.456, b, 1.302, 0.551, 7, 0xf9ae8c, 2)
+    sprays(f, a, g.base + 0.544, b, 1.017, 0.462, 5, 0xf3edc1, 2)
+    markPart(g,first,R,0,0,"planter")
+    markPart(f,flowers,R,0,0,"planter",null,g.base)
   }
 }
 function parkingRow(g, shade, d, near, cell, data) {
@@ -434,17 +450,17 @@ function westernCourt(g, d, f, near) {
     const v = 55.067 + i * 2.026
     lay(g, d, ...world(-134.141, v), ...world(-78.339, v), 0.172, 0.067, 53, 0xe7e5dd, 3.514, 1.741)
   }
-  for (let j = 0; j < 4; j++) {
-    const x = -126.473 + j * 13.344,
-      z = 58.215
+  for (const [x,z] of troughs) {
     g.base = d.drawY(...world(x, z))
-    const A = B.compose(x, z)
-    A.box(0, -0.12, 0, 4.557, 0.324, 1.387, light)
-    A.box(0, 0.193, 0, 4.269, 0.063, 1.212, 0x665344, -34)
-    for (let k = 0; k < 6; k++) {
-      const [u, , v] = A.P(-1.782 + k * 0.723, 0.278)
-      bush(f, u, g.base + 0.206, v, 1.136, 0.817, 5, 0xe3dbb3, k)
+    const A = B.compose(x, z), first=g.count, flowers=f.count
+    A.box(0, -0.12, 0, 1.506, 0.324, 1.387, light)
+    A.box(0, 0.193, 0, 1.337, 0.063, 1.212, 0x665344, -34)
+    for (let k = 0; k < 2; k++) {
+      const [u, , v] = A.P(-.361 + k * 0.723, 0.278)
+      sprays(f, u, g.base + 0.206, v, 1.136, 0.817, 5, 0xe3dbb3, k)
     }
+    markPart(g,first,A,0,0,"planter")
+    markPart(f,flowers,A,0,0,"planter",null,g.base)
   }
   for (const x of [-124.52, -115.73, -87.56]) {
     g.base = d.drawY(...world(x, 99.175))

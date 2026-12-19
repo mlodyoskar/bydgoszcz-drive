@@ -9,14 +9,31 @@ import {climate} from "./weather.js"
 const land=[0x747c45,0x535f5b,0x888780,0xb5ab9f,0x97805d,0x9a8b65,0x858153,0x747c47,0x5b7140,0x3e542d,0x334225]
 const masks=[0,0x315960,0x465933,0x677a3f,0x817b60,0x958f82,0x938f86,0x878850,0,0x524a42,0x99805f,0xa39c89,
  0x696b6b,0x727377,0x868589,0x505054,0x797977,0x3b3c30,0x817b72,0x904635,0,0x4f612f,0x405625,0x354923,0x4a602c]
-const N=400,step=1280,pitch=32,width=step/pitch
+const step=1280,pitch=32,width=step/pitch
 const opts={side:T.FrontSide,flatShading:true,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:4}
-function modify(s){
- Object.assign(s.uniforms,climate)
+// Distant surfaces are out of range of the headlights and both shadow
+// cascades. Use the same sunlight and hemisphere lighting without PCF.
+export function distantLighting(s){
+ s.vertexShader=s.vertexShader.replace("#include <shadowmap_vertex>","")
+ s.fragmentShader=s.fragmentShader.replace("#include <lights_fragment_begin>",`
+ vec3 skylight=ambientLightColor;
+ #if NUM_HEMI_LIGHTS > 0
+ skylight+=getHemisphereLightIrradiance(hemisphereLights[0],normal);
+ #endif
+ #if NUM_DIR_LIGHTS > 0
+ skylight+=directionalLights[0].color*max(0.0,dot(normal,directionalLights[0].direction));
+ #endif
+ reflectedLight.directDiffuse=skylight*BRDF_Lambert(material.diffuseColor);
+ `).replace("#include <lights_fragment_maps>","").replace("#include <lights_fragment_end>","")
+}
+function modify(s,coverage){
+ distantLighting(s)
+ Object.assign(s.uniforms,climate,{coverage:{value:coverage}})
  s.vertexShader='varying vec3 atPoint;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n atPoint=position;')
  s.fragmentShader=`
  varying vec3 atPoint;
  uniform float cityNight,wetness;
+ uniform sampler2D coverage;
  float rnd(vec2 p){
   vec3 r=fract(p.xyx*vec3(.1031,.1030,.0973));
   r+=dot(r,r.yzx+33.33);
@@ -28,8 +45,10 @@ function modify(s){
   return mix(mix(rnd(i),rnd(i+vec2(1.,0.)),f.x),mix(rnd(i+vec2(0.,1.)),rnd(i+1.),f.x),f.y);
  }
  `+s.fragmentShader.replace('#include <map_fragment>',`
- vec4 area=texture2D(map,vMapUv);
  vec2 p=atPoint.xz;
+ // A coarse elevation sample must never stick through a riverside road.
+ if(texture2D(coverage,(floor(p/160.)+96.5)/256.).r>.5)discard;
+ vec4 area=texture2D(map,vMapUv);
  float lake=1.-smoothstep(.0,.361,area.a);
  float lamps=smoothstep(.561,.897,area.a);
  float shade=.675+.294*field(p*.0041)+.194*field(p*.027)+.19*field(p*.129);
@@ -45,15 +64,36 @@ function modify(s){
  #include <opaque_fragment>
  `)
 }
-export function terrainTile(d,i,j){
- const x=i*step,z=j*step,t=N+2,gx=i*N+2850-1,gz=j*N+3150-1
+// Coarser rings retain every perimeter vertex of their neighbours. A fan
+// along the edge links the lower-resolution interior to the survey grid.
+function tileFaces(stride){
+ const out=[]
+ const index=(x,z)=>z*(width+1)+x
+ for(let z=0;z<width;z+=stride)for(let x=0;x<width;x+=stride){
+  const X=x+stride,Z=z+stride
+  if(x&&z&&X!==width&&Z!==width){
+   out.push(index(x,z),index(x,Z),index(X,z),index(x,Z),index(X,Z),index(X,z))
+   continue
+  }
+  const center=index(x+stride/2,z+stride/2)
+  const left=x?stride:1,right=X===width?1:stride,top=z?stride:1,bottom=Z===width?1:stride
+  for(let i=0;i<stride;i+=left)out.push(center,index(x,z+i),index(x,z+i+left))
+  for(let i=0;i<stride;i+=right)out.push(center,index(X,z+i+right),index(X,z+i))
+  for(let i=0;i<stride;i+=bottom)out.push(center,index(x+i,Z),index(x+i+bottom,Z))
+  for(let i=0;i<stride;i+=top)out.push(center,index(x+i+top,z),index(x+i,z))
+ }
+ return out
+}
+const faces=[null,null,tileFaces(2),null,tileFaces(4)]
+export function terrainTile(d,i,j,stride=1,coverage=null){
+ const N=400/stride,x=i*step,z=j*step,t=N+2,gx=i*400+2850-stride,gz=j*400+3150-stride
  const pixels=new Uint8Array(t*t*4),map=d.airCodes,soil=d.groundCodes
  let n=0
- const external=gx<0||gx+t>=7350||gz<0||gz+t>=6000
+ const external=gx<0||gx+t*stride>=7350||gz<0||gz+t*stride>=6000
  for(let b=0;b<t;b++){
-  const J=b+gz,base=J*7350,row=Math.round(J*.8)*5881
+  const J=b*stride+gz,base=J*7350,row=Math.round(J*.8)*5881
   for(let a=0;a<t;a++){
-   const I=a+gx,key=Math.imul(hash(I,J)^hash(I,J)>>>12,0x45d9f3b)>>>0
+   const I=a*stride+gx,key=Math.imul(hash(I,J)^hash(I,J)>>>12,0x45d9f3b)>>>0
    let tone=0,ch=128,tint=1
    if(external&&(I<0||I>=7350||J<0||J>=6000)){
     // Only distant scenery outside the playable survey, so the map
@@ -90,9 +130,10 @@ export function terrainTile(d,i,j){
   position.setXYZ(a,X,Y-1.34,Z)
   uv.setXY(a++,(1.5+N*l/width)/t,(1.5+N*k/width)/t)
  }
+ if(stride>1)mesh.setIndex(faces[stride])
  mesh.computeVertexNormals()
  let mat=new T.MeshLambertMaterial({...opts,map:tex})
- mat.onBeforeCompile=modify
+ mat.onBeforeCompile=s=>modify(s,coverage)
  const tile=new T.Mesh(mesh,mat)
  tile.name="Teren · "+i+"/"+j
  tile.userData.dispose=()=>{tex.dispose();mat.dispose()}

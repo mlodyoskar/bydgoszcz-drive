@@ -6,7 +6,7 @@ import {clamp,lerp,hash} from "./util.js"
 // Vehicles stay on a continuous timetable path. Only the nearby sections
 // have meshes and contact bodies. Door cycles are synchronized across all
 // articulated modules, while orientation follows each pair of running gears.
-export function services(scene,d,m,player,traffic){
+export function services(scene,d,m,player,traffic,neighbors=[]){
  const routes=itineraries(d)
  const pool=[],bodies=[]
  let timer=0,clock=0,entry=0
@@ -163,7 +163,7 @@ export function services(scene,d,m,player,traffic){
      let u=o.x-front.x,v=o.z-front.z,along=u*nose.ux+v*nose.uz
      if(along<.19||along>50||Math.abs(nose.ux*o.s.ux+nose.uz*o.s.uz)<.831)continue
      if(Math.abs(u*nose.uz-v*nose.ux)>o.s.w*.5+(rail?3.115:.739))continue
-     let state=signalAt(m.wind.value,o.axis)
+     let state=signalAt((m.signalClock||m.wind).value,o.axis)
      if(state===0||state===1&&along>h.speed*1.29+3.611){
         speed=Math.min(speed,Math.sqrt(Math.max(0,5.01*(along-2.415))))
      }
@@ -204,6 +204,7 @@ export function services(scene,d,m,player,traffic){
      }
    }
    avoid(player)
+   for(const q of neighbors)avoid(q)
    for(let car of bodies)if(car.group.visible)avoid(car)
    for(let car of traffic)if(car.group.visible)avoid(car)
    if(cut)speed=0
@@ -244,5 +245,5 @@ export function services(scene,d,m,player,traffic){
    let r=routes[id],h=pool.find(q=>q.rail===r.rail&&!q.active)||pool.find(q=>q.rail===r.rail)
    return start(h,r,t,speed)
  }
- return {update,routes,bodies,pool,deploy,setVisible,step,pose}
+ return {update,routes,bodies,pool,deploy,setVisible,step,pose,start}
 }
