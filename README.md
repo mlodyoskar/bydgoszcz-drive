@@ -1,5 +1,9 @@
 # Bydgoszcz Drive 3.5.3
 
+**[Pobierz grę offline · HTML, 83 MB](https://github.com/mlodyoskar/bydgoszcz-drive/releases/download/v3.5.3/Bydgoszcz-Drive-Pieszo.html)** · [Filmy](#filmy) · [Wydanie 3.5.3](https://github.com/mlodyoskar/bydgoszcz-drive/releases/tag/v3.5.3)
+
+Otwórz pobrany plik w przeglądarce z obsługą WebGL 2. Żeby zagrać przez internet, skorzystaj z zaproszenia gospodarza lub [skonfiguruj własny serwer](server/README.md).
+
 ## Gra ze znajomymi
 
 1. Otwórz prywatny plik **Bydgoszcz-Drive.html** w aktualnej przeglądarce z WebGL 2 i akceleracją grafiki. Użyj wydania 3.5.3. Jeśli karta gry była już otwarta, odśwież ją przed utworzeniem pokoju.
@@ -14,6 +18,20 @@ Kliknij **Powiększ kod**, jeśli znajomi skanują z daleka. Klawisz **Esc** zam
 Na stronie **Dołącz do gry** oraz przed założeniem pokoju kod QR otwiera formularz. Po wpisaniu poprawnego kodu lub wklejeniu zaproszenia grafika zmienia się automatycznie. Telefon dostaje adres gry i kod pokoju, a każdy gracz wybiera własny pseudonim. Do odczytu wystarczy aparat telefonu. Przeglądarka gry nie potrzebuje dostępu do kamery.
 
 Plik **Bydgoszcz-Drive-Pieszo.html** to samodzielna wersja całej gry z trybem dwóch lokalnych okien. Działa bez połączenia z internetem. Pokój lokalny łączy okna tej samej przeglądarki, dlatego kod QR jest dostępny wyłącznie w wersji online. Ten sam wariant tworzy polecenie `npm run build` w katalogu źródeł. Aby zbudować wersję internetową, skorzystaj z [instrukcji serwera](server/README.md).
+
+## Filmy
+
+[![Kadr 13 — pobierz zwiastun w wersji na telefon, 45 MB](docs/kadr-13.jpg)](https://github.com/mlodyoskar/bydgoszcz-drive/releases/download/v3.5.3/Bydgoszcz-Drive-Kadr-13-telefon.mp4)
+
+Leon i Maks mają dwanaście zdjęć Bydgoszczy. Na żadnym nie stoją obok siebie, bo jeden z nich zawsze trzymał aparat. Na urodziny mamy chcą zrobić trzynaste zdjęcie.
+
+| Film | Czas | Pełna jakość | Na telefon |
+| --- | ---: | --- | --- |
+| **Kadr 13** · nowy zwiastun | 2:18 | [2560 × 1280 · 600 MB](https://github.com/mlodyoskar/bydgoszcz-drive/releases/download/v3.5.3/Bydgoszcz-Drive-Kadr-13.mp4) | [1280 × 640 · 45 MB](https://github.com/mlodyoskar/bydgoszcz-drive/releases/download/v3.5.3/Bydgoszcz-Drive-Kadr-13-telefon.mp4) |
+| **Zakład** · pierwszy zwiastun | 1:44 | [1920 × 816 · 208 MB](https://github.com/mlodyoskar/bydgoszcz-drive/releases/download/v3.5.3/Bydgoszcz-Drive-Trailer.mp4) | [1280 × 544 · 48 MB](https://github.com/mlodyoskar/bydgoszcz-drive/releases/download/v3.5.3/Bydgoszcz-Drive-Zaklad.mp4) |
+| **Sokół** · lot nad miastem | 0:15 | [1280 × 720 · 43 MB](https://github.com/mlodyoskar/bydgoszcz-drive/releases/download/v3.5.3/Bydgoszcz-Drive-Sokol.mp4) | — |
+| **Trasa 3.3** · od Mostu Staromiejskiego po Górzyskowo i Niemcz | 0:55 | [1280 × 720 · 83 MB](https://github.com/mlodyoskar/bydgoszcz-drive/releases/download/v3.5.3/Bydgoszcz-Drive-3.3.mp4) | — |
+| **Rozgrywka 3.2.1** · piesi, jazda i lot | 0:36 | [1280 × 720 · 64 MB](https://github.com/mlodyoskar/bydgoszcz-drive/releases/download/v3.5.3/Bydgoszcz-Drive-rozgrywka.mp4) | — |
 
 ## Sokół nad Brdą
 
